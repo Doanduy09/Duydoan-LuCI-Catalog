@@ -1,0 +1,7 @@
+[
+  {"repo": "kiddin9/op-packages", "ref": "main"},
+  {"repo": "immortalwrt/luci", "ref": "openwrt-25.12"},
+  {"repo": "openwrt/luci", "ref": "openwrt-25.12"},
+  {"repo": "kenzok8/openwrt-packages", "ref": "master"},
+  {"repo": "Doanduy09/luci-app-doanduy-modem", "ref": "main", "root_package": "luci-app-doanduy-modem"}
+]

@@ -1,0 +1,38 @@
+name: Sync LuCI catalog
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 2 * * *'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-luci-catalog
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_CATALOG_URL: ${{ vars.BUILD_CATALOG_URL }}
+      BUILD_CATALOG_TOKEN: ${{ secrets.BUILD_CATALOG_TOKEN }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Test catalog validation
+        run: python3 -m unittest -v
+      - name: Refresh catalog
+        run: python3 catalog.py
+      - name: Commit catalog changes
+        run: |
+          git add catalog/discovery.json catalog/builds.json
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh LuCI catalog'
+          git push

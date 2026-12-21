@@ -1,0 +1,5674 @@
+{
+  "schema": 1,
+  "sources": [
+    {
+      "repo": "kiddin9/op-packages",
+      "ref": "main",
+      "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb"
+    },
+    {
+      "repo": "immortalwrt/luci",
+      "ref": "openwrt-25.12",
+      "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99"
+    },
+    {
+      "repo": "openwrt/luci",
+      "ref": "openwrt-25.12",
+      "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6"
+    },
+    {
+      "repo": "kenzok8/openwrt-packages",
+      "ref": "master",
+      "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565"
+    },
+    {
+      "repo": "Doanduy09/luci-app-doanduy-modem",
+      "ref": "main",
+      "commit": "2995936369545977a72f6ae58673cd7d8eca2dad"
+    }
+  ],
+  "packages": {
+    "luci-app-3cat": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-3cat/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-3cat/Makefile"
+      }
+    ],
+    "luci-app-3ginfo-lite": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-3ginfo-lite/Makefile"
+      }
+    ],
+    "luci-app-3proxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-3proxy/Makefile"
+      }
+    ],
+    "luci-app-51ddns": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-51ddns/Makefile"
+      }
+    ],
+    "luci-app-accesscontrol-plus": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-accesscontrol-plus/Makefile"
+      }
+    ],
+    "luci-app-acl": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-acl/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-acl/Makefile"
+      }
+    ],
+    "luci-app-acme": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-acme/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-acme/Makefile"
+      }
+    ],
+    "luci-app-adblock": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-adblock/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-adblock/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-adblock/Makefile"
+      }
+    ],
+    "luci-app-adblock-fast": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-adblock-fast/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-adblock-fast/Makefile"
+      }
+    ],
+    "luci-app-adguardhome": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-adguardhome/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-adguardhome/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-adguardhome/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-adguardhome/Makefile"
+      }
+    ],
+    "luci-app-advanced": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-advanced/Makefile"
+      }
+    ],
+    "luci-app-advanced-reboot": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-advanced-reboot/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-advanced-reboot/Makefile"
+      }
+    ],
+    "luci-app-agent2api": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-agent2api/Makefile"
+      }
+    ],
+    "luci-app-agentflow": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-agentflow/Makefile"
+      }
+    ],
+    "luci-app-airconnect": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-airconnect/Makefile"
+      }
+    ],
+    "luci-app-airoha-npu": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-airoha-npu/Makefile"
+      }
+    ],
+    "luci-app-airplay2": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-airplay2/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-airplay2/Makefile"
+      }
+    ],
+    "luci-app-aliddns": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-aliddns/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-aliddns/Makefile"
+      }
+    ],
+    "luci-app-aliyundrive-webdav": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-aliyundrive-webdav/Makefile"
+      }
+    ],
+    "luci-app-alpha-config": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-alpha-config/Makefile"
+      }
+    ],
+    "luci-app-alwaysonline": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-alwaysonline/Makefile"
+      }
+    ],
+    "luci-app-amlogic": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-amlogic/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-amlogic/Makefile"
+      }
+    ],
+    "luci-app-amule": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-amule/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-amule/Makefile"
+      }
+    ],
+    "luci-app-antiblock": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-antiblock/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-antiblock/Makefile"
+      }
+    ],
+    "luci-app-ap-modem": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ap-modem/Makefile"
+      }
+    ],
+    "luci-app-ap-switch": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ap-switch/Makefile"
+      }
+    ],
+    "luci-app-apfree-wifidog": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-apfree-wifidog/Makefile"
+      }
+    ],
+    "luci-app-apinger": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-apinger/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-apinger/Makefile"
+      }
+    ],
+    "luci-app-appfilter": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-appfilter/Makefile"
+      }
+    ],
+    "luci-app-appflow": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-appflow/Makefile"
+      }
+    ],
+    "luci-app-arcadia": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-arcadia/Makefile"
+      }
+    ],
+    "luci-app-argon-config": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-argon-config/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-argon/compat/luci-app-argon-config/Makefile"
+      }
+    ],
+    "luci-app-aria2": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-aria2/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-aria2/Makefile"
+      }
+    ],
+    "luci-app-arpbind": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-arpbind/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-arpbind/Makefile"
+      }
+    ],
+    "luci-app-atinout": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-atinout/Makefile"
+      }
+    ],
+    "luci-app-attendedsysupgrade": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-attendedsysupgrade/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-attendedsysupgrade/Makefile"
+      }
+    ],
+    "luci-app-authshield": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-authshield/Makefile"
+      }
+    ],
+    "luci-app-autoipsetadder": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-autoipsetadder/Makefile"
+      }
+    ],
+    "luci-app-autoreboot": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-autoreboot/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-autoreboot/Makefile"
+      }
+    ],
+    "luci-app-autorepeater": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-autorepeater/Makefile"
+      }
+    ],
+    "luci-app-autoshell": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-autoshell/Makefile"
+      }
+    ],
+    "luci-app-autoupdate": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-autoupdate/Makefile"
+      }
+    ],
+    "luci-app-babeld": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-babeld/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-babeld/Makefile"
+      }
+    ],
+    "luci-app-baidudrive": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-baidudrive/Makefile"
+      }
+    ],
+    "luci-app-bandix": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-bandix/Makefile"
+      }
+    ],
+    "luci-app-banip": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-banip/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-banip/Makefile"
+      }
+    ],
+    "luci-app-bcp38": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-bcp38/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-bcp38/Makefile"
+      }
+    ],
+    "luci-app-beardropper": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-beardropper/Makefile"
+      }
+    ],
+    "luci-app-beszel-agent": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-beszel-agent/Makefile"
+      }
+    ],
+    "luci-app-bird-babel": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-bird-babel/Makefile"
+      }
+    ],
+    "luci-app-bitsrunlogin-go": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-bitsrunlogin-go/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-bitsrunlogin-go/Makefile"
+      }
+    ],
+    "luci-app-bmx7": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-bmx7/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-bmx7/Makefile"
+      }
+    ],
+    "luci-app-bridge": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-bridge/Makefile"
+      }
+    ],
+    "luci-app-broadbandacc": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-broadbandacc/Makefile"
+      }
+    ],
+    "luci-app-caddy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-caddy/Makefile"
+      }
+    ],
+    "luci-app-campusnet": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-campusnet/Makefile"
+      }
+    ],
+    "luci-app-casx": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-casx/Makefile"
+      }
+    ],
+    "luci-app-cd8021x": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cd8021x/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-cd8021x/Makefile"
+      }
+    ],
+    "luci-app-cellled": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cellled/Makefile"
+      }
+    ],
+    "luci-app-cellularstatus": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cellularstatus/Makefile"
+      }
+    ],
+    "luci-app-cf-dns-speedtest": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cf-dns-speedtest/Makefile"
+      }
+    ],
+    "luci-app-cf-optimizer": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cf-optimizer/Makefile"
+      }
+    ],
+    "luci-app-change-mac": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-change-mac/Makefile"
+      }
+    ],
+    "luci-app-chatgpt-web": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-chatgpt-web/Makefile"
+      }
+    ],
+    "luci-app-chinesesubfinder": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-chinesesubfinder/Makefile"
+      }
+    ],
+    "luci-app-chongyoung": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-chongyoung/Makefile"
+      }
+    ],
+    "luci-app-chongyoung2.0": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-chongyoung2.0/Makefile"
+      }
+    ],
+    "luci-app-chrony": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-chrony/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-chrony/Makefile"
+      }
+    ],
+    "luci-app-cifs-mount": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cifs-mount/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-cifs-mount/Makefile"
+      }
+    ],
+    "luci-app-clamav": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-clamav/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-clamav/Makefile"
+      }
+    ],
+    "luci-app-clashoo": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-clashoo/Makefile"
+      }
+    ],
+    "luci-app-claude-code": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-claude-code/Makefile"
+      }
+    ],
+    "luci-app-clouddrive2": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-clouddrive2/Makefile"
+      }
+    ],
+    "luci-app-cloudflared": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-cloudflared/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-cloudflared/Makefile"
+      }
+    ],
+    "luci-app-cloudflared-next": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cloudflared-next/Makefile"
+      }
+    ],
+    "luci-app-cloudflarespeedtest": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cloudflarespeedtest/Makefile"
+      }
+    ],
+    "luci-app-cloudreve": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cloudreve/Makefile"
+      }
+    ],
+    "luci-app-codeserver": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-codeserver/Makefile"
+      }
+    ],
+    "luci-app-codex": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-codex/Makefile"
+      }
+    ],
+    "luci-app-commands": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-commands/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-commands/Makefile"
+      }
+    ],
+    "luci-app-conntrack": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-conntrack/Makefile"
+      }
+    ],
+    "luci-app-control-timewol": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-control-timewol/Makefile"
+      }
+    ],
+    "luci-app-control-webrestriction": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-control-webrestriction/Makefile"
+      }
+    ],
+    "luci-app-control-weburl": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-control-weburl/Makefile"
+      }
+    ],
+    "luci-app-coovachilli": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-coovachilli/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-coovachilli/Makefile"
+      }
+    ],
+    "luci-app-cpe": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cpe/Makefile"
+      }
+    ],
+    "luci-app-cpu-perf": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cpu-perf/Makefile"
+      }
+    ],
+    "luci-app-cpu-status": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cpu-status/Makefile"
+      }
+    ],
+    "luci-app-cpu-status-mini": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cpu-status-mini/Makefile"
+      }
+    ],
+    "luci-app-cpufreq": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cpufreq/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-cpufreq/Makefile"
+      }
+    ],
+    "luci-app-cpulimit": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cpulimit/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-cpulimit/Makefile"
+      }
+    ],
+    "luci-app-cqustdotnet": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cqustdotnet/Makefile"
+      }
+    ],
+    "luci-app-crontab-wizard": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-crontab-wizard/Makefile"
+      }
+    ],
+    "luci-app-crossdesk": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-crossdesk/Makefile"
+      }
+    ],
+    "luci-app-crowdsec-firewall-bouncer": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-crowdsec-firewall-bouncer/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-crowdsec-firewall-bouncer/Makefile"
+      }
+    ],
+    "luci-app-csshnpd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-csshnpd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-csshnpd/Makefile"
+      }
+    ],
+    "luci-app-cupsd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-cupsd/Makefile"
+      }
+    ],
+    "luci-app-dae": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dae/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-dae/Makefile"
+      }
+    ],
+    "luci-app-daed": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-daed/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-daed/Makefile"
+      }
+    ],
+    "luci-app-daeuniverse": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-daeuniverse/Makefile"
+      }
+    ],
+    "luci-app-dawn": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-dawn/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-dawn/Makefile"
+      }
+    ],
+    "luci-app-dcwapd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-dcwapd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-dcwapd/Makefile"
+      }
+    ],
+    "luci-app-ddns": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ddns/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ddns/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ddns/Makefile"
+      }
+    ],
+    "luci-app-ddns-go": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ddns-go/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ddns-go/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-ddns-go/Makefile"
+      }
+    ],
+    "luci-app-ddnsto": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ddnsto/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-ddnsto/Makefile"
+      }
+    ],
+    "luci-app-demon": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-demon/Makefile"
+      }
+    ],
+    "luci-app-design-config": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-design-config/Makefile"
+      }
+    ],
+    "luci-app-devgate": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-devgate/Makefile"
+      }
+    ],
+    "luci-app-device-gateway": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-device-gateway/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-device-gateway/Makefile"
+      }
+    ],
+    "luci-app-device-manager": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-device-manager/Makefile"
+      }
+    ],
+    "luci-app-diskbox": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-diskbox/Makefile"
+      }
+    ],
+    "luci-app-diskman": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-diskman/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-diskman/Makefile"
+      }
+    ],
+    "luci-app-disks-info": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-disks-info/Makefile"
+      }
+    ],
+    "luci-app-dlna-player": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dlna-player/Makefile"
+      }
+    ],
+    "luci-app-dnscrypt-proxy2": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dnscrypt-proxy2/Makefile"
+      }
+    ],
+    "luci-app-dnsfilter": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-dnsfilter/Makefile"
+      }
+    ],
+    "luci-app-dnsleaktest": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dnsleaktest/Makefile"
+      }
+    ],
+    "luci-app-dnsmasq-ipset": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dnsmasq-ipset/Makefile"
+      }
+    ],
+    "luci-app-dnspod": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dnspod/Makefile"
+      }
+    ],
+    "luci-app-dnsproxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dnsproxy/Makefile"
+      }
+    ],
+    "luci-app-doanduy-modem": [
+      {
+        "repo": "Doanduy09/luci-app-doanduy-modem",
+        "commit": "2995936369545977a72f6ae58673cd7d8eca2dad",
+        "path": "luci-app-doanduy-modem/Makefile"
+      }
+    ],
+    "luci-app-docker": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-docker/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-docker/Makefile"
+      }
+    ],
+    "luci-app-dockergo": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dockergo/Makefile"
+      }
+    ],
+    "luci-app-dockerman": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dockerman/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-dockerman/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-dockerman/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-dockerman/Makefile"
+      }
+    ],
+    "luci-app-dockermanager": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dockermanager/Makefile"
+      }
+    ],
+    "luci-app-dogcom": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dogcom/Makefile"
+      }
+    ],
+    "luci-app-domain-proxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-domain-proxy/Makefile"
+      }
+    ],
+    "luci-app-dpanel": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dpanel/Makefile"
+      }
+    ],
+    "luci-app-drawio": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-drawio/Makefile"
+      }
+    ],
+    "luci-app-droidmodem": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-droidmodem/Makefile"
+      }
+    ],
+    "luci-app-droidnet": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-droidnet/Makefile"
+      }
+    ],
+    "luci-app-dsh": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dsh/Makefile"
+      }
+    ],
+    "luci-app-dsvpn": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dsvpn/Makefile"
+      }
+    ],
+    "luci-app-dufs": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dufs/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-dufs/Makefile"
+      }
+    ],
+    "luci-app-dump1090": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-dump1090/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-dump1090/Makefile"
+      }
+    ],
+    "luci-app-dynv6": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-dynv6/Makefile"
+      }
+    ],
+    "luci-app-easyconfig-transfer": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-easyconfig-transfer/Makefile"
+      }
+    ],
+    "luci-app-easymesh": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-easymesh/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-easymesh/Makefile"
+      }
+    ],
+    "luci-app-easytier": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-easytier/Makefile"
+      }
+    ],
+    "luci-app-easytier-next": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-easytier-next/Makefile"
+      }
+    ],
+    "luci-app-easyupdate": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-easyupdate/Makefile"
+      }
+    ],
+    "luci-app-einat": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-einat/Makefile"
+      }
+    ],
+    "luci-app-email": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-email/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-email/Makefile"
+      }
+    ],
+    "luci-app-emby": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-emby/Makefile"
+      }
+    ],
+    "luci-app-eoip": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-eoip/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-eoip/Makefile"
+      }
+    ],
+    "luci-app-eqos": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-eqos/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-eqos/Makefile"
+      }
+    ],
+    "luci-app-eqosplus": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-eqosplus/Makefile"
+      }
+    ],
+    "luci-app-example": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-example/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-example/Makefile"
+      }
+    ],
+    "luci-app-excalidraw": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-excalidraw/Makefile"
+      }
+    ],
+    "luci-app-fan": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-fan/Makefile"
+      }
+    ],
+    "luci-app-fancontrol": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-fancontrol/Makefile"
+      }
+    ],
+    "luci-app-fastnet": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-fastnet/Makefile"
+      }
+    ],
+    "luci-app-fchomo": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-fchomo/Makefile"
+      }
+    ],
+    "luci-app-feishuvpn": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-feishuvpn/Makefile"
+      }
+    ],
+    "luci-app-fileassistant": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-fileassistant/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-fileassistant/Makefile"
+      }
+    ],
+    "luci-app-filebrowser": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-filebrowser/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-filebrowser/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-filebrowser/Makefile"
+      }
+    ],
+    "luci-app-filebrowser-go": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-filebrowser-go/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-filebrowser-go/Makefile"
+      }
+    ],
+    "luci-app-filebrowser-q": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-filebrowser-q/Makefile"
+      }
+    ],
+    "luci-app-filemanager": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-filemanager/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-filemanager/Makefile"
+      }
+    ],
+    "luci-app-filetransfer": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-filetransfer/Makefile"
+      }
+    ],
+    "luci-app-firewall": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-firewall/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-firewall/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-firewall/Makefile"
+      }
+    ],
+    "luci-app-floatip": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-floatip/Makefile"
+      }
+    ],
+    "luci-app-flowproxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-flowproxy/Makefile"
+      }
+    ],
+    "luci-app-fogvdn": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-fogvdn/Makefile"
+      }
+    ],
+    "luci-app-footstrap-files": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-footstrap-files/Makefile"
+      }
+    ],
+    "luci-app-forcedata": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-forcedata/Makefile"
+      }
+    ],
+    "luci-app-frpc": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-frpc/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-frpc/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-frpc/Makefile"
+      }
+    ],
+    "luci-app-frpc-next": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-frpc-next/Makefile"
+      }
+    ],
+    "luci-app-frps": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-frps/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-frps/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-frps/Makefile"
+      }
+    ],
+    "luci-app-fusiontunx": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-fusiontunx/Makefile"
+      }
+    ],
+    "luci-app-fwknopd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-fwknopd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-fwknopd/Makefile"
+      }
+    ],
+    "luci-app-fwlive": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-fwlive/Makefile"
+      }
+    ],
+    "luci-app-gately": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-gately/Makefile"
+      }
+    ],
+    "luci-app-gecoosac": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-gecoosac/Makefile"
+      }
+    ],
+    "luci-app-ghfu": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ghfu/Makefile"
+      }
+    ],
+    "luci-app-ghttpd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ghttpd/Makefile"
+      }
+    ],
+    "luci-app-glorytun-tcp": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-glorytun-tcp/Makefile"
+      }
+    ],
+    "luci-app-glorytun-udp": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-glorytun-udp/Makefile"
+      }
+    ],
+    "luci-app-gobinetmodem": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-gobinetmodem/Makefile"
+      }
+    ],
+    "luci-app-gogs": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-gogs/Makefile"
+      }
+    ],
+    "luci-app-gost": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-gost/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-gost/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-gost/Makefile"
+      }
+    ],
+    "luci-app-gowebdav": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-gowebdav/Makefile"
+      }
+    ],
+    "luci-app-gpioled": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-gpioled/Makefile"
+      }
+    ],
+    "luci-app-gpsysupgrade": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-gpsysupgrade/Makefile"
+      }
+    ],
+    "luci-app-guest-wifi": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-guest-wifi/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-guest-wifi/Makefile"
+      }
+    ],
+    "luci-app-guest-wifi-js": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-guest-wifi-js/Makefile"
+      }
+    ],
+    "luci-app-haproxy-manager": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-haproxy-manager/Makefile"
+      }
+    ],
+    "luci-app-harbor-file-pro": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-harbor-file-pro/Makefile"
+      }
+    ],
+    "luci-app-hd-idle": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-hd-idle/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-hd-idle/Makefile"
+      }
+    ],
+    "luci-app-heimdall": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-heimdall/Makefile"
+      }
+    ],
+    "luci-app-hermes": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-hermes/Makefile"
+      }
+    ],
+    "luci-app-hijpass": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-hijpass/Makefile"
+      }
+    ],
+    "luci-app-homeassistant": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-homeassistant/Makefile"
+      }
+    ],
+    "luci-app-homebox": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-homebox/Makefile"
+      }
+    ],
+    "luci-app-homebridge": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-homebridge/Makefile"
+      }
+    ],
+    "luci-app-homeproxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-homeproxy/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-homeproxy/Makefile"
+      }
+    ],
+    "luci-app-homeredirect": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-homeredirect/Makefile"
+      }
+    ],
+    "luci-app-hotplug": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-hotplug/Makefile"
+      }
+    ],
+    "luci-app-hqos": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-hqos/Makefile"
+      }
+    ],
+    "luci-app-htreader": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-htreader/Makefile"
+      }
+    ],
+    "luci-app-https-dns-proxy": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-https-dns-proxy/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-https-dns-proxy/Makefile"
+      }
+    ],
+    "luci-app-hypermodem": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-hypermodem/Makefile"
+      }
+    ],
+    "luci-app-ifb-shaper": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ifb-shaper/Makefile"
+      }
+    ],
+    "luci-app-ikoolproxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ikoolproxy/Makefile"
+      }
+    ],
+    "luci-app-immich": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-immich/Makefile"
+      }
+    ],
+    "luci-app-interfaces-statistics": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-interfaces-statistics/Makefile"
+      }
+    ],
+    "luci-app-internet-detector": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-internet-detector/Makefile"
+      }
+    ],
+    "luci-app-iolines": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-iolines/Makefile"
+      }
+    ],
+    "luci-app-iperf": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-iperf/Makefile"
+      }
+    ],
+    "luci-app-iperf3-server": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-iperf3-server/Makefile"
+      }
+    ],
+    "luci-app-ipinfo": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ipinfo/Makefile"
+      }
+    ],
+    "luci-app-ipsec-server": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ipsec-server/Makefile"
+      }
+    ],
+    "luci-app-ipsec-vpnd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ipsec-vpnd/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ipsec-vpnd/Makefile"
+      }
+    ],
+    "luci-app-iptvhelper": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-iptvhelper/Makefile"
+      }
+    ],
+    "luci-app-irqbalance": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-irqbalance/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-irqbalance/Makefile"
+      }
+    ],
+    "luci-app-isp-split": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-isp-split/Makefile"
+      }
+    ],
+    "luci-app-istoredup": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-istoredup/Makefile"
+      }
+    ],
+    "luci-app-istoreenhance": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-istoreenhance/Makefile"
+      }
+    ],
+    "luci-app-istorego": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-istorego/Makefile"
+      }
+    ],
+    "luci-app-istorepanel": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-istorepanel/Makefile"
+      }
+    ],
+    "luci-app-istorerouter": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-istorerouter/Makefile"
+      }
+    ],
+    "luci-app-istorex": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-istorex/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-istorex/Makefile"
+      }
+    ],
+    "luci-app-ittools": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ittools/Makefile"
+      }
+    ],
+    "luci-app-jackett": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-jackett/Makefile"
+      }
+    ],
+    "luci-app-jederproxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-jederproxy/Makefile"
+      }
+    ],
+    "luci-app-jellyfin": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-jellyfin/Makefile"
+      }
+    ],
+    "luci-app-k3screenctrl": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-k3screenctrl/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-k3screenctrl/Makefile"
+      }
+    ],
+    "luci-app-kaiplus": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-kaiplus/Makefile"
+      }
+    ],
+    "luci-app-keepalived": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-keepalived/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-keepalived/Makefile"
+      }
+    ],
+    "luci-app-kimi": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-kimi/Makefile"
+      }
+    ],
+    "luci-app-kodexplorer": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-kodexplorer/Makefile"
+      }
+    ],
+    "luci-app-ksmbd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ksmbd/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ksmbd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ksmbd/Makefile"
+      }
+    ],
+    "luci-app-kucat-config": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-kucat-config/Makefile"
+      }
+    ],
+    "luci-app-lanraragi": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-lanraragi/Makefile"
+      }
+    ],
+    "luci-app-ledtrig-rssi": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ledtrig-rssi/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ledtrig-rssi/Makefile"
+      }
+    ],
+    "luci-app-ledtrig-switch": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ledtrig-switch/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ledtrig-switch/Makefile"
+      }
+    ],
+    "luci-app-ledtrig-usbport": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ledtrig-usbport/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ledtrig-usbport/Makefile"
+      }
+    ],
+    "luci-app-librespeed": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-librespeed/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-librespeed/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-librespeed/Makefile"
+      }
+    ],
+    "luci-app-libreswan": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-libreswan/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-libreswan/Makefile"
+      }
+    ],
+    "luci-app-linkback": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-linkback/Makefile"
+      }
+    ],
+    "luci-app-linkease": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-linkease/Makefile"
+      }
+    ],
+    "luci-app-linkeasefull": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-linkeasefull/Makefile"
+      }
+    ],
+    "luci-app-linkeasefull-embed": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-linkeasefull-embed/Makefile"
+      }
+    ],
+    "luci-app-lite-watchdog": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-lite-watchdog/Makefile"
+      }
+    ],
+    "luci-app-liteportal": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-liteportal/Makefile"
+      }
+    ],
+    "luci-app-lldpd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-lldpd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-lldpd/Makefile"
+      }
+    ],
+    "luci-app-log": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-log/Makefile"
+      }
+    ],
+    "luci-app-lorawan-basicstation": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-lorawan-basicstation/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-lorawan-basicstation/Makefile"
+      }
+    ],
+    "luci-app-lucky": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-lucky/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-lucky/Makefile"
+      }
+    ],
+    "luci-app-lxc": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-lxc/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-lxc/Makefile"
+      }
+    ],
+    "luci-app-mac": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mac/Makefile"
+      }
+    ],
+    "luci-app-macvlan": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-macvlan/Makefile"
+      }
+    ],
+    "luci-app-mail": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mail/Makefile"
+      }
+    ],
+    "luci-app-maofan": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-maofan/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-maofan/Makefile"
+      }
+    ],
+    "luci-app-memos": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-memos/Makefile"
+      }
+    ],
+    "luci-app-mentohust": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mentohust/Makefile"
+      }
+    ],
+    "luci-app-meow": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-meow/Makefile"
+      }
+    ],
+    "luci-app-mergerfs": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mergerfs/Makefile"
+      }
+    ],
+    "luci-app-mfun": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mfun/Makefile"
+      }
+    ],
+    "luci-app-microsocks": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-microsocks/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-microsocks/Makefile"
+      }
+    ],
+    "luci-app-minidlna": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-minidlna/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-minidlna/Makefile"
+      }
+    ],
+    "luci-app-miniproxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-miniproxy/Makefile"
+      }
+    ],
+    "luci-app-mise": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mise/Makefile"
+      }
+    ],
+    "luci-app-mlvpn": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mlvpn/Makefile"
+      }
+    ],
+    "luci-app-mmconfig": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mmconfig/Makefile"
+      }
+    ],
+    "luci-app-mnh": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mnh/Makefile"
+      }
+    ],
+    "luci-app-modem": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-modem/Makefile"
+      }
+    ],
+    "luci-app-modem-manager-next": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-modem-manager-next/Makefile"
+      }
+    ],
+    "luci-app-modemband": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-modemband/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-modemband/Makefile"
+      }
+    ],
+    "luci-app-modemdata": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-modemdata/Makefile"
+      }
+    ],
+    "luci-app-modeminfo": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-modeminfo/Makefile"
+      }
+    ],
+    "luci-app-momo": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-momo/Makefile"
+      }
+    ],
+    "luci-app-mosdns": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mosdns/Makefile"
+      }
+    ],
+    "luci-app-mosquitto": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-mosquitto/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-mosquitto/Makefile"
+      }
+    ],
+    "luci-app-mproxy": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mproxy/Makefile"
+      }
+    ],
+    "luci-app-mptcp": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mptcp/Makefile"
+      }
+    ],
+    "luci-app-msd_lite": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-msd_lite/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-msd_lite/Makefile"
+      }
+    ],
+    "luci-app-mtphotos": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mtphotos/Makefile"
+      }
+    ],
+    "luci-app-multiaccountdial": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-multiaccountdial/Makefile"
+      }
+    ],
+    "luci-app-music-remote-center": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-music-remote-center/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-music-remote-center/Makefile"
+      }
+    ],
+    "luci-app-mwan3": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-mwan3/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-mwan3/Makefile"
+      }
+    ],
+    "luci-app-mwan3-ledhelper-nft": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mwan3-ledhelper-nft/Makefile"
+      }
+    ],
+    "luci-app-mwan3-nft": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mwan3-nft/Makefile"
+      }
+    ],
+    "luci-app-mymind": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-mymind/Makefile"
+      }
+    ],
+    "luci-app-n2n": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-n2n/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-n2n/Makefile"
+      }
+    ],
+    "luci-app-nastools": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nastools/Makefile"
+      }
+    ],
+    "luci-app-nat6-helper": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nat6-helper/Makefile"
+      }
+    ],
+    "luci-app-natmap": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-natmap/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-natmap/Makefile"
+      }
+    ],
+    "luci-app-natmapt": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-natmapt/Makefile"
+      }
+    ],
+    "luci-app-natter": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-natter/Makefile"
+      }
+    ],
+    "luci-app-natter2": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-natter2/Makefile"
+      }
+    ],
+    "luci-app-navidrome": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-navidrome/Makefile"
+      }
+    ],
+    "luci-app-nekobox": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nekobox/Makefile"
+      }
+    ],
+    "luci-app-netdata": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-netdata/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-netdata/Makefile"
+      }
+    ],
+    "luci-app-netspeedtest": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-netspeedtest/Makefile"
+      }
+    ],
+    "luci-app-netstat": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-netstat/Makefile"
+      }
+    ],
+    "luci-app-nettask": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nettask/Makefile"
+      }
+    ],
+    "luci-app-netwiz": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-netwiz/luci-app-netwiz/Makefile"
+      }
+    ],
+    "luci-app-netwizard": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-netwizard/Makefile"
+      }
+    ],
+    "luci-app-nextcloud": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nextcloud/Makefile"
+      }
+    ],
+    "luci-app-nextdns": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-nextdns/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-nextdns/Makefile"
+      }
+    ],
+    "luci-app-nezhav1": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nezhav1/Makefile"
+      }
+    ],
+    "luci-app-nfs": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nfs/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-nfs/Makefile"
+      }
+    ],
+    "luci-app-nginx": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nginx/Makefile"
+      }
+    ],
+    "luci-app-nginx-console": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nginx-console/Makefile"
+      }
+    ],
+    "luci-app-nginx-manager": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nginx-manager/Makefile"
+      }
+    ],
+    "luci-app-ngrokc": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ngrokc/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ngrokc/Makefile"
+      }
+    ],
+    "luci-app-nikki": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nikki/Makefile"
+      }
+    ],
+    "luci-app-njitclient": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-njitclient/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-njitclient/Makefile"
+      }
+    ],
+    "luci-app-nlbwmon": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-nlbwmon/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-nlbwmon/Makefile"
+      }
+    ],
+    "luci-app-nodogsplash": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nodogsplash/Makefile"
+      }
+    ],
+    "luci-app-npc": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-npc/Makefile"
+      }
+    ],
+    "luci-app-nps": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nps/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-nps/Makefile"
+      }
+    ],
+    "luci-app-nut": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-nut/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-nut/Makefile"
+      }
+    ],
+    "luci-app-nvr": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-nvr/Makefile"
+      }
+    ],
+    "luci-app-oaf": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-oaf/Makefile"
+      }
+    ],
+    "luci-app-ocserv": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ocserv/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ocserv/Makefile"
+      }
+    ],
+    "luci-app-oled": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-oled/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-oled/Makefile"
+      }
+    ],
+    "luci-app-olsr": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-olsr/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-olsr/Makefile"
+      }
+    ],
+    "luci-app-olsr-services": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-olsr-services/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-olsr-services/Makefile"
+      }
+    ],
+    "luci-app-olsr-viz": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-olsr-viz/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-olsr-viz/Makefile"
+      }
+    ],
+    "luci-app-omcproxy": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-omcproxy/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-omcproxy/Makefile"
+      }
+    ],
+    "luci-app-oneapi": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-oneapi/Makefile"
+      }
+    ],
+    "luci-app-onekeyap": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-onekeyap/Makefile"
+      }
+    ],
+    "luci-app-onliner": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-onliner/Makefile"
+      }
+    ],
+    "luci-app-open-box": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-open-box/Makefile"
+      }
+    ],
+    "luci-app-openclash": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openclash/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-openclash/Makefile"
+      }
+    ],
+    "luci-app-openclaw": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openclaw/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-openclaw/Makefile"
+      }
+    ],
+    "luci-app-openclawmgr": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openclawmgr/Makefile"
+      }
+    ],
+    "luci-app-opencode": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-opencode/Makefile"
+      }
+    ],
+    "luci-app-openlist": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-openlist/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-openlist/Makefile"
+      }
+    ],
+    "luci-app-openlist2": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openlist2/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-openlist2/Makefile"
+      }
+    ],
+    "luci-app-openvpn": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-openvpn/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-openvpn/Makefile"
+      }
+    ],
+    "luci-app-openvpn-client": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openvpn-client/Makefile"
+      }
+    ],
+    "luci-app-openvpn-plus": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openvpn-plus/Makefile"
+      }
+    ],
+    "luci-app-openvpn-server": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openvpn-server/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-openvpn-server/Makefile"
+      }
+    ],
+    "luci-app-openvpn-server-client": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openvpn-server-client/Makefile"
+      }
+    ],
+    "luci-app-openwebui": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-openwebui/Makefile"
+      }
+    ],
+    "luci-app-openwisp": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-openwisp/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-openwisp/Makefile"
+      }
+    ],
+    "luci-app-oscam": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-oscam/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-oscam/Makefile"
+      }
+    ],
+    "luci-app-ota": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ota/Makefile"
+      }
+    ],
+    "luci-app-oui": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-oui/Makefile"
+      }
+    ],
+    "luci-app-overview-manager": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-overview-manager/Makefile"
+      }
+    ],
+    "luci-app-owntone": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-owntone/Makefile"
+      }
+    ],
+    "luci-app-p910nd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-p910nd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-p910nd/Makefile"
+      }
+    ],
+    "luci-app-package-manager": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-package-manager/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-package-manager/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-package-manager/Makefile"
+      }
+    ],
+    "luci-app-packagesync": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-packagesync/Makefile"
+      }
+    ],
+    "luci-app-packet-capture": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-packet-capture/Makefile"
+      }
+    ],
+    "luci-app-pagekitec": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-pagekitec/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-pagekitec/Makefile"
+      }
+    ],
+    "luci-app-parentcontrol": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-parentcontrol/Makefile"
+      }
+    ],
+    "luci-app-partexp": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-partexp/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-partexp/luci-app-partexp/Makefile"
+      }
+    ],
+    "luci-app-passwall": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-passwall/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-passwall/Makefile"
+      }
+    ],
+    "luci-app-passwall2": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-passwall2/Makefile"
+      }
+    ],
+    "luci-app-pbr": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-pbr/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-pbr/Makefile"
+      }
+    ],
+    "luci-app-pcimodem": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pcimodem/Makefile"
+      }
+    ],
+    "luci-app-penpot": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-penpot/Makefile"
+      }
+    ],
+    "luci-app-photoprism": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-photoprism/Makefile"
+      }
+    ],
+    "luci-app-pikpak-webdav": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pikpak-webdav/Makefile"
+      }
+    ],
+    "luci-app-pingcontrol": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pingcontrol/Makefile"
+      }
+    ],
+    "luci-app-pingpacket": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pingpacket/Makefile"
+      }
+    ],
+    "luci-app-plex": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-plex/Makefile"
+      }
+    ],
+    "luci-app-podman": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-podman/Makefile"
+      }
+    ],
+    "luci-app-poweroff": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-poweroff/Makefile"
+      }
+    ],
+    "luci-app-poweroffdevice": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-poweroffdevice/Makefile"
+      }
+    ],
+    "luci-app-powersupply": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-powersupply/Makefile"
+      }
+    ],
+    "luci-app-pppoe-relay": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pppoe-relay/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-pppoe-relay/Makefile"
+      }
+    ],
+    "luci-app-pppoe-server": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pppoe-server/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-pppoe-server/Makefile"
+      }
+    ],
+    "luci-app-pptp-server": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pptp-server/Makefile"
+      }
+    ],
+    "luci-app-pptpd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pptpd/Makefile"
+      }
+    ],
+    "luci-app-privoxy": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-privoxy/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-privoxy/Makefile"
+      }
+    ],
+    "luci-app-profiletime": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-profiletime/Makefile"
+      }
+    ],
+    "luci-app-ps3netsrv": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ps3netsrv/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ps3netsrv/Makefile"
+      }
+    ],
+    "luci-app-public-ip-monitor": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-public-ip-monitor/Makefile"
+      }
+    ],
+    "luci-app-pushbot": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pushbot/Makefile"
+      }
+    ],
+    "luci-app-pve": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-pve/Makefile"
+      }
+    ],
+    "luci-app-qbittorrent": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-qbittorrent/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-qbittorrent/Makefile"
+      }
+    ],
+    "luci-app-qbittorrent-enhanced": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-qbittorrent-enhanced/Makefile"
+      }
+    ],
+    "luci-app-qemu-vms": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-qemu-vms/Makefile"
+      }
+    ],
+    "luci-app-qiyougamebooster": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-qiyougamebooster/Makefile"
+      }
+    ],
+    "luci-app-qos": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-qos/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-qos/Makefile"
+      }
+    ],
+    "luci-app-qos-emong": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-qos-emong/Makefile"
+      }
+    ],
+    "luci-app-qosify": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-qosify/Makefile"
+      }
+    ],
+    "luci-app-qosmate": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-qosmate/Makefile"
+      }
+    ],
+    "luci-app-quarkopen": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-quarkopen/Makefile"
+      }
+    ],
+    "luci-app-quickactions": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-quickactions/Makefile"
+      }
+    ],
+    "luci-app-quickfile": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-quickfile/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-quickfile/luci-app-quickfile/Makefile"
+      }
+    ],
+    "luci-app-quickstart": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-quickstart/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-quickstart/Makefile"
+      }
+    ],
+    "luci-app-radicale3": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-radicale3/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-radicale3/Makefile"
+      }
+    ],
+    "luci-app-ramfree": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ramfree/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ramfree/Makefile"
+      }
+    ],
+    "luci-app-rclone": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-rclone/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-rclone/Makefile"
+      }
+    ],
+    "luci-app-redsocks": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-redsocks/Makefile"
+      }
+    ],
+    "luci-app-repeater": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-repeater/Makefile"
+      }
+    ],
+    "luci-app-report": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-report/Makefile"
+      }
+    ],
+    "luci-app-rmm-dashboard": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-rmm-dashboard/Makefile"
+      }
+    ],
+    "luci-app-rms": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-rms/Makefile"
+      }
+    ],
+    "luci-app-routelink": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-routelink/Makefile"
+      }
+    ],
+    "luci-app-routerdog": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-routerdog/Makefile"
+      }
+    ],
+    "luci-app-rp-pppoe-server": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-rp-pppoe-server/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-rp-pppoe-server/Makefile"
+      }
+    ],
+    "luci-app-rtbwmon": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-rtbwmon/Makefile"
+      }
+    ],
+    "luci-app-rtorrent": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-rtorrent/Makefile"
+      }
+    ],
+    "luci-app-rtp2httpd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-rtp2httpd/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-rtp2httpd/Makefile"
+      }
+    ],
+    "luci-app-run": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-run/Makefile"
+      }
+    ],
+    "luci-app-runmynas": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-runmynas/Makefile"
+      }
+    ],
+    "luci-app-runtime-installer": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-runtime-installer/Makefile"
+      }
+    ],
+    "luci-app-rustdesk-server": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-rustdesk-server/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-rustdesk-server/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-rustdesk-server/Makefile"
+      }
+    ],
+    "luci-app-safeshield": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-safeshield/Makefile"
+      }
+    ],
+    "luci-app-samba4": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-samba4/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-samba4/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-samba4/Makefile"
+      }
+    ],
+    "luci-app-school": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-school/Makefile"
+      }
+    ],
+    "luci-app-scutclient": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-scutclient/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-scutclient/Makefile"
+      }
+    ],
+    "luci-app-secbox": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-secbox/Makefile"
+      }
+    ],
+    "luci-app-ser2net": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ser2net/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ser2net/Makefile"
+      }
+    ],
+    "luci-app-sfp-info": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-sfp-info/Makefile"
+      }
+    ],
+    "luci-app-shadcnui-config": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-shadcnui-config/Makefile"
+      }
+    ],
+    "luci-app-shadowrt": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-shadowrt/Makefile"
+      }
+    ],
+    "luci-app-shadowsocks-rust": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-shadowsocks-rust/Makefile"
+      }
+    ],
+    "luci-app-shanligong": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-shanligong/Makefile"
+      }
+    ],
+    "luci-app-shortcutmenu": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-shortcutmenu/Makefile"
+      }
+    ],
+    "luci-app-shunt": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-shunt/Makefile"
+      }
+    ],
+    "luci-app-shutdown": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-shutdown/Makefile"
+      }
+    ],
+    "luci-app-smart-reboot": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-smart-reboot/Makefile"
+      }
+    ],
+    "luci-app-smartdns": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-smartdns/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-smartdns/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-smartdns/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-smartdns/Makefile"
+      }
+    ],
+    "luci-app-smartsafehub": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-smartsafehub/Makefile"
+      }
+    ],
+    "luci-app-smartvpn": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-smartvpn/Makefile"
+      }
+    ],
+    "luci-app-smbuser": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-smbuser/Makefile"
+      }
+    ],
+    "luci-app-sms-tool": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-sms-tool/Makefile"
+      }
+    ],
+    "luci-app-sms-tool-js": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-sms-tool-js/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-sms-tool-js/Makefile"
+      }
+    ],
+    "luci-app-smscontrol": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-smscontrol/Makefile"
+      }
+    ],
+    "luci-app-snmpd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-snmpd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-snmpd/Makefile"
+      }
+    ],
+    "luci-app-snmpd-ssl": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-snmpd-ssl/Makefile"
+      }
+    ],
+    "luci-app-socat": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-socat/Makefile"
+      }
+    ],
+    "luci-app-softether": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-softether/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-softether/Makefile"
+      }
+    ],
+    "luci-app-softethervpn": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-softethervpn/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-softethervpn/Makefile"
+      }
+    ],
+    "luci-app-spdmodem": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-spdmodem/Makefile"
+      }
+    ],
+    "luci-app-speedtest-web": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-speedtest-web/Makefile"
+      }
+    ],
+    "luci-app-spotifyd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-spotifyd/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-spotifyd/Makefile"
+      }
+    ],
+    "luci-app-sqm": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-sqm/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-sqm/Makefile"
+      }
+    ],
+    "luci-app-sqm-autorate": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-sqm-autorate/Makefile"
+      }
+    ],
+    "luci-app-squid": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-squid/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-squid/Makefile"
+      }
+    ],
+    "luci-app-squid-adv": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-squid-adv/Makefile"
+      }
+    ],
+    "luci-app-sshtunnel": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-sshtunnel/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-sshtunnel/Makefile"
+      }
+    ],
+    "luci-app-ssr-mudb-server": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ssr-mudb-server/Makefile"
+      }
+    ],
+    "luci-app-ssr-plus": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ssr-plus/Makefile"
+      }
+    ],
+    "luci-app-ssrust": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ssrust/Makefile"
+      }
+    ],
+    "luci-app-ssserver-next": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ssserver-next/Makefile"
+      }
+    ],
+    "luci-app-ssw": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ssw/Makefile"
+      }
+    ],
+    "luci-app-statistics": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-statistics/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-statistics/Makefile"
+      }
+    ],
+    "luci-app-store": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-store/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-store/Makefile"
+      }
+    ],
+    "luci-app-strongswan-swanctl": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-strongswan-swanctl/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-strongswan-swanctl/Makefile"
+      }
+    ],
+    "luci-app-subconverter": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-subconverter/Makefile"
+      }
+    ],
+    "luci-app-substore": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-substore/Makefile"
+      }
+    ],
+    "luci-app-sunpanel": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-sunpanel/Makefile"
+      }
+    ],
+    "luci-app-supervisord": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-supervisord/Makefile"
+      }
+    ],
+    "luci-app-suselogin": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-suselogin/Makefile"
+      }
+    ],
+    "luci-app-sweetreader": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-sweetreader/Makefile"
+      }
+    ],
+    "luci-app-switch-lan-play": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-switch-lan-play/Makefile"
+      }
+    ],
+    "luci-app-switchtools": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-switchtools/Makefile"
+      }
+    ],
+    "luci-app-syncdial": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-syncdial/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-syncdial/Makefile"
+      }
+    ],
+    "luci-app-syncthing": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-syncthing/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-syncthing/Makefile"
+      }
+    ],
+    "luci-app-synology": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-synology/Makefile"
+      }
+    ],
+    "luci-app-sysctl": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-sysctl/Makefile"
+      }
+    ],
+    "luci-app-systools": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-systools/Makefile"
+      }
+    ],
+    "luci-app-sysuh3c": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-sysuh3c/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-sysuh3c/Makefile"
+      }
+    ],
+    "luci-app-tailscale": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tailscale/Makefile"
+      }
+    ],
+    "luci-app-tailscale-community": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tailscale-community/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-tailscale-community/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-tailscale-community/Makefile"
+      }
+    ],
+    "luci-app-tailscale-next": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tailscale-next/Makefile"
+      }
+    ],
+    "luci-app-taskplan": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-taskplan/Makefile"
+      }
+    ],
+    "luci-app-tasks": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tasks/Makefile"
+      }
+    ],
+    "luci-app-taskschedule": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-taskschedule/Makefile"
+      }
+    ],
+    "luci-app-tcpdump": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tcpdump/Makefile"
+      }
+    ],
+    "luci-app-telegrambot": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-telegrambot/Makefile"
+      }
+    ],
+    "luci-app-temp-status": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-temp-status/Makefile"
+      }
+    ],
+    "luci-app-tencentcloud-cos": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tencentcloud-cos/Makefile"
+      }
+    ],
+    "luci-app-tencentddns": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tencentddns/Makefile"
+      }
+    ],
+    "luci-app-thermal-guard": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-thermal-guard/Makefile"
+      }
+    ],
+    "luci-app-timecontrol": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-timecontrol/Makefile"
+      }
+    ],
+    "luci-app-timedreboot": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-timedreboot/Makefile"
+      }
+    ],
+    "luci-app-timewol": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-timewol/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-timewol/Makefile"
+      }
+    ],
+    "luci-app-tinyfilemanager": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tinyfilemanager/Makefile"
+      }
+    ],
+    "luci-app-tinyproxy": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-tinyproxy/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-tinyproxy/Makefile"
+      }
+    ],
+    "luci-app-tn-lldpd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tn-lldpd/Makefile"
+      }
+    ],
+    "luci-app-tn-netports": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-tn-netports/Makefile"
+      }
+    ],
+    "luci-app-tor": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-tor/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-tor/Makefile"
+      }
+    ],
+    "luci-app-torbp": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-torbp/Makefile"
+      }
+    ],
+    "luci-app-tower": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-tower/Makefile"
+      }
+    ],
+    "luci-app-trafficctl": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-trafficctl/Makefile"
+      }
+    ],
+    "luci-app-transmission": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-transmission/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-transmission/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-transmission/Makefile"
+      }
+    ],
+    "luci-app-travelmate": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-travelmate/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-travelmate/Makefile"
+      }
+    ],
+    "luci-app-ttl": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ttl/Makefile"
+      }
+    ],
+    "luci-app-ttyd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ttyd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ttyd/Makefile"
+      }
+    ],
+    "luci-app-typecho": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-typecho/Makefile"
+      }
+    ],
+    "luci-app-ua2f": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ua2f/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ua2f/Makefile"
+      }
+    ],
+    "luci-app-ubuntu": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ubuntu/Makefile"
+      }
+    ],
+    "luci-app-ubuntu2": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ubuntu2/Makefile"
+      }
+    ],
+    "luci-app-udpxy": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-udpxy/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-udpxy/Makefile"
+      }
+    ],
+    "luci-app-uhttpd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-uhttpd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-uhttpd/Makefile"
+      }
+    ],
+    "luci-app-unblockneteasemusic": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-unblockneteasemusic/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-unblockneteasemusic/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-unblockneteasemusic/Makefile"
+      }
+    ],
+    "luci-app-unbound": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-unbound/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-unbound/Makefile"
+      }
+    ],
+    "luci-app-unifi": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-unifi/Makefile"
+      }
+    ],
+    "luci-app-unishare": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-unishare/Makefile"
+      }
+    ],
+    "luci-app-upnp": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-upnp/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-upnp/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-upnp/Makefile"
+      }
+    ],
+    "luci-app-uptimekuma": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-uptimekuma/Makefile"
+      }
+    ],
+    "luci-app-usb-printer": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-usb-printer/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-usb-printer/Makefile"
+      }
+    ],
+    "luci-app-usbmodem": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-usbmodem/Makefile"
+      }
+    ],
+    "luci-app-usteer": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-usteer/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-usteer/Makefile"
+      }
+    ],
+    "luci-app-ustreamer": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-ustreamer/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-ustreamer/Makefile"
+      }
+    ],
+    "luci-app-uugamebooster": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-uugamebooster/Makefile"
+      }
+    ],
+    "luci-app-v2raya": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-v2raya/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-v2raya/Makefile"
+      }
+    ],
+    "luci-app-v2raya-nextgen": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-v2raya-nextgen/Makefile"
+      }
+    ],
+    "luci-app-vantage": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vantage/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-vantage/Makefile"
+      }
+    ],
+    "luci-app-vantage-aps": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vantage-aps/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-vantage-aps/Makefile"
+      }
+    ],
+    "luci-app-vantage-tailscale": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vantage-tailscale/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-vantage-tailscale/Makefile"
+      }
+    ],
+    "luci-app-vantage-traffic": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vantage-traffic/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-vantage-traffic/Makefile"
+      }
+    ],
+    "luci-app-vantage-updater": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vantage-updater/Makefile"
+      }
+    ],
+    "luci-app-vaultwarden": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vaultwarden/Makefile"
+      }
+    ],
+    "luci-app-verysync": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-verysync/Makefile"
+      }
+    ],
+    "luci-app-virtualdog": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-virtualdog/Makefile"
+      }
+    ],
+    "luci-app-vless-core": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vless-core/Makefile"
+      }
+    ],
+    "luci-app-vlmcsd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vlmcsd/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-vlmcsd/Makefile"
+      }
+    ],
+    "luci-app-vnstat2": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-vnstat2/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-vnstat2/Makefile"
+      }
+    ],
+    "luci-app-vnt2": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vnt2/Makefile"
+      }
+    ],
+    "luci-app-vsftpd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-vsftpd/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-vsftpd/Makefile"
+      }
+    ],
+    "luci-app-wan-mac": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wan-mac/Makefile"
+      }
+    ],
+    "luci-app-watchcat": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-watchcat/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-watchcat/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-watchcat/Makefile"
+      }
+    ],
+    "luci-app-watchdog": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-watchdog/Makefile"
+      }
+    ],
+    "luci-app-webd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-webd/Makefile"
+      }
+    ],
+    "luci-app-webdav": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-webdav/Makefile"
+      }
+    ],
+    "luci-app-webviewdev": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-webviewdev/Makefile"
+      }
+    ],
+    "luci-app-webvirtcloud": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-webvirtcloud/Makefile"
+      }
+    ],
+    "luci-app-wechatpush": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wechatpush/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-wechatpush/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-app-wechatpush/Makefile"
+      }
+    ],
+    "luci-app-weechat": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-weechat/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-weechat/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-weechat/Makefile"
+      }
+    ],
+    "luci-app-wifidog": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wifidog/Makefile"
+      }
+    ],
+    "luci-app-wifihistory": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-wifihistory/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-wifihistory/Makefile"
+      }
+    ],
+    "luci-app-wifischedule": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-wifischedule/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-wifischedule/Makefile"
+      }
+    ],
+    "luci-app-wizzard": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wizzard/Makefile"
+      }
+    ],
+    "luci-app-wol": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-wol/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-wol/Makefile"
+      }
+    ],
+    "luci-app-wolplus": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wolplus/Makefile"
+      }
+    ],
+    "luci-app-wrqr": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wrqr/Makefile"
+      }
+    ],
+    "luci-app-wrtbwmon": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wrtbwmon/Makefile"
+      }
+    ],
+    "luci-app-wwand": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wwand/Makefile"
+      }
+    ],
+    "luci-app-wxedge": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-wxedge/Makefile"
+      }
+    ],
+    "luci-app-xclient": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xclient/Makefile"
+      }
+    ],
+    "luci-app-xfrpc": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-xfrpc/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-xfrpc/Makefile"
+      }
+    ],
+    "luci-app-xinetd": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-xinetd/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "applications/luci-app-xinetd/Makefile"
+      }
+    ],
+    "luci-app-xkcptun": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xkcptun/Makefile"
+      }
+    ],
+    "luci-app-xl2tpd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xl2tpd/Makefile"
+      }
+    ],
+    "luci-app-xlnetacc": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xlnetacc/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-xlnetacc/Makefile"
+      }
+    ],
+    "luci-app-xray": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xray/Makefile"
+      }
+    ],
+    "luci-app-xray-status": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xray-status/Makefile"
+      }
+    ],
+    "luci-app-xteve": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xteve/Makefile"
+      }
+    ],
+    "luci-app-xunlei": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xunlei/Makefile"
+      }
+    ],
+    "luci-app-xunyou": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xunyou/Makefile"
+      }
+    ],
+    "luci-app-xwan": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-xwan/Makefile"
+      }
+    ],
+    "luci-app-ympd": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-ympd/Makefile"
+      }
+    ],
+    "luci-app-zdinnav": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-zdinnav/Makefile"
+      }
+    ],
+    "luci-app-zerotier": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-app-zerotier/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "applications/luci-app-zerotier/Makefile"
+      }
+    ],
+    "luci-proto-3g": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-3g/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-3g/Makefile"
+      }
+    ],
+    "luci-proto-autoip": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-autoip/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-autoip/Makefile"
+      }
+    ],
+    "luci-proto-batman-adv": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-batman-adv/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-batman-adv/Makefile"
+      }
+    ],
+    "luci-proto-external": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-external/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-external/Makefile"
+      }
+    ],
+    "luci-proto-gre": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-gre/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-gre/Makefile"
+      }
+    ],
+    "luci-proto-hev2socks": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-hev2socks/Makefile"
+      }
+    ],
+    "luci-proto-hnet": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-hnet/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-hnet/Makefile"
+      }
+    ],
+    "luci-proto-ipip": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-ipip/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-ipip/Makefile"
+      }
+    ],
+    "luci-proto-ipv6": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-ipv6/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-ipv6/Makefile"
+      }
+    ],
+    "luci-proto-mbim": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-mbim/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-mbim/Makefile"
+      }
+    ],
+    "luci-proto-minieap": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-minieap/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-minieap/Makefile"
+      }
+    ],
+    "luci-proto-modemmanager": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-modemmanager/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-modemmanager/Makefile"
+      }
+    ],
+    "luci-proto-nbiot": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-nbiot/Makefile"
+      }
+    ],
+    "luci-proto-ncm": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-ncm/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-ncm/Makefile"
+      }
+    ],
+    "luci-proto-nebula": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-nebula/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-nebula/Makefile"
+      }
+    ],
+    "luci-proto-openconnect": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-openconnect/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-openconnect/Makefile"
+      }
+    ],
+    "luci-proto-openfortivpn": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-openfortivpn/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-openfortivpn/Makefile"
+      }
+    ],
+    "luci-proto-openvpn": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-openvpn/Makefile"
+      }
+    ],
+    "luci-proto-openvpnc": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-openvpnc/Makefile"
+      }
+    ],
+    "luci-proto-ppp": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-ppp/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-ppp/Makefile"
+      }
+    ],
+    "luci-proto-pppossh": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-pppossh/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-pppossh/Makefile"
+      }
+    ],
+    "luci-proto-qmi": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-qmi/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-qmi/Makefile"
+      }
+    ],
+    "luci-proto-quectel": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-quectel/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-quectel/Makefile"
+      }
+    ],
+    "luci-proto-relay": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-relay/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-relay/Makefile"
+      }
+    ],
+    "luci-proto-sstp": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-sstp/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-sstp/Makefile"
+      }
+    ],
+    "luci-proto-tun2socks": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-tun2socks/Makefile"
+      }
+    ],
+    "luci-proto-unet": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-unet/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-unet/Makefile"
+      }
+    ],
+    "luci-proto-vpnc": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-vpnc/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-vpnc/Makefile"
+      }
+    ],
+    "luci-proto-vti": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-vti/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-vti/Makefile"
+      }
+    ],
+    "luci-proto-vxlan": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-vxlan/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-vxlan/Makefile"
+      }
+    ],
+    "luci-proto-wireguard": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-wireguard/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-wireguard/Makefile"
+      }
+    ],
+    "luci-proto-wwand": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-wwand/Makefile"
+      }
+    ],
+    "luci-proto-xfrm": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-xfrm/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-xfrm/Makefile"
+      }
+    ],
+    "luci-proto-xmm": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-proto-xmm/Makefile"
+      }
+    ],
+    "luci-proto-yggdrasil": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "protocols/luci-proto-yggdrasil/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "protocols/luci-proto-yggdrasil/Makefile"
+      }
+    ],
+    "luci-theme-7dollar": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-7dollar/Makefile"
+      }
+    ],
+    "luci-theme-alpha": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-alpha/Makefile"
+      }
+    ],
+    "luci-theme-argon": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-argon/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "themes/luci-theme-argon/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-argon/Makefile"
+      }
+    ],
+    "luci-theme-atmaterial_new": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-atmaterial_new/Makefile"
+      }
+    ],
+    "luci-theme-aurora": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-aurora/Makefile"
+      }
+    ],
+    "luci-theme-bootstrap": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "themes/luci-theme-bootstrap/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "themes/luci-theme-bootstrap/Makefile"
+      }
+    ],
+    "luci-theme-carbon": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-carbon/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-carbon/Makefile"
+      }
+    ],
+    "luci-theme-dashboard": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-dashboard/Makefile"
+      }
+    ],
+    "luci-theme-design": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-design/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-design/Makefile"
+      }
+    ],
+    "luci-theme-fluent": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-fluent/Makefile"
+      }
+    ],
+    "luci-theme-fluent-lite": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-fluent-lite/Makefile"
+      }
+    ],
+    "luci-theme-footstrap": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-footstrap/Makefile"
+      },
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "themes/luci-theme-footstrap/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "themes/luci-theme-footstrap/Makefile"
+      }
+    ],
+    "luci-theme-glass": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-glass/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-glass/Makefile"
+      }
+    ],
+    "luci-theme-ifit": [
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-ifit/Makefile"
+      }
+    ],
+    "luci-theme-inas": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-inas/Makefile"
+      }
+    ],
+    "luci-theme-istorenas": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-istorenas/Makefile"
+      }
+    ],
+    "luci-theme-kucat": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-kucat/Makefile"
+      }
+    ],
+    "luci-theme-lightblue": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-lightblue/Makefile"
+      }
+    ],
+    "luci-theme-liquid": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-liquid/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-liquid/Makefile"
+      }
+    ],
+    "luci-theme-luxe": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-luxe/Makefile"
+      }
+    ],
+    "luci-theme-maofan": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-maofan/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-maofan/Makefile"
+      }
+    ],
+    "luci-theme-material": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "themes/luci-theme-material/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "themes/luci-theme-material/Makefile"
+      }
+    ],
+    "luci-theme-material3": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-material3/Makefile"
+      }
+    ],
+    "luci-theme-merona": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-merona/Makefile"
+      }
+    ],
+    "luci-theme-noobwrt": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-noobwrt/Makefile"
+      }
+    ],
+    "luci-theme-openmptcprouter": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-openmptcprouter/Makefile"
+      }
+    ],
+    "luci-theme-openwrt": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "themes/luci-theme-openwrt/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "themes/luci-theme-openwrt/Makefile"
+      }
+    ],
+    "luci-theme-openwrt-2020": [
+      {
+        "repo": "immortalwrt/luci",
+        "commit": "f3a8385c9ed93ded6a6ed61ee481a08d6864dc99",
+        "path": "themes/luci-theme-openwrt-2020/Makefile"
+      },
+      {
+        "repo": "openwrt/luci",
+        "commit": "53873665469e2444ba9fd73d7c460238a60c3cc6",
+        "path": "themes/luci-theme-openwrt-2020/Makefile"
+      }
+    ],
+    "luci-theme-rmm": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-rmm/Makefile"
+      }
+    ],
+    "luci-theme-routerich": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-routerich/Makefile"
+      }
+    ],
+    "luci-theme-shadcn": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-shadcn/Makefile"
+      }
+    ],
+    "luci-theme-shadcnui": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-shadcnui/Makefile"
+      }
+    ],
+    "luci-theme-spectra": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-spectra/Makefile"
+      }
+    ],
+    "luci-theme-teleofis": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-teleofis/Makefile"
+      }
+    ],
+    "luci-theme-uniwrt": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-uniwrt/Makefile"
+      }
+    ],
+    "luci-theme-vantage": [
+      {
+        "repo": "kiddin9/op-packages",
+        "commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+        "path": "luci-theme-vantage/Makefile"
+      },
+      {
+        "repo": "kenzok8/openwrt-packages",
+        "commit": "38307343aa82ef34b54c1e6f60feea7e7c23e565",
+        "path": "luci-theme-vantage/Makefile"
+      }
+    ]
+  }
+}
