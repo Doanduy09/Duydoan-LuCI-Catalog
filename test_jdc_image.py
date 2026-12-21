@@ -36,6 +36,18 @@ class JdcImageTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             jdc_image.check_packages({"kernel": "6.12.116-r1"}, actual, ["luci-app-nlbwmon"])
 
+    def test_excludes_imagebuilder_defaults_absent_from_native_manifest(self):
+        info = """Default Packages: kernel dnsmasq firewall4
+Available Profiles:
+jdcloud_re-cs-02:
+    Packages: kmod-nss -wpad-basic
+other:
+    Packages: kmod-other
+"""
+        result = jdc_image.package_arguments(info, {"kernel": "1", "dnsmasq-full": "1", "kmod-nss": "1"},
+                                             ["luci-app-statistics"])
+        self.assertEqual(result, "dnsmasq-full kernel kmod-nss luci-app-statistics -dnsmasq -firewall4")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -120,7 +120,8 @@ jobs:
           set -euo pipefail
           [[ "$BASE_RUN_ID" =~ ^[0-9]+$ ]]
           if [ "$BASE_RUN_ID" != "$GITHUB_RUN_ID" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASE_RUN_ID" --jq '.path == ".github/workflows/jdc-imagebuilder.yml" and .conclusion == "success"' | grep -Fx true
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASE_RUN_ID" --jq '.path == ".github/workflows/jdc-imagebuilder.yml" and .status == "completed"' | grep -Fx true
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASE_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "base" and .conclusion == "success")] | length' | grep -Fx 1
           fi
           gh run download "$BASE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name jdc-imagebuilder-base --dir "$RUNNER_TEMP/jdc-base"
       - name: Build and verify the selected LuCI preset

@@ -36,6 +36,25 @@ def check_packages(baseline, result, wanted):
         raise ValueError(f"Baseline packages changed: {sorted(changed)}; selected packages missing: {sorted(absent)}")
 
 
+def package_arguments(info, baseline, wanted):
+    defaults = None
+    profile_packages = None
+    selected_profile = False
+    for line in info.splitlines():
+        if line.startswith("Default Packages:"):
+            defaults = line.partition(":")[2].split()
+        elif line and not line[0].isspace():
+            selected_profile = line == f"{PROFILE}:"
+        elif selected_profile and line.lstrip().startswith("Packages:"):
+            profile_packages = line.partition(":")[2].split()
+    if defaults is None or profile_packages is None:
+        raise ValueError("Cannot identify the ImageBuilder default and JDC profile packages")
+    include = baseline.keys() | set(wanted)
+    tokens = set(defaults + profile_packages)
+    exclude = {f"-{name}" for name in tokens if not name.startswith("-") and name not in include}
+    return " ".join(sorted(include) + sorted(exclude))
+
+
 def sysupgrade_entry(path):
     data = json.loads(path.read_text(encoding="utf-8"))
     if data["target"] != TARGET or set(data["profiles"]) != {PROFILE}:
@@ -71,8 +90,8 @@ def build(base, out, source, preset):
         if len(candidates) != 1:
             raise ValueError("ImageBuilder archive must contain one build root")
         builder = candidates[0].parent
-        args = ["make", "image", f"PROFILE={PROFILE}",
-                "PACKAGES=" + " ".join(sorted(baseline.keys() | set(packages)))]
+        info = subprocess.check_output(["make", "info"], cwd=builder, text=True)
+        args = ["make", "image", f"PROFILE={PROFILE}", "PACKAGES=" + package_arguments(info, baseline, packages)]
         if (base / "rootfs-overlay.tar").exists():
             overlay = tmp / "overlay"
             overlay.mkdir()
