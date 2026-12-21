@@ -1,0 +1,32 @@
+name: Queue owner JDC build requests
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  actions: write
+  issues: write
+
+jobs:
+  queue:
+    if: github.event.issue.author_association == 'OWNER' && github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'JDC firmware ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Validate the preset and queue the verified base
+        run: |
+          set -euo pipefail
+          if [[ ! "$ISSUE_TITLE" =~ ^JDC\ firmware\ (statistics-nlbwmon|statistics|nlbwmon)\ base\ ([0-9]{1,20})$ ]]; then
+            exit 0
+          fi
+          preset="${BASH_REMATCH[1]}"
+          base="${BASH_REMATCH[2]}"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$base" --jq '.path == ".github/workflows/jdc-imagebuilder.yml" and .conclusion == "success"' | grep -Fx true
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$base/artifacts" --jq '[.artifacts[] | select(.name == "jdc-imagebuilder-base" and .expired == false)] | length' | grep -Fx 1
+          gh workflow run jdc-imagebuilder.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f "packages=$preset" -f "base_run_id=$base"
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "Yêu cầu $preset đã được gửi. Theo dõi và tải ảnh thử trong [JDC ImageBuilder](https://github.com/$GITHUB_REPOSITORY/actions/workflows/jdc-imagebuilder.yml)."
