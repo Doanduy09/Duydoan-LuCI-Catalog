@@ -1,17 +1,22 @@
-"""Build one JDC custom LuCI selection from the standalone ImageBuilder archive."""
+"""Build one custom LuCI selection from a standalone ImageBuilder archive."""
 
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
 import tempfile
+import time
 
-TARGET = "qualcommax/ipq60xx"
-PROFILE = "jdcloud_re-cs-02"
+DEFAULT_TARGET = "qualcommax/ipq60xx"
+DEFAULT_PROFILE = "jdcloud_re-cs-02"
+DEFAULT_BOARD = "jdcloud,re-cs-02"
+DEFAULT_PREFIX = "doanduy-jdc"
 SELECTION_PATH = Path(__file__).resolve().parent / "catalog" / "luci-selection.json"
+RAMDISK_MIN_FREE_BYTES = 3_500_000_000
 PKG_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9+._-]*$")
 LEGACY_PRESETS = {
     "statistics": ["luci-app-statistics"],
@@ -20,10 +25,12 @@ LEGACY_PRESETS = {
 }
 
 
-def load_selection(path=SELECTION_PATH):
+def load_selection(path=SELECTION_PATH, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if data.get("target") != TARGET or data.get("profile") != PROFILE:
-        raise ValueError("Unexpected target or profile in luci-selection.json")
+    if data.get("target") != target or data.get("profile") != profile:
+        allowed_profiles = data.get("profiles") or []
+        if data.get("target") != target or profile not in allowed_profiles:
+            raise ValueError(f"Unexpected target/profile in {Path(path).name}: {data.get('target')}/{data.get('profile')}")
     packages = data.get("packages") or []
     allowed = {}
     for entry in packages:
@@ -76,7 +83,7 @@ def check_packages(baseline, result, wanted):
         raise ValueError(f"Baseline packages changed: {sorted(changed)}; selected packages missing: {sorted(absent)}")
 
 
-def package_arguments(info, baseline, wanted):
+def package_arguments(info, baseline, wanted, profile=DEFAULT_PROFILE):
     defaults = None
     profile_packages = None
     selected_profile = False
@@ -84,25 +91,25 @@ def package_arguments(info, baseline, wanted):
         if line.startswith("Default Packages:"):
             defaults = line.partition(":")[2].split()
         elif line and not line[0].isspace():
-            selected_profile = line == f"{PROFILE}:"
+            selected_profile = line == f"{profile}:"
         elif selected_profile and line.lstrip().startswith("Packages:"):
             profile_packages = line.partition(":")[2].split()
     if defaults is None or profile_packages is None:
-        raise ValueError("Cannot identify the ImageBuilder default and JDC profile packages")
+        raise ValueError(f"Cannot identify the ImageBuilder default and {profile} profile packages")
     include = baseline.keys() | set(wanted)
     tokens = set(defaults + profile_packages)
     exclude = {f"-{name}" for name in tokens if not name.startswith("-") and name not in include}
     return " ".join(sorted(include) + sorted(exclude))
 
 
-def sysupgrade_entry(path):
+def sysupgrade_entry(path, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD):
     data = json.loads(path.read_text(encoding="utf-8"))
-    if data["target"] != TARGET or set(data["profiles"]) != {PROFILE}:
+    if data["target"] != target or profile not in data["profiles"]:
         raise ValueError("Unexpected target or device profile")
-    profile = data["profiles"][PROFILE]
-    if "jdcloud,re-cs-02" not in profile["supported_devices"]:
-        raise ValueError("JDC board is missing from supported_devices")
-    images = [image for image in profile["images"] if
+    prof = data["profiles"][profile]
+    if board not in prof["supported_devices"]:
+        raise ValueError(f"Board {board} is missing from supported_devices")
+    images = [image for image in prof["images"] if
               image.get("filesystem") == "squashfs" and image.get("type") == "sysupgrade"]
     if len(images) != 1 or Path(images[0]["name"]).name != images[0]["name"]:
         raise ValueError("Expected exactly one local SquashFS sysupgrade image")
@@ -122,55 +129,117 @@ def artifact_label(packages):
     return f"custom-{len(packages)}pkgs-{short_hash}"
 
 
-def build(base, out, source, raw_spec, selection_path=SELECTION_PATH):
-    _, allowed = load_selection(selection_path)
+def pick_temp_root(min_free=RAMDISK_MIN_FREE_BYTES):
+    shm = Path("/dev/shm")
+    if shm.is_dir() and os.access(shm, os.W_OK):
+        try:
+            if shutil.disk_usage(shm).free >= min_free:
+                return str(shm), True
+        except OSError:
+            pass
+    return None, False
+
+
+def extract_archive(archive, dest):
+    zstd_bin = shutil.which("zstd")
+    if zstd_bin:
+        with subprocess.Popen([zstd_bin, "-dc", "-T0", str(archive)], stdout=subprocess.PIPE) as dec:
+            tar_res = subprocess.run(["tar", "-xf", "-", "-C", str(dest)], stdin=dec.stdout)
+            dec.stdout.close()
+            dec_rc = dec.wait()
+            if dec_rc != 0 or tar_res.returncode != 0:
+                raise RuntimeError(f"Fast zstd extraction failed (zstd={dec_rc}, tar={tar_res.returncode})")
+        return "zstd-T0"
+    subprocess.run(["tar", "--zstd", "-xf", str(archive), "-C", str(dest)], check=True)
+    return "tar-zstd"
+
+
+def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_name):
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    lines = [
+        f"### ImageBuilder Timing · `{profile}` (`{label}`)",
+        f"- Output: `{image_name}`",
+        f"- Workspace: `{'/dev/shm (RAM disk)' if used_ramdisk else 'runner disk'}` · Decompress: `{extract_mode}`",
+        f"- Extract: **{timings['extract_s']:.2f}s** · `make info`: **{timings['make_info_s']:.2f}s** · `make image`: **{timings['make_image_s']:.2f}s** · Verify: **{timings['verify_s']:.2f}s** · **Total: {timings['total_s']:.2f}s**",
+    ]
+    print("\n".join(lines), flush=True)
+    if summary:
+        with open(summary, "a", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n\n")
+
+
+def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
+          target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX):
+    t_start = time.monotonic()
+    _, allowed = load_selection(selection_path, target=target, profile=profile)
     packages = parse_requested_packages(raw_spec, allowed)
     label = artifact_label(packages)
     subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base, check=True)
     if (base / "source-commit.txt").read_text(encoding="utf-8").strip() != source:
         raise ValueError("Unexpected source commit")
-    sysupgrade_entry(base / "baseline-profiles.json")
+    sysupgrade_entry(base / "baseline-profiles.json", target=target, profile=profile, board=board)
     baseline = manifest(base / "baseline.manifest")
     archive = base / "imagebuilder.tar.zst"
 
-    with tempfile.TemporaryDirectory() as temp:
+    temp_root, used_ramdisk = pick_temp_root()
+    timings = {}
+    with tempfile.TemporaryDirectory(dir=temp_root) as temp:
         tmp = Path(temp)
-        subprocess.run(["tar", "--zstd", "-xf", archive, "-C", tmp], check=True)
+        t0 = time.monotonic()
+        extract_mode = extract_archive(archive, tmp)
+        timings["extract_s"] = round(time.monotonic() - t0, 2)
+
         candidates = list(tmp.glob("*/Makefile"))
         if len(candidates) != 1:
             raise ValueError("ImageBuilder archive must contain one build root")
         builder = candidates[0].parent
+
+        t0 = time.monotonic()
         info = subprocess.check_output(["make", "info"], cwd=builder, text=True)
-        args = ["make", "image", f"PROFILE={PROFILE}", "PACKAGES=" + package_arguments(info, baseline, packages)]
+        timings["make_info_s"] = round(time.monotonic() - t0, 2)
+
+        args = ["make", "image", f"PROFILE={profile}",
+                "PACKAGES=" + package_arguments(info, baseline, packages, profile=profile)]
         if (base / "rootfs-overlay.tar").exists():
             overlay = tmp / "overlay"
             overlay.mkdir()
-            subprocess.run(["tar", "-xf", base / "rootfs-overlay.tar", "-C", overlay], check=True)
+            subprocess.run(["tar", "-xf", str(base / "rootfs-overlay.tar"), "-C", str(overlay)], check=True)
             args.append(f"FILES={overlay}")
+
+        t0 = time.monotonic()
         subprocess.run(args, cwd=builder, check=True)
-        target = builder / "bin/targets" / TARGET
-        entry = sysupgrade_entry(target / "profiles.json")
-        image = target / entry["name"]
+        timings["make_image_s"] = round(time.monotonic() - t0, 2)
+
+        t0 = time.monotonic()
+        target_dir = builder / "bin/targets" / target
+        entry = sysupgrade_entry(target_dir / "profiles.json", target=target, profile=profile, board=board)
+        image = target_dir / entry["name"]
         if digest(image) != entry["sha256"]:
             raise ValueError("Firmware digest does not match profiles.json")
-        manifests = list(target.glob(f"*{PROFILE}*.manifest"))
+        manifests = list(target_dir.glob(f"*{profile}*.manifest"))
         if len(manifests) != 1:
-            raise ValueError("Expected exactly one JDC package manifest")
+            raise ValueError(f"Expected exactly one {profile} package manifest")
         actual = manifest(manifests[0])
         check_packages(baseline, actual, packages)
         out.mkdir(parents=True, exist_ok=True)
-        firmware_name = f"doanduy-jdc-{label}-sysupgrade.bin"
+        firmware_name = f"{prefix}-{label}-sysupgrade.bin"
         shutil.copyfile(image, out / firmware_name)
         shutil.copyfile(manifests[0], out / "packages.manifest")
+        timings["verify_s"] = round(time.monotonic() - t0, 2)
+        timings["total_s"] = round(time.monotonic() - t_start, 2)
+
         evidence = {
-            "schema": 1, "target": TARGET, "profile": PROFILE, "source_commit": source,
-            "preset": label, "requested": packages, "image": firmware_name, "image_sha256": entry["sha256"],
+            "schema": 2, "target": target, "profile": profile, "board": board,
+            "source_commit": source, "preset": label, "requested": packages,
+            "image": firmware_name, "image_sha256": entry["sha256"],
             "imagebuilder_sha256": digest(archive),
             "packages": {name: actual[name] for name in packages},
             "sources": {name: allowed[name]["source"] for name in packages},
+            "ramdisk": used_ramdisk, "extract_mode": extract_mode, "timings": timings,
         }
         (out / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         (out / "SHA256SUMS").write_text(f"{entry['sha256']}  {firmware_name}\n", encoding="utf-8")
+        write_summary(profile, label, timings, used_ramdisk, extract_mode, firmware_name)
 
 
 if __name__ == "__main__":
@@ -180,5 +249,10 @@ if __name__ == "__main__":
     parser.add_argument("source")
     parser.add_argument("packages", help="Legacy preset name or comma-separated whitelisted LuCI package names")
     parser.add_argument("--selection", type=Path, default=SELECTION_PATH)
+    parser.add_argument("--target", default=DEFAULT_TARGET)
+    parser.add_argument("--profile", default=DEFAULT_PROFILE)
+    parser.add_argument("--board", default=DEFAULT_BOARD)
+    parser.add_argument("--prefix", default=DEFAULT_PREFIX)
     args = parser.parse_args()
-    build(args.base.resolve(), args.out.resolve(), args.source, args.packages, args.selection.resolve())
+    build(args.base.resolve(), args.out.resolve(), args.source, args.packages,
+          args.selection.resolve(), args.target, args.profile, args.board, args.prefix)

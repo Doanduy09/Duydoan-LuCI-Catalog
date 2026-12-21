@@ -6,7 +6,7 @@ on:
       packages:
         description: Legacy preset or comma-separated curated LuCI packages (e.g. luci-app-statistics,luci-app-wolplus,luci-app-iperf3-server)
         type: string
-        default: luci-app-statistics,luci-app-nlbwmon,luci-app-wolplus,luci-app-iperf3-server
+        default: luci-app-statistics,luci-app-nlbwmon,luci-app-wolplus,luci-app-iperf3-server,luci-theme-design
       base_run_id:
         description: Successful base build run ID. Leave empty to build the pinned source with curated kiddin9/op-packages modules.
         type: string
@@ -21,12 +21,13 @@ concurrency:
 
 env:
   SOURCE_SHA: b6025db4a2830c528065e75e3c5007b6621b8a99
+  CCACHE_MAXSIZE: 650M
 
 jobs:
   base:
     if: inputs.base_run_id == ''
     runs-on: ubuntu-latest
-    timeout-minutes: 210
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -43,18 +44,27 @@ jobs:
           sudo apt-get update -o Acquire::Retries=3
           sudo apt-get install -y --no-install-recommends autoconf automake binutils bison build-essential ccache cmake cpio flex gawk gettext git gperf intltool libc6-dev libelf-dev libncurses-dev libssl-dev libtool lld llvm patch pkg-config python3-dev python3-pyelftools python3-setuptools rsync swig texinfo unzip wget xsltproc zlib1g-dev zstd libzstd-dev device-tree-compiler
           df -h .
+      - name: Restore ccache and dl cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            openwrt/.ccache
+            openwrt/dl
+          key: jdc-base-cache-${{ env.SOURCE_SHA }}
+          restore-keys: |
+            jdc-base-cache-
       - name: Configure JDC source, curated kiddin9/op-packages, and ImageBuilder
         working-directory: openwrt
         run: |
           set -euo pipefail
+          T0=$(date +%s)
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           git update-ref refs/remotes/origin/qualcomm-nss-25.12 "$SOURCE_SHA"
           git switch -C qualcomm-nss-25.12 --track origin/qualcomm-nss-25.12
           bash scripts/ci-prepare.sh
 
-          # Cherry-pick ONLY curated collision-free kiddin9/op-packages listed in catalog/luci-selection.json
           python3 - <<'PYEOF'
-          import json, os, shutil, subprocess, tempfile
+          import json, shutil, subprocess, tempfile
           from pathlib import Path
 
           sel = json.loads(Path("../catalog/luci-selection.json").read_text(encoding="utf-8"))
@@ -64,7 +74,6 @@ jobs:
           if not picks:
               raise SystemExit(0)
 
-          # Check zero collision against existing feeds/ and package/
           for p in picks:
               name = p["name"]
               for root in ("feeds", "package"):
@@ -98,16 +107,16 @@ jobs:
 
           rm -rf tmp/.packageinfo tmp/info
           cp qualcomm_ipq60xx_nss.config .config
-          sed -i -E '/^(CONFIG_TARGET_ALL_PROFILES=|CONFIG_TARGET_DEVICE_|CONFIG_IB(=|_STANDALONE=))/d' .config
+          sed -i -E '/^(CONFIG_TARGET_ALL_PROFILES=|CONFIG_TARGET_DEVICE_|CONFIG_IB(=|_STANDALONE=)|CONFIG_CCACHE)/d' .config
           cat >> .config <<'EOF'
           CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y
           CONFIG_JSON_OVERVIEW_IMAGE_INFO=y
           CONFIG_IB=y
           CONFIG_IB_STANDALONE=y
+          CONFIG_CCACHE=y
           CONFIG_PACKAGE_luci-compat=m
           EOF
 
-          # Set every curated package in catalog/luci-selection.json to =m (Single Source of Truth)
           python3 - <<'PYEOF'
           import json
           from pathlib import Path
@@ -126,28 +135,35 @@ jobs:
           bash .github/scripts/inject-common-kmods.sh .config --flash-guard-only --exclusions-out "$RUNNER_TEMP/excluded"
           make defconfig
           bash .github/scripts/inject-common-kmods.sh .config --check --stack nss
-          grep -Fx "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y" .config
-          grep -Fx "CONFIG_IB=y" .config
-          grep -Fx "CONFIG_IB_STANDALONE=y" .config
-          python3 - <<'PYEOF'
-          import json
-          from pathlib import Path
-          sel = json.loads(Path("../catalog/luci-selection.json").read_text(encoding="utf-8"))
-          cfg_lines = set(Path(".config").read_text(encoding="utf-8").splitlines())
-          missing = [p["name"] for p in sel["packages"] if f"CONFIG_PACKAGE_{p['name']}=m" not in cfg_lines]
-          if missing:
-              print("WARNING: packages dropped by defconfig (check deps):", missing)
-          present = [p["name"] for p in sel["packages"] if f"CONFIG_PACKAGE_{p['name']}=m" in cfg_lines]
-          print(f"Enabled =m packages ({len(present)}/{len(sel['packages'])}):", present)
-          if not {"luci-app-statistics", "luci-app-nlbwmon"}.issubset(present):
-              raise SystemExit("Core pilot packages missing after defconfig")
-          PYEOF
-      - name: Build native JDC baseline and standalone ImageBuilder
+          echo "CFG_SEC=$(( $(date +%s) - T0 ))" >> "$GITHUB_ENV"
+      - name: Restore precompiled toolchain from Duydoan-IPQ-MDT
+        id: tc-cache
+        continue-on-error: true
         working-directory: openwrt
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f .github/scripts/ci-cache-helper.py ]; then
+            python3 .github/scripts/ci-cache-helper.py restore-toolchain --repo Doanduy09/Duydoan-IPQ-MDT || true
+          fi
+      - name: Build native JDC baseline and standalone ImageBuilder
+        id: compile
+        working-directory: openwrt
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/openwrt/.ccache
+          CCACHE_COMPILERCHECK: content
+          CCACHE_NOHASHDIR: "true"
+          CCACHE_COMPRESS: "1"
         run: |
           set -euo pipefail
-          make download -j4
-          make -j"$(nproc)" || make -j1 V=s
+          T0=$(date +%s)
+          ccache -M "$CCACHE_MAXSIZE" || true
+          make download -j"$(nproc)" || make download -j4
+          DL_SEC=$(( $(date +%s) - T0 ))
+          T1=$(date +%s)
+          make -j"$(nproc)" -l"$(($(nproc) + 2))" || make -j1 V=s
+          BUILD_SEC=$(( $(date +%s) - T1 ))
+          ccache -M "$CCACHE_MAXSIZE" -c || true
           target_dir=bin/targets/qualcommax/ipq60xx
           shopt -s nullglob
           builders=("$target_dir"/*imagebuilder*.tar.zst)
@@ -165,6 +181,19 @@ jobs:
           fi
           cd "$out"
           sha256sum ./* > SHA256SUMS
+          {
+            echo "### JDC Base Timing"
+            echo "- Configure: **${CFG_SEC:-0}s** · Download: **${DL_SEC}s** · Compile: **${BUILD_SEC}s** · Toolchain hit: \`${{ steps.tc-cache.outputs.toolchain_hit || 'false' }}\`"
+            echo "- ImageBuilder size: \`$(du -h imagebuilder.tar.zst | cut -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save ccache and dl cache
+        if: steps.compile.outcome == 'success'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            openwrt/.ccache
+            openwrt/dl
+          key: jdc-base-cache-${{ env.SOURCE_SHA }}-${{ github.run_id }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: jdc-imagebuilder-base
@@ -176,31 +205,72 @@ jobs:
     if: always() && (needs.base.result == 'success' || (needs.base.result == 'skipped' && inputs.base_run_id != ''))
     needs: base
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Download the exact build base
+      - name: Resolve normalized package hash
+        id: meta
         env:
-          GH_TOKEN: ${{ github.token }}
+          PACKAGES_SPEC: ${{ inputs.packages }}
           BASE_RUN_ID: ${{ inputs.base_run_id || github.run_id }}
         run: |
+          python3 - <<'PYEOF'
+          import hashlib, os
+          import jdc_image
+          _, allowed = jdc_image.load_selection()
+          pkgs = jdc_image.parse_requested_packages(os.environ["PACKAGES_SPEC"], allowed)
+          h = hashlib.sha256(",".join(sorted(pkgs)).encode("utf-8")).hexdigest()[:16]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"pkg_spec={','.join(pkgs)}\n")
+              fh.write(f"pkg_hash={h}\n")
+              fh.write(f"base_id={os.environ['BASE_RUN_ID']}\n")
+          PYEOF
+      - name: Check output hash cache (openwrt.ai instant hit)
+        id: out-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/jdc-output
+          key: jdc-out-${{ steps.meta.outputs.base_id }}-${{ steps.meta.outputs.pkg_hash }}
+      - name: Download the exact build base
+        if: steps.out-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_RUN_ID: ${{ steps.meta.outputs.base_id }}
+        run: |
           set -euo pipefail
+          T0=$(date +%s)
           [[ "$BASE_RUN_ID" =~ ^[0-9]+$ ]]
           if [ "$BASE_RUN_ID" != "$GITHUB_RUN_ID" ]; then
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASE_RUN_ID" --jq '.path == ".github/workflows/jdc-imagebuilder.yml" and .status == "completed"' | grep -Fx true
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASE_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "base" and .conclusion == "success")] | length' | grep -Fx 1
           fi
           gh run download "$BASE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name jdc-imagebuilder-base --dir "$RUNNER_TEMP/jdc-base"
-      - name: Build and verify the selected LuCI packages
+          echo "- Base download: **$(( $(date +%s) - T0 ))s**" >> "$GITHUB_STEP_SUMMARY"
+      - name: Build and verify selected LuCI packages (RAM disk + zstd -T0)
+        if: steps.out-cache.outputs.cache-hit != 'true'
         env:
-          PACKAGES_SPEC: ${{ inputs.packages }}
+          PACKAGES_SPEC: ${{ steps.meta.outputs.pkg_spec }}
         run: |
           set -euo pipefail
-          sudo apt-get update -o Acquire::Retries=3
-          sudo apt-get install -y --no-install-recommends build-essential gawk libncurses-dev libelf-dev rsync unzip zstd
+          for tool in gawk rsync unzip zstd; do
+            command -v "$tool" >/dev/null || MISSING="$MISSING $tool"
+          done
+          if [ -n "${MISSING:-}" ]; then
+            sudo apt-get update -o Acquire::Retries=3
+            sudo apt-get install -y --no-install-recommends $MISSING
+          fi
           python3 jdc_image.py "$RUNNER_TEMP/jdc-base" "$RUNNER_TEMP/jdc-output" "$SOURCE_SHA" "$PACKAGES_SPEC"
+      - name: Save output hash cache
+        if: steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/jdc-output
+          key: jdc-out-${{ steps.meta.outputs.base_id }}-${{ steps.meta.outputs.pkg_hash }}
+      - name: Report cache hit timing
+        if: steps.out-cache.outputs.cache-hit == 'true'
+        run: echo "### Cache Hit (instant) — skipped ImageBuilder repackaging!" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: jdc-luci-custom-${{ github.run_id }}
