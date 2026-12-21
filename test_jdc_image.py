@@ -14,6 +14,33 @@ class JdcImageTest(unittest.TestCase):
     def json_file(self):
         return Mock(read_text=Mock(return_value=json.dumps(self.data)))
 
+    def test_selection_catalog_loads_kiddin9_and_immortalwrt(self):
+        meta, allowed = jdc_image.load_selection()
+        self.assertEqual(meta["profile"], "jdcloud_re-cs-02")
+        self.assertIn("luci-app-wolplus", allowed)
+        self.assertIn("luci-app-iperf3-server", allowed)
+        self.assertIn("luci-theme-design", allowed)
+        self.assertIn("luci-app-statistics", allowed)
+        self.assertEqual(allowed["luci-app-wolplus"]["source"], "kiddin9/op-packages")
+
+    def test_parse_legacy_and_custom_packages(self):
+        _, allowed = jdc_image.load_selection()
+        self.assertEqual(
+            jdc_image.parse_requested_packages("statistics-nlbwmon", allowed),
+            ["luci-app-statistics", "luci-app-nlbwmon"],
+        )
+        self.assertEqual(
+            jdc_image.parse_requested_packages("luci-app-wolplus,luci-app-iperf3-server,luci-app-wolplus", allowed),
+            ["luci-app-wolplus", "luci-app-iperf3-server"],
+        )
+
+    def test_rejects_unwhitelisted_or_injection_tokens(self):
+        _, allowed = jdc_image.load_selection()
+        for bad in ["", "luci-app-unknown", "luci-app-wolplus;id", "../evil", "luci-app-statistics$(id)"]:
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    jdc_image.parse_requested_packages(bad, allowed)
+
     def test_exact_profile_and_type(self):
         self.assertEqual(jdc_image.sysupgrade_entry(self.json_file()), self.entry)
 
@@ -47,6 +74,14 @@ other:
         result = jdc_image.package_arguments(info, {"kernel": "1", "dnsmasq-full": "1", "kmod-nss": "1"},
                                              ["luci-app-statistics"])
         self.assertEqual(result, "dnsmasq-full kernel kmod-nss luci-app-statistics -dnsmasq -firewall4")
+
+    def test_artifact_label_short_and_hashed(self):
+        self.assertEqual(jdc_image.artifact_label(["luci-app-wolplus", "luci-app-iperf3-server"]), "wolplus-iperf3-server")
+        long_label = jdc_image.artifact_label([
+            "luci-app-statistics", "luci-app-nlbwmon", "luci-app-wolplus",
+            "luci-app-iperf3-server", "luci-app-tailscale-community", "luci-theme-design",
+        ])
+        self.assertTrue(long_label.startswith("custom-6pkgs-"))
 
 
 if __name__ == "__main__":

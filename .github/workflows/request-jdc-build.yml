@@ -7,6 +7,7 @@ on:
 permissions:
   actions: write
   issues: write
+  contents: read
 
 jobs:
   queue:
@@ -18,15 +19,28 @@ jobs:
       ISSUE_TITLE: ${{ github.event.issue.title }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
     steps:
-      - name: Validate the preset and queue the verified base
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: |
+            catalog/luci-selection.json
+            jdc_image.py
+          persist-credentials: false
+      - name: Validate the package selection and queue the verified base
         run: |
           set -euo pipefail
-          if [[ ! "$ISSUE_TITLE" =~ ^JDC\ firmware\ (statistics-nlbwmon|statistics|nlbwmon)\ base\ ([0-9]{1,20})$ ]]; then
+          if [[ ! "$ISSUE_TITLE" =~ ^JDC\ firmware\ ([a-z0-9,+._-]+)\ base\ ([0-9]{1,20})$ ]]; then
             exit 0
           fi
-          preset="${BASH_REMATCH[1]}"
+          spec="${BASH_REMATCH[1]}"
           base="${BASH_REMATCH[2]}"
+          validated=$(python3 - "$spec" <<'PYEOF'
+          import sys
+          import jdc_image
+          _, allowed = jdc_image.load_selection()
+          print(",".join(jdc_image.parse_requested_packages(sys.argv[1], allowed)))
+          PYEOF
+          )
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$base" --jq '.path == ".github/workflows/jdc-imagebuilder.yml" and .conclusion == "success"' | grep -Fx true
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$base/artifacts" --jq '[.artifacts[] | select(.name == "jdc-imagebuilder-base" and .expired == false)] | length' | grep -Fx 1
-          gh workflow run jdc-imagebuilder.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f "packages=$preset" -f "base_run_id=$base"
-          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "Yêu cầu $preset đã được gửi. Theo dõi và tải ảnh thử trong [JDC ImageBuilder](https://github.com/$GITHUB_REPOSITORY/actions/workflows/jdc-imagebuilder.yml)."
+          gh workflow run jdc-imagebuilder.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f "packages=$validated" -f "base_run_id=$base"
+          gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "Yêu cầu ($validated) đã được gửi. Theo dõi và tải ảnh thử trong [JDC ImageBuilder](https://github.com/$GITHUB_REPOSITORY/actions/workflows/jdc-imagebuilder.yml)."

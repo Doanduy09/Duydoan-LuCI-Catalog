@@ -4,15 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       packages:
-        description: LuCI package preset
-        type: choice
-        options:
-          - statistics-nlbwmon
-          - statistics
-          - nlbwmon
-        default: statistics-nlbwmon
+        description: Legacy preset or comma-separated curated LuCI packages (e.g. luci-app-statistics,luci-app-wolplus,luci-app-iperf3-server)
+        type: string
+        default: luci-app-statistics,luci-app-nlbwmon,luci-app-wolplus,luci-app-iperf3-server
       base_run_id:
-        description: Successful base build run ID. Leave empty to build the pinned source.
+        description: Successful base build run ID. Leave empty to build the pinned source with curated kiddin9/op-packages modules.
         type: string
 
 permissions:
@@ -47,7 +43,7 @@ jobs:
           sudo apt-get update -o Acquire::Retries=3
           sudo apt-get install -y --no-install-recommends autoconf automake binutils bison build-essential ccache cmake cpio flex gawk gettext git gperf intltool libc6-dev libelf-dev libncurses-dev libssl-dev libtool lld llvm patch pkg-config python3-dev python3-pyelftools python3-setuptools rsync swig texinfo unzip wget xsltproc zlib1g-dev zstd libzstd-dev device-tree-compiler
           df -h .
-      - name: Configure JDC source and ImageBuilder
+      - name: Configure JDC source, curated kiddin9/op-packages, and ImageBuilder
         working-directory: openwrt
         run: |
           set -euo pipefail
@@ -55,24 +51,97 @@ jobs:
           git update-ref refs/remotes/origin/qualcomm-nss-25.12 "$SOURCE_SHA"
           git switch -C qualcomm-nss-25.12 --track origin/qualcomm-nss-25.12
           bash scripts/ci-prepare.sh
+
+          # Cherry-pick ONLY curated collision-free kiddin9/op-packages listed in catalog/luci-selection.json
+          python3 - <<'PYEOF'
+          import json, os, shutil, subprocess, tempfile
+          from pathlib import Path
+
+          sel = json.loads(Path("../catalog/luci-selection.json").read_text(encoding="utf-8"))
+          repo = sel["kiddin9_repo"]
+          commit = sel["kiddin9_commit"]
+          picks = [p for p in sel["packages"] if p.get("kiddin9_cherry_pick")]
+          if not picks:
+              raise SystemExit(0)
+
+          # Check zero collision against existing feeds/ and package/
+          for p in picks:
+              name = p["name"]
+              for root in ("feeds", "package"):
+                  existing = list(Path(root).rglob(name))
+                  if any((e / "Makefile").is_file() for e in existing):
+                      raise SystemExit(f"Collision detected for {name} under {root}: {existing}")
+
+          dest_root = Path("package/kiddin9-luci")
+          dest_root.mkdir(parents=True, exist_ok=True)
+          with tempfile.TemporaryDirectory() as td:
+              src = Path(td) / "op-packages"
+              subprocess.run(
+                  ["git", "clone", "--filter=blob:none", "--no-checkout", f"https://github.com/{repo}.git", str(src)],
+                  check=True,
+              )
+              subprocess.run(["git", "-C", str(src), "fetch", "--depth", "1", "origin", commit], check=True)
+              subprocess.run(["git", "-C", str(src), "sparse-checkout", "init", "--cone"], check=True)
+              subprocess.run(
+                  ["git", "-C", str(src), "sparse-checkout", "set", *[p["repo_path"] for p in picks]],
+                  check=True,
+              )
+              subprocess.run(["git", "-C", str(src), "checkout", commit], check=True)
+              for p in picks:
+                  src_dir = src / p["repo_path"]
+                  if not (src_dir / "Makefile").is_file():
+                      raise SystemExit(f"Missing Makefile for {p['name']} at {src_dir}")
+                  dst_dir = dest_root / p["name"]
+                  shutil.copytree(src_dir, dst_dir)
+                  print(f"Cherry-picked {p['name']} from {repo}@{commit[:8]}")
+          PYEOF
+
+          rm -rf tmp/.packageinfo tmp/info
           cp qualcomm_ipq60xx_nss.config .config
-          sed -i -E '/^(CONFIG_TARGET_ALL_PROFILES=|CONFIG_TARGET_DEVICE_|CONFIG_IB(=|_STANDALONE=)|CONFIG_PACKAGE_luci-app-(statistics|nlbwmon)=)/d' .config
+          sed -i -E '/^(CONFIG_TARGET_ALL_PROFILES=|CONFIG_TARGET_DEVICE_|CONFIG_IB(=|_STANDALONE=))/d' .config
           cat >> .config <<'EOF'
           CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y
           CONFIG_JSON_OVERVIEW_IMAGE_INFO=y
           CONFIG_IB=y
           CONFIG_IB_STANDALONE=y
-          CONFIG_PACKAGE_luci-app-statistics=m
-          CONFIG_PACKAGE_luci-app-nlbwmon=m
+          CONFIG_PACKAGE_luci-compat=m
           EOF
+
+          # Set every curated package in catalog/luci-selection.json to =m (Single Source of Truth)
+          python3 - <<'PYEOF'
+          import json
+          from pathlib import Path
+          sel = json.loads(Path("../catalog/luci-selection.json").read_text(encoding="utf-8"))
+          cfg = Path(".config")
+          names = [p["name"] for p in sel["packages"]]
+          lines = [ln for ln in cfg.read_text(encoding="utf-8").splitlines()
+                   if not any(ln.startswith(f"CONFIG_PACKAGE_{n}=") or ln == f"# CONFIG_PACKAGE_{n} is not set" for n in names)]
+          for n in names:
+              lines.append(f"CONFIG_PACKAGE_{n}=m")
+          cfg.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          PYEOF
+
           bash .github/scripts/inject-common-kmods.sh .config --skip-flash-guard
           make defconfig
           bash .github/scripts/inject-common-kmods.sh .config --flash-guard-only --exclusions-out "$RUNNER_TEMP/excluded"
           make defconfig
           bash .github/scripts/inject-common-kmods.sh .config --check --stack nss
-          for key in CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y CONFIG_IB=y CONFIG_IB_STANDALONE=y CONFIG_PACKAGE_luci-app-statistics=m CONFIG_PACKAGE_luci-app-nlbwmon=m; do
-            grep -Fx "$key" .config
-          done
+          grep -Fx "CONFIG_TARGET_DEVICE_qualcommax_ipq60xx_DEVICE_jdcloud_re-cs-02=y" .config
+          grep -Fx "CONFIG_IB=y" .config
+          grep -Fx "CONFIG_IB_STANDALONE=y" .config
+          python3 - <<'PYEOF'
+          import json
+          from pathlib import Path
+          sel = json.loads(Path("../catalog/luci-selection.json").read_text(encoding="utf-8"))
+          cfg_lines = set(Path(".config").read_text(encoding="utf-8").splitlines())
+          missing = [p["name"] for p in sel["packages"] if f"CONFIG_PACKAGE_{p['name']}=m" not in cfg_lines]
+          if missing:
+              print("WARNING: packages dropped by defconfig (check deps):", missing)
+          present = [p["name"] for p in sel["packages"] if f"CONFIG_PACKAGE_{p['name']}=m" in cfg_lines]
+          print(f"Enabled =m packages ({len(present)}/{len(sel['packages'])}):", present)
+          if not {"luci-app-statistics", "luci-app-nlbwmon"}.issubset(present):
+              raise SystemExit("Core pilot packages missing after defconfig")
+          PYEOF
       - name: Build native JDC baseline and standalone ImageBuilder
         working-directory: openwrt
         run: |
@@ -124,17 +193,17 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BASE_RUN_ID/jobs" --jq '[.jobs[] | select(.name == "base" and .conclusion == "success")] | length' | grep -Fx 1
           fi
           gh run download "$BASE_RUN_ID" --repo "$GITHUB_REPOSITORY" --name jdc-imagebuilder-base --dir "$RUNNER_TEMP/jdc-base"
-      - name: Build and verify the selected LuCI preset
+      - name: Build and verify the selected LuCI packages
         env:
-          PRESET: ${{ inputs.packages }}
+          PACKAGES_SPEC: ${{ inputs.packages }}
         run: |
           set -euo pipefail
           sudo apt-get update -o Acquire::Retries=3
           sudo apt-get install -y --no-install-recommends build-essential gawk libncurses-dev libelf-dev rsync unzip zstd
-          python3 jdc_image.py "$RUNNER_TEMP/jdc-base" "$RUNNER_TEMP/jdc-output" "$SOURCE_SHA" "$PRESET"
+          python3 jdc_image.py "$RUNNER_TEMP/jdc-base" "$RUNNER_TEMP/jdc-output" "$SOURCE_SHA" "$PACKAGES_SPEC"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: jdc-luci-${{ inputs.packages }}
+          name: jdc-luci-custom-${{ github.run_id }}
           path: ${{ runner.temp }}/jdc-output
           retention-days: 14
           if-no-files-found: error

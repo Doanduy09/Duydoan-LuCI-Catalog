@@ -1,0 +1,173 @@
+{
+  "schema": 1,
+  "target": "qualcommax/ipq60xx",
+  "profile": "jdcloud_re-cs-02",
+  "source_commit": "b6025db4a2830c528065e75e3c5007b6621b8a99",
+  "kiddin9_repo": "kiddin9/op-packages",
+  "kiddin9_ref": "main",
+  "kiddin9_commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+  "default_packages": [
+    "luci-app-statistics",
+    "luci-app-nlbwmon"
+  ],
+  "packages": [
+    {
+      "name": "luci-app-statistics",
+      "label": "Statistics (Biểu đồ hệ thống)",
+      "desc": "Giám sát CPU, RAM, nhiệt độ và lưu lượng các cổng mạng theo thời gian thực.",
+      "group": "monitor",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 280,
+      "default": true
+    },
+    {
+      "name": "luci-app-nlbwmon",
+      "label": "Bandwidth Monitor (Lưu lượng thiết bị)",
+      "desc": "Thống kê băng thông tải lên / tải xuống theo từng IP/MAC trong LAN.",
+      "group": "monitor",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 120,
+      "default": true
+    },
+    {
+      "name": "luci-app-vnstat2",
+      "label": "vnStat2 (Lịch sử băng thông)",
+      "desc": "Lưu lịch sử tiêu thụ mạng theo giờ, ngày, tháng nhẹ nhàng.",
+      "group": "monitor",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 180,
+      "default": false
+    },
+    {
+      "name": "luci-app-iperf3-server",
+      "label": "iPerf3 Server (Đo tốc độ LAN/Mesh)",
+      "desc": "Quản lý tiến trình iperf3 server ngay trên LuCI (tận dụng gói iperf3 có sẵn trên JDC AX6600).",
+      "group": "monitor",
+      "source": "kiddin9/op-packages",
+      "repo_path": "luci-app-iperf3-server",
+      "kiddin9_cherry_pick": true,
+      "needs_compat": true,
+      "size_kb_est": 60,
+      "default": false
+    },
+    {
+      "name": "luci-app-wolplus",
+      "label": "WOL Plus (Đánh thức máy tính nâng cao)",
+      "desc": "Bản Wake-on-LAN giao diện JS + ucode từ kiddin9/op-packages, quản lý nhiều máy trong LAN.",
+      "group": "network",
+      "source": "kiddin9/op-packages",
+      "repo_path": "luci-app-wolplus",
+      "kiddin9_cherry_pick": true,
+      "needs_compat": false,
+      "size_kb_est": 40,
+      "default": false
+    },
+    {
+      "name": "luci-app-timewol",
+      "label": "TimeWOL (Hẹn giờ bật máy)",
+      "desc": "Lập lịch tự động gửi gói Wake-on-LAN bật thiết bị theo giờ.",
+      "group": "network",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": true,
+      "size_kb_est": 45,
+      "default": false
+    },
+    {
+      "name": "luci-app-sqm",
+      "label": "SQM QoS (Chống giật lag / Bufferbloat)",
+      "desc": "Điều tiết hàng đợi CAKE/fq_codel giúp ổn định ping khi tải nặng.",
+      "group": "network",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 110,
+      "default": false
+    },
+    {
+      "name": "luci-app-upnp",
+      "label": "UPnP / PCP / NAT-PMP",
+      "desc": "Tự động mở cổng cho game console, torrent và ứng dụng P2P.",
+      "group": "network",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 95,
+      "default": false
+    },
+    {
+      "name": "luci-app-ddns",
+      "label": "Dynamic DNS (Tên miền động)",
+      "desc": "Tự động cập nhật IP WAN lên Cloudflare, DuckDNS, No-IP...",
+      "group": "network",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 80,
+      "default": false
+    },
+    {
+      "name": "luci-app-wol",
+      "label": "Wake on LAN (Cơ bản)",
+      "desc": "Bật máy tính từ xa trong mạng nội bộ bằng gói magic packet.",
+      "group": "network",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 30,
+      "default": false
+    },
+    {
+      "name": "luci-app-ttyd",
+      "label": "TTYD (Terminal SSH trên web)",
+      "desc": "Mở dòng lệnh SSH trực tiếp ngay bên trong giao diện LuCI.",
+      "group": "remote",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 350,
+      "default": false
+    },
+    {
+      "name": "luci-app-zerotier",
+      "label": "ZeroTier VPN",
+      "desc": "Kết nối mạng ảo LAN xuyên NAT từ xa qua ZeroTier.",
+      "group": "remote",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 620,
+      "default": false
+    },
+    {
+      "name": "luci-app-tailscale-community",
+      "label": "Tailscale VPN (Bản cộng đồng)",
+      "desc": "Quản lý Tailscale mesh VPN ngay trong LuCI (bản immortalwrt/luci).",
+      "group": "remote",
+      "source": "immortalwrt/luci",
+      "kiddin9_cherry_pick": false,
+      "needs_compat": false,
+      "size_kb_est": 11500,
+      "heavy": true,
+      "default": false
+    },
+    {
+      "name": "luci-theme-design",
+      "label": "Design Theme (Giao diện tối giản)",
+      "desc": "Giao diện LuCI nhẹ từ kiddin9/op-packages (chỉ phụ thuộc luci-base).",
+      "group": "theme",
+      "source": "kiddin9/op-packages",
+      "repo_path": "luci-theme-design",
+      "kiddin9_cherry_pick": true,
+      "needs_compat": false,
+      "size_kb_est": 480,
+      "default": false
+    }
+  ]
+}
