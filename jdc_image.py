@@ -245,6 +245,24 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         firmware_name = (f"{prefix}-{profile}-{label}-sysupgrade{ext}" if profiles_baseline
                          else f"{prefix}-{label}-sysupgrade.bin")
         shutil.copyfile(image, out / firmware_name)
+        extra_images = []
+        if profiles_baseline:
+            prof_data = json.loads((target_dir / "profiles.json").read_text(encoding="utf-8"))
+            for im in (prof_data.get("profiles") or {}).get(profile, {}).get("images") or []:
+                iname = im.get("name") or ""
+                itype = im.get("type") or ""
+                if not iname or iname == entry["name"] or Path(iname).name != iname:
+                    continue
+                if itype in ("factory", "initramfs", "kernel", "recovery") and (target_dir / iname).is_file():
+                    if digest(target_dir / iname) != im.get("sha256"):
+                        raise ValueError(f"Digest mismatch for extra image {iname}")
+                    suffix = "-".join(p for p in (im.get("filesystem") or "", itype) if p)
+                    iext = ".img.gz" if iname.endswith(".img.gz") else (Path(iname).suffix or ".bin")
+                    dst_name = f"{prefix}-{profile}-{label}-{suffix}{iext}"
+                    if (out / dst_name).exists():
+                        continue
+                    shutil.copyfile(target_dir / iname, out / dst_name)
+                    extra_images.append({"name": dst_name, "type": itype, "filesystem": im.get("filesystem") or "", "sha256": im["sha256"]})
         shutil.copyfile(manifests[0], out / "packages.manifest")
         timings["verify_s"] = round(time.monotonic() - t0, 2)
         timings["total_s"] = round(time.monotonic() - t_start, 2)
@@ -253,13 +271,15 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             "schema": 2, "target": target, "profile": profile, "board": board,
             "source_commit": source, "preset": label, "requested": packages,
             "image": firmware_name, "image_sha256": entry["sha256"],
+            "extra_images": extra_images,
             "imagebuilder_sha256": digest(archive),
             "packages": {name: actual[name] for name in packages},
             "sources": {name: allowed[name]["source"] for name in packages},
             "ramdisk": used_ramdisk, "extract_mode": extract_mode, "timings": timings,
         }
         (out / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
-        (out / "SHA256SUMS").write_text(f"{entry['sha256']}  {firmware_name}\n", encoding="utf-8")
+        sum_lines = [f"{entry['sha256']}  {firmware_name}"] + [f"{x['sha256']}  {x['name']}" for x in extra_images]
+        (out / "SHA256SUMS").write_text("\n".join(sum_lines) + "\n", encoding="utf-8")
         write_summary(profile, label, timings, used_ramdisk, extract_mode, firmware_name)
 
 

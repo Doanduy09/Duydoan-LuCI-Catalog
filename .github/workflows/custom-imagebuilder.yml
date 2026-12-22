@@ -122,6 +122,7 @@ jobs:
           echo "- ImageBuilder download (\`$IB_TAG\`): **$(( $(date +%s) - T0 ))s**" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pack custom LuCI firmware (RAM disk + zstd -T0)
+        id: pack
         if: steps.out-cache.outputs.cache-hit != 'true'
         env:
           TARGET: ${{ inputs.target }}
@@ -157,7 +158,7 @@ jobs:
         run: echo "### Cache Hit (instant) — skipped ImageBuilder repackaging!" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Publish direct .bin download to custom-roms prerelease
-        if: always() && (steps.out-cache.outputs.cache-hit == 'true' || steps.meta.outcome == 'success')
+        if: success() && (steps.out-cache.outputs.cache-hit == 'true' || steps.pack.outcome == 'success')
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
@@ -170,17 +171,24 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           tag = "custom-roms"
           out = Path(os.environ["OUT_DIR"])
-          bins = sorted(p for p in out.iterdir() if p.is_file() and (p.name.endswith("-sysupgrade.bin") or p.name.endswith("-sysupgrade.itb")))
-          if not bins:
-              print(">> [REL] No sysupgrade image found in output dir; skipping release publish.")
+          fw_exts = (".bin", ".itb", ".ubi", ".img.gz")
+          fw_files = sorted(p for p in out.iterdir() if p.is_file() and p.name.endswith(fw_exts))
+          if not fw_files:
+              print(">> [REL] No firmware images found in output dir; skipping release publish.")
               raise SystemExit(0)
-          ev_path = out / "evidence.json"
-          upload_files = [str(bins[0])]
-          if ev_path.is_file():
-              stem = bins[0].name.removesuffix(".bin").removesuffix(".itb")
-              ev_named = out / f"{stem}.evidence.json"
-              ev_named.write_bytes(ev_path.read_bytes())
-              upload_files.append(str(ev_named))
+          sysupg = next((p for p in fw_files if "sysupgrade" in p.name), fw_files[0])
+          stem = sysupg.name
+          for suf in ("-sysupgrade.bin", "-sysupgrade.itb", ".bin", ".itb", ".ubi", ".img.gz"):
+              if stem.endswith(suf):
+                  stem = stem[: -len(suf)]
+                  break
+          upload_files = [str(p) for p in fw_files]
+          for src_name, dst_suf in (("evidence.json", ".evidence.json"), ("packages.manifest", ".manifest"), ("SHA256SUMS", ".sha256sums")):
+              sp = out / src_name
+              if sp.is_file():
+                  named = out / f"{stem}{dst_suf}"
+                  named.write_bytes(sp.read_bytes())
+                  upload_files.append(str(named))
 
           chk = subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True, text=True)
           if chk.returncode != 0:
