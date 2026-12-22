@@ -90,7 +90,9 @@ other:
         self.assertIn("luci-app-wolplus", allowed)
         self.assertNotIn("luci-app-tailscale-community", allowed)
         with self.assertRaises(ValueError):
-            jdc_image.load_selection(sel_path, target="x86/64", profile="generic")
+            jdc_image.load_selection(sel_path, target="ath79/generic", profile="generic")
+        _, x86_allowed = jdc_image.load_selection(sel_path, target="x86/64", profile="generic")
+        self.assertIn("luci-app-statistics", x86_allowed)
         with tempfile.TemporaryDirectory() as td:
             p = jdc_image.Path(td) / "profiles.json"
             p.write_text(jdc_image.json.dumps({

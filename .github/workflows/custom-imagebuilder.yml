@@ -11,13 +11,30 @@ on:
           - ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED
           - ib-Duydoan-6.12-FullNSS-IPQ60xx
           - ib-Duydoan-6.12-FullNSS-IPQ807x
+          - ib-Duydoan-Master-MediaTek-Filogic-All
+          - ib-Duydoan-Master-MediaTek-MT7622
+          - ib-Duydoan-Master-Qualcommax-IPQ50xx
+          - ib-Duydoan-Master-Ramips-MT7621
+          - ib-Duydoan-Master-IPQ40xx
+          - ib-Duydoan-Master-x86-64
+          - ib-Duydoan-Master-Rockchip-ARMv8-All
+          - ib-Duydoan-WiFi7-QualcommBE-IPQ95xx
+          - ib-Duydoan-WiFi7-QualcommBE-IPQ53xx
       target:
         description: OpenWrt target/subtarget
         type: choice
         options:
           - mediatek/filogic
+          - mediatek/mt7622
           - qualcommax/ipq60xx
           - qualcommax/ipq807x
+          - qualcommax/ipq50xx
+          - ramips/mt7621
+          - ipq40xx/generic
+          - x86/64
+          - rockchip/armv8
+          - qualcommbe/ipq95xx
+          - qualcommbe/ipq53xx
       profile:
         description: Exact device profile ID (e.g. wirelesstag_zx7981pd, jdcloud_re-cs-02, asus_tuf-ax6000)
         type: string
@@ -75,6 +92,15 @@ jobs:
               "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED": "mediatek/filogic",
               "ib-Duydoan-6.12-FullNSS-IPQ60xx": "qualcommax/ipq60xx",
               "ib-Duydoan-6.12-FullNSS-IPQ807x": "qualcommax/ipq807x",
+              "ib-Duydoan-Master-MediaTek-Filogic-All": "mediatek/filogic",
+              "ib-Duydoan-Master-MediaTek-MT7622": "mediatek/mt7622",
+              "ib-Duydoan-Master-Qualcommax-IPQ50xx": "qualcommax/ipq50xx",
+              "ib-Duydoan-Master-Ramips-MT7621": "ramips/mt7621",
+              "ib-Duydoan-Master-IPQ40xx": "ipq40xx/generic",
+              "ib-Duydoan-Master-x86-64": "x86/64",
+              "ib-Duydoan-Master-Rockchip-ARMv8-All": "rockchip/armv8",
+              "ib-Duydoan-WiFi7-QualcommBE-IPQ95xx": "qualcommbe/ipq95xx",
+              "ib-Duydoan-WiFi7-QualcommBE-IPQ53xx": "qualcommbe/ipq53xx",
           }.get(ib_tag)
           if expected_target != target:
               raise SystemExit(f"ib_tag {ib_tag} expects target {expected_target}, got {target}")

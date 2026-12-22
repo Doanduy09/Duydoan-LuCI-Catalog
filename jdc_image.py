@@ -109,10 +109,16 @@ def sysupgrade_entry(path, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board
     prof = data["profiles"][profile]
     if board and board not in prof["supported_devices"]:
         raise ValueError(f"Board {board} is missing from supported_devices")
-    images = [image for image in prof["images"] if
-              image.get("filesystem") == "squashfs" and image.get("type") == "sysupgrade"]
-    if len(images) != 1 or Path(images[0]["name"]).name != images[0]["name"]:
-        raise ValueError("Expected exactly one local SquashFS sysupgrade image")
+    all_imgs = prof["images"]
+    images = [im for im in all_imgs if im.get("filesystem") == "squashfs" and im.get("type") == "sysupgrade"]
+    if not images:
+        images = [im for im in all_imgs if im.get("type") == "sysupgrade"]
+    if not images:
+        images = [im for im in all_imgs if im.get("filesystem") == "squashfs" and im.get("type") == "combined-efi"]
+    if not images:
+        images = [im for im in all_imgs if im.get("type") in ("combined-efi", "combined")]
+    if not images or Path(images[0]["name"]).name != images[0]["name"]:
+        raise ValueError("Expected at least one local sysupgrade/combined image")
     return images[0]
 
 
@@ -241,8 +247,9 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         else:
             check_packages(baseline, actual, packages)
         out.mkdir(parents=True, exist_ok=True)
-        ext = ".itb" if entry["name"].endswith(".itb") else ".bin"
-        firmware_name = (f"{prefix}-{profile}-{label}-sysupgrade{ext}" if profiles_baseline
+        ext = ".img.gz" if entry["name"].endswith(".img.gz") else (".itb" if entry["name"].endswith(".itb") else ".bin")
+        primary_type = entry.get("type") or "sysupgrade"
+        firmware_name = (f"{prefix}-{profile}-{label}-{primary_type}{ext}" if profiles_baseline
                          else f"{prefix}-{label}-sysupgrade.bin")
         shutil.copyfile(image, out / firmware_name)
         extra_images = []

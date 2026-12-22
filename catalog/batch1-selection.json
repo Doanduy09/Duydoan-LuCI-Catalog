@@ -2,8 +2,16 @@
   "schema": 1,
   "targets": [
     "mediatek/filogic",
+    "mediatek/mt7622",
     "qualcommax/ipq60xx",
-    "qualcommax/ipq807x"
+    "qualcommax/ipq807x",
+    "qualcommax/ipq50xx",
+    "ramips/mt7621",
+    "ipq40xx/generic",
+    "x86/64",
+    "rockchip/armv8",
+    "qualcommbe/ipq95xx",
+    "qualcommbe/ipq53xx"
   ],
   "profiles": [
     "*"
@@ -12,7 +20,16 @@
     "mediatek/filogic:mt7981": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
     "mediatek/filogic:mt7986": "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED",
     "qualcommax/ipq60xx": "ib-Duydoan-6.12-FullNSS-IPQ60xx",
-    "qualcommax/ipq807x": "ib-Duydoan-6.12-FullNSS-IPQ807x"
+    "qualcommax/ipq807x": "ib-Duydoan-6.12-FullNSS-IPQ807x",
+    "mediatek/filogic:master": "ib-Duydoan-Master-MediaTek-Filogic-All",
+    "mediatek/mt7622": "ib-Duydoan-Master-MediaTek-MT7622",
+    "qualcommax/ipq50xx": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
+    "ramips/mt7621": "ib-Duydoan-Master-Ramips-MT7621",
+    "ipq40xx/generic": "ib-Duydoan-Master-IPQ40xx",
+    "x86/64": "ib-Duydoan-Master-x86-64",
+    "rockchip/armv8": "ib-Duydoan-Master-Rockchip-ARMv8-All",
+    "qualcommbe/ipq95xx": "ib-Duydoan-WiFi7-QualcommBE-IPQ95xx",
+    "qualcommbe/ipq53xx": "ib-Duydoan-WiFi7-QualcommBE-IPQ53xx"
   },
   "kiddin9_repo": "kiddin9/op-packages",
   "kiddin9_ref": "main",
