@@ -150,7 +150,7 @@ jobs:
           echo ">> [DISK] Available before IB download: $((AVAIL_KB / 1024)) MiB"
           gh release download "$IB_TAG" --repo "$IB_REPO" --pattern "SHA256SUMS" --dir "$BASE" --clobber
           python3 - <<'PYEOF'
-          import concurrent.futures, hashlib, os, re, shutil, subprocess
+          import concurrent.futures, hashlib, os, random, re, shutil, subprocess, time
           from pathlib import Path
 
           repo = os.environ["IB_REPO"]
@@ -158,10 +158,16 @@ jobs:
           base = Path(os.environ["RUNNER_TEMP"]) / "custom-ib-base"
           sum_lines = [l.strip() for l in (base / "SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
           entries = []
+          seen = set()
           for line in sum_lines:
               parts = re.split(r"\s+", line, maxsplit=1)
-              if len(parts) == 2:
-                  entries.append((parts[0], parts[1].lstrip("./")))
+              if len(parts) != 2:
+                  raise SystemExit(f"Malformed SHA256SUMS line: {line!r}")
+              name = parts[1].lstrip("./")
+              if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or name in ("", ".", "..") or name in seen:
+                  raise SystemExit(f"Unsafe or duplicate asset name in SHA256SUMS: {name!r}")
+              seen.add(name)
+              entries.append((parts[0], name))
           names = [n for _, n in entries]
           part_names = [n for n in names if re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n)]
 
@@ -172,6 +178,7 @@ jobs:
                       return
                   if attempt == 3:
                       raise SystemExit(f"Failed downloading {name}: {res.stderr or res.stdout}")
+                  time.sleep(2 * attempt + random.uniform(0.3, 1.5))
 
           with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
               list(ex.map(dl_one, names))
@@ -180,25 +187,30 @@ jobs:
           if part_names:
               part_names.sort()
               out_tar = base / "imagebuilder.tar.zst"
-              print(f">> [IB] Reassembling {len(part_names)} chunk(s) into imagebuilder.tar.zst...")
+              tmp_tar = base / "imagebuilder.tar.zst.tmp"
+              print(f">> [IB] Reassembling {len(part_names)} chunk(s) into imagebuilder.tar.zst.tmp...")
               h = hashlib.sha256()
-              with out_tar.open("wb") as out_f:
+              with tmp_tar.open("wb") as out_f:
                   for pn in part_names:
                       pp = base / pn
                       with pp.open("rb") as pf:
                           while chunk := pf.read(16 * 1024 * 1024):
                               h.update(chunk)
                               out_f.write(chunk)
-                      pp.unlink()
               got_sha = h.hexdigest()
               exp_file = base / "imagebuilder.sha256"
               if exp_file.is_file():
                   exp_sha = exp_file.read_text(encoding="utf-8").strip().split()[0]
                   if got_sha != exp_sha:
+                      tmp_tar.unlink(missing_ok=True)
                       raise SystemExit(f"Reassembled imagebuilder.tar.zst SHA-256 mismatch: got={got_sha} exp={exp_sha}")
+              os.replace(tmp_tar, out_tar)
               kept = [l for l in sum_lines if not re.fullmatch(r".*\s+(?:\./)?(?:imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+|imagebuilder\.sha256)$", l)]
               kept.append(f"{got_sha}  ./imagebuilder.tar.zst")
               (base / "SHA256SUMS").write_text("\n".join(kept) + "\n", encoding="utf-8")
+              # Only delete source chunks AFTER verified atomic rename + SHA256SUMS update
+              for pn in part_names:
+                  (base / pn).unlink(missing_ok=True)
               if exp_file.is_file():
                   exp_file.unlink()
               print(f">> [IB] Reassembled OK ({out_tar.stat().st_size / 1048576:.1f} MiB, sha256={got_sha[:12]}...)")
@@ -286,7 +298,7 @@ jobs:
           OUT_DIR: ${{ runner.temp }}/custom-ib-output
         run: |
           python3 - <<'PYEOF'
-          import json, os, subprocess, time
+          import json, os, random, subprocess, time
           from pathlib import Path
 
           repo = os.environ["GITHUB_REPOSITORY"]
@@ -341,12 +353,16 @@ jobs:
           if last_err is not None:
               raise SystemExit(f"Release publish failed after 3 attempts: {last_err}")
 
-          info = json.loads(subprocess.check_output(["gh", "release", "view", tag, "--repo", repo, "--json", "assets"], text=True))
-          remote = {a["name"]: int(a["size"]) for a in info.get("assets", [])}
-          for f in upload_files:
-              p = Path(f)
-              if remote.get(p.name) != p.stat().st_size:
-                  raise SystemExit(f"Uploaded asset size mismatch for {p.name}: remote={remote.get(p.name)} local={p.stat().st_size}")
+          info = None
+          remote = {}
+          for v_try in range(1, 4):
+              info = json.loads(subprocess.check_output(["gh", "release", "view", tag, "--repo", repo, "--json", "assets"], text=True))
+              remote = {a["name"]: (int(a["size"]), a.get("state", "uploaded")) for a in info.get("assets", [])}
+              if all(remote.get(Path(f).name) == (Path(f).stat().st_size, "uploaded") for f in upload_files):
+                  break
+              if v_try == 3:
+                  raise SystemExit(f"Uploaded asset verification failed on {tag}: {[(Path(f).name, remote.get(Path(f).name), Path(f).stat().st_size) for f in upload_files]}")
+              time.sleep(2 * v_try + random.uniform(0.3, 1.5))
           print(f">> [REL] Verified & published {len(upload_files)} asset(s) to {tag}: {[Path(f).name for f in upload_files]}")
           PYEOF
 
