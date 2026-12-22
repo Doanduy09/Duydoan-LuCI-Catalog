@@ -223,18 +223,20 @@ jobs:
 
       - name: Publish direct .bin download to custom-roms prerelease
         if: success() && (steps.out-cache.outputs.cache-hit == 'true' || steps.pack.outcome == 'success')
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           OUT_DIR: ${{ runner.temp }}/custom-ib-output
         run: |
           python3 - <<'PYEOF'
-          import json, os, subprocess
+          import json, os, subprocess, time
           from pathlib import Path
 
           repo = os.environ["GITHUB_REPOSITORY"]
           tag = "custom-roms"
           out = Path(os.environ["OUT_DIR"])
+          sha_file = out / "SHA256SUMS"
+          if sha_file.is_file():
+              subprocess.run(["sha256sum", "-c", sha_file.name], cwd=out, check=True)
           fw_exts = (".bin", ".itb", ".ubi", ".img.gz")
           fw_files = sorted(p for p in out.iterdir() if p.is_file() and p.name.endswith(fw_exts))
           if not fw_files:
@@ -242,7 +244,13 @@ jobs:
               raise SystemExit(0)
           sysupg = next((p for p in fw_files if "sysupgrade" in p.name), fw_files[0])
           stem = sysupg.name
-          for suf in ("-sysupgrade.bin", "-sysupgrade.itb", ".bin", ".itb", ".ubi", ".img.gz"):
+          for suf in (
+              "-squashfs-sysupgrade.bin", "-squashfs-sysupgrade.itb", "-squashfs-sysupgrade.img.gz",
+              "-sysupgrade.bin", "-sysupgrade.itb", "-sysupgrade.img.gz",
+              "-squashfs-combined-efi.img.gz", "-squashfs-combined.img.gz",
+              "-combined-efi.img.gz", "-combined.img.gz",
+              ".bin", ".itb", ".ubi", ".img.gz",
+          ):
               if stem.endswith(suf):
                   stem = stem[: -len(suf)]
                   break
@@ -254,17 +262,34 @@ jobs:
                   named.write_bytes(sp.read_bytes())
                   upload_files.append(str(named))
 
-          chk = subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True, text=True)
-          if chk.returncode != 0:
-              subprocess.run([
-                  "gh", "release", "create", tag, *upload_files,
-                  "--repo", repo, "--prerelease",
-                  "--title", "Custom LuCI ROMs (Tải trực tiếp .bin)",
-                  "--notes", "Các bản ROM tùy chọn LuCI mới nhất — tải trực tiếp file .bin không cần đăng nhập GitHub.",
-              ], check=True)
-          else:
-              subprocess.run(["gh", "release", "upload", tag, *upload_files, "--repo", repo, "--clobber"], check=True)
-          print(f">> [REL] Published direct download(s) to {tag}: {[Path(f).name for f in upload_files]}")
+          last_err = None
+          for attempt in range(1, 4):
+              chk = subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True, text=True)
+              if chk.returncode != 0:
+                  res = subprocess.run([
+                      "gh", "release", "create", tag, *upload_files,
+                      "--repo", repo, "--prerelease",
+                      "--title", "Custom LuCI ROMs (Tải trực tiếp .bin)",
+                      "--notes", "Các bản ROM tùy chọn LuCI mới nhất — tải trực tiếp file .bin không cần đăng nhập GitHub.",
+                  ], capture_output=True, text=True)
+              else:
+                  res = subprocess.run(["gh", "release", "upload", tag, *upload_files, "--repo", repo, "--clobber"], capture_output=True, text=True)
+              if res.returncode == 0:
+                  last_err = None
+                  break
+              last_err = (res.stderr or res.stdout or "").strip()
+              print(f">> [REL] Attempt {attempt}/3 failed: {last_err}")
+              time.sleep(5 * attempt)
+          if last_err is not None:
+              raise SystemExit(f"Release publish failed after 3 attempts: {last_err}")
+
+          info = json.loads(subprocess.check_output(["gh", "release", "view", tag, "--repo", repo, "--json", "assets"], text=True))
+          remote = {a["name"]: int(a["size"]) for a in info.get("assets", [])}
+          for f in upload_files:
+              p = Path(f)
+              if remote.get(p.name) != p.stat().st_size:
+                  raise SystemExit(f"Uploaded asset size mismatch for {p.name}: remote={remote.get(p.name)} local={p.stat().st_size}")
+          print(f">> [REL] Verified & published {len(upload_files)} asset(s) to {tag}: {[Path(f).name for f in upload_files]}")
           PYEOF
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
