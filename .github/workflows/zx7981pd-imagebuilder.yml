@@ -133,9 +133,12 @@ jobs:
 
           rm -rf tmp/.packageinfo tmp/info
           cp mediatek_filogic_mt7981_wed.config .config
-          sed -i -E '/^(CONFIG_TARGET_ALL_PROFILES=|CONFIG_TARGET_DEVICE_|CONFIG_IB(=|_STANDALONE=)|CONFIG_CCACHE)/d' .config
+          sed -i -E '/^(CONFIG_TARGET_MULTI_PROFILE|CONFIG_TARGET_ALL_PROFILES|CONFIG_TARGET_PROFILE|CONFIG_TARGET_DEVICE_|CONFIG_TARGET_mediatek_filogic_DEVICE_|CONFIG_IB(=|_STANDALONE=)|CONFIG_CCACHE)/d; /^# CONFIG_TARGET_(MULTI_PROFILE|ALL_PROFILES) is not set/d' .config
           cat >> .config <<EOF
-          CONFIG_TARGET_DEVICE_mediatek_filogic_DEVICE_${TARGET_PROFILE}=y
+          # CONFIG_TARGET_MULTI_PROFILE is not set
+          # CONFIG_TARGET_ALL_PROFILES is not set
+          CONFIG_TARGET_mediatek_filogic_DEVICE_${TARGET_PROFILE}=y
+          CONFIG_TARGET_PROFILE="DEVICE_${TARGET_PROFILE}"
           CONFIG_JSON_OVERVIEW_IMAGE_INFO=y
           CONFIG_IB=y
           CONFIG_IB_STANDALONE=y
@@ -160,6 +163,12 @@ jobs:
           make defconfig
           bash .github/scripts/inject-common-kmods.sh .config --flash-guard-only --exclusions-out "$RUNNER_TEMP/excluded"
           make defconfig
+          grep -Fx "CONFIG_TARGET_mediatek_filogic_DEVICE_${TARGET_PROFILE}=y" .config
+          grep -Fx "CONFIG_TARGET_PROFILE=\"DEVICE_${TARGET_PROFILE}\"" .config
+          enabled_devs=$(grep -cE '^CONFIG_TARGET_mediatek_filogic_DEVICE_.*=y$' .config || true)
+          test "$enabled_devs" -eq 1 || { echo "::error::Expected 1 ZX7981PD profile, got $enabled_devs"; exit 1; }
+          grep -Fx 'CONFIG_IB=y' .config
+          grep -Fx 'CONFIG_IB_STANDALONE=y' .config
           echo "CFG_SEC=$(( $(date +%s) - T0 ))" >> "$GITHUB_ENV"
       - name: Restore precompiled toolchain from Duydoan-IPQ-MDT
         id: tc-cache
