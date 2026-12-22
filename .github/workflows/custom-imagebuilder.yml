@@ -118,9 +118,10 @@ jobs:
               text=True,
           ))
           assets = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel.get("assets") or []}
-          if "imagebuilder.tar.zst" not in assets or "SHA256SUMS" not in assets:
-              raise SystemExit(f"Release {ib_tag} is missing imagebuilder.tar.zst or SHA256SUMS")
-          ib_ver = hashlib.sha256(assets["imagebuilder.tar.zst"].encode("utf-8")).hexdigest()[:12]
+          ib_assets = sorted(n for n in assets if n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
+          if not ib_assets or "SHA256SUMS" not in assets:
+              raise SystemExit(f"Release {ib_tag} is missing imagebuilder archive (or parts) or SHA256SUMS")
+          ib_ver = hashlib.sha256("|".join(f"{n}:{assets[n]}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"pkg_spec={','.join(pkgs)}\n")
@@ -143,8 +144,65 @@ jobs:
         run: |
           set -euo pipefail
           T0=$(date +%s)
-          mkdir -p "$RUNNER_TEMP/custom-ib-base"
-          gh release download "$IB_TAG" --repo "$IB_REPO" --dir "$RUNNER_TEMP/custom-ib-base"
+          BASE="$RUNNER_TEMP/custom-ib-base"
+          mkdir -p "$BASE"
+          AVAIL_KB=$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')
+          echo ">> [DISK] Available before IB download: $((AVAIL_KB / 1024)) MiB"
+          gh release download "$IB_TAG" --repo "$IB_REPO" --pattern "SHA256SUMS" --dir "$BASE" --clobber
+          python3 - <<'PYEOF'
+          import concurrent.futures, hashlib, os, re, shutil, subprocess
+          from pathlib import Path
+
+          repo = os.environ["IB_REPO"]
+          tag = os.environ["IB_TAG"]
+          base = Path(os.environ["RUNNER_TEMP"]) / "custom-ib-base"
+          sum_lines = [l.strip() for l in (base / "SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
+          entries = []
+          for line in sum_lines:
+              parts = re.split(r"\s+", line, maxsplit=1)
+              if len(parts) == 2:
+                  entries.append((parts[0], parts[1].lstrip("./")))
+          names = [n for _, n in entries]
+          part_names = [n for n in names if re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n)]
+
+          def dl_one(name):
+              for attempt in range(1, 4):
+                  res = subprocess.run(["gh", "release", "download", tag, "--repo", repo, "--pattern", name, "--dir", str(base), "--clobber"], capture_output=True, text=True)
+                  if res.returncode == 0:
+                      return
+                  if attempt == 3:
+                      raise SystemExit(f"Failed downloading {name}: {res.stderr or res.stdout}")
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+              list(ex.map(dl_one, names))
+
+          subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base, check=True)
+          if part_names:
+              part_names.sort()
+              out_tar = base / "imagebuilder.tar.zst"
+              print(f">> [IB] Reassembling {len(part_names)} chunk(s) into imagebuilder.tar.zst...")
+              h = hashlib.sha256()
+              with out_tar.open("wb") as out_f:
+                  for pn in part_names:
+                      pp = base / pn
+                      with pp.open("rb") as pf:
+                          while chunk := pf.read(16 * 1024 * 1024):
+                              h.update(chunk)
+                              out_f.write(chunk)
+                      pp.unlink()
+              got_sha = h.hexdigest()
+              exp_file = base / "imagebuilder.sha256"
+              if exp_file.is_file():
+                  exp_sha = exp_file.read_text(encoding="utf-8").strip().split()[0]
+                  if got_sha != exp_sha:
+                      raise SystemExit(f"Reassembled imagebuilder.tar.zst SHA-256 mismatch: got={got_sha} exp={exp_sha}")
+              kept = [l for l in sum_lines if not re.fullmatch(r".*\s+(?:\./)?(?:imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+|imagebuilder\.sha256)$", l)]
+              kept.append(f"{got_sha}  ./imagebuilder.tar.zst")
+              (base / "SHA256SUMS").write_text("\n".join(kept) + "\n", encoding="utf-8")
+              if exp_file.is_file():
+                  exp_file.unlink()
+              print(f">> [IB] Reassembled OK ({out_tar.stat().st_size / 1048576:.1f} MiB, sha256={got_sha[:12]}...)")
+          PYEOF
           echo "- ImageBuilder download (\`$IB_TAG\`): **$(( $(date +%s) - T0 ))s**" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Pack custom LuCI firmware (RAM disk + zstd -T0)
