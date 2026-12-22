@@ -160,5 +160,5 @@ jobs:
         with:
           name: custom-${{ inputs.profile }}-${{ github.run_id }}
           path: ${{ runner.temp }}/custom-ib-output
-          retention-days: 14
+          retention-days: 7
           if-no-files-found: error

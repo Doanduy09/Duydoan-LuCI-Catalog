@@ -183,8 +183,15 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         source = actual_source
     elif actual_source != source:
         raise ValueError("Unexpected source commit")
+    base_prof_data = json.loads((base / "baseline-profiles.json").read_text(encoding="utf-8"))
     sysupgrade_entry(base / "baseline-profiles.json", target=target, profile=profile, board=board)
     baseline = None if profiles_baseline else manifest(base / "baseline.manifest")
+    required_builtins = set()
+    if profiles_baseline:
+        base_pkgs = set(base_prof_data.get("default_packages") or [])
+        base_pkgs.update((base_prof_data.get("profiles") or {}).get(profile, {}).get("device_packages") or [])
+        if "luci-app-doanduy-modem" in base_pkgs:
+            required_builtins.add("luci-app-doanduy-modem")
     archive = base / "imagebuilder.tar.zst"
 
     temp_root, used_ramdisk = pick_temp_root()
@@ -228,9 +235,9 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             raise ValueError(f"Expected exactly one {profile} package manifest")
         actual = manifest(manifests[0])
         if baseline is None:
-            absent = set(packages) - actual.keys()
+            absent = (set(packages) | required_builtins) - actual.keys()
             if absent:
-                raise ValueError(f"Selected packages missing from built manifest: {sorted(absent)}")
+                raise ValueError(f"Selected or required built-in packages missing from built manifest: {sorted(absent)}")
         else:
             check_packages(baseline, actual, packages)
         out.mkdir(parents=True, exist_ok=True)
