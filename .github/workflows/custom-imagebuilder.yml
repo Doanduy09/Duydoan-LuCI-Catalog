@@ -148,7 +148,6 @@ jobs:
           mkdir -p "$BASE"
           AVAIL_KB=$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')
           echo ">> [DISK] Available before IB download: $((AVAIL_KB / 1024)) MiB"
-          gh release download "$IB_TAG" --repo "$IB_REPO" --pattern "SHA256SUMS" --dir "$BASE" --clobber
           python3 - <<'PYEOF'
           import concurrent.futures, hashlib, os, random, re, shutil, subprocess, time
           from pathlib import Path
@@ -156,34 +155,54 @@ jobs:
           repo = os.environ["IB_REPO"]
           tag = os.environ["IB_TAG"]
           base = Path(os.environ["RUNNER_TEMP"]) / "custom-ib-base"
-          sum_lines = [l.strip() for l in (base / "SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
-          entries = []
-          seen = set()
-          for line in sum_lines:
-              parts = re.split(r"\s+", line, maxsplit=1)
-              if len(parts) != 2:
-                  raise SystemExit(f"Malformed SHA256SUMS line: {line!r}")
-              name = parts[1].lstrip("./")
-              if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or name in ("", ".", "..") or name in seen:
-                  raise SystemExit(f"Unsafe or duplicate asset name in SHA256SUMS: {name!r}")
-              seen.add(name)
-              entries.append((parts[0], name))
-          names = [n for _, n in entries]
-          part_names = [n for n in names if re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n)]
 
-          def dl_one(name):
-              for attempt in range(1, 4):
-                  res = subprocess.run(["gh", "release", "download", tag, "--repo", repo, "--pattern", name, "--dir", str(base), "--clobber"], capture_output=True, text=True)
-                  if res.returncode == 0:
-                      return
-                  if attempt == 3:
-                      raise SystemExit(f"Failed downloading {name}: {res.stderr or res.stdout}")
-                  time.sleep(2 * attempt + random.uniform(0.3, 1.5))
+          def download_and_verify():
+              if base.exists():
+                  shutil.rmtree(base)
+              base.mkdir(parents=True, exist_ok=True)
+              subprocess.run(["gh", "release", "download", tag, "--repo", repo, "--pattern", "SHA256SUMS", "--dir", str(base), "--clobber"], check=True)
+              sum_lines = [l.strip() for l in (base / "SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
+              entries = []
+              seen = set()
+              for line in sum_lines:
+                  parts = re.split(r"\s+", line, maxsplit=1)
+                  if len(parts) != 2:
+                      raise SystemExit(f"Malformed SHA256SUMS line: {line!r}")
+                  name = parts[1].lstrip("./")
+                  if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or name in ("", ".", "..") or name in seen:
+                      raise SystemExit(f"Unsafe or duplicate asset name in SHA256SUMS: {name!r}")
+                  seen.add(name)
+                  entries.append((parts[0], name))
+              names = [n for _, n in entries]
+              part_names = [n for n in names if re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n)]
 
-          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
-              list(ex.map(dl_one, names))
+              def dl_one(name):
+                  for attempt in range(1, 4):
+                      res = subprocess.run(["gh", "release", "download", tag, "--repo", repo, "--pattern", name, "--dir", str(base), "--clobber"], capture_output=True, text=True)
+                      if res.returncode == 0:
+                          return
+                      if attempt == 3:
+                          raise RuntimeError(f"Failed downloading {name}: {res.stderr or res.stdout}")
+                      time.sleep(2 * attempt + random.uniform(0.3, 1.5))
 
-          subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base, check=True)
+              with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+                  list(ex.map(dl_one, names))
+
+              chk = subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base)
+              if chk.returncode != 0:
+                  raise RuntimeError("SHA256SUMS check failed (possible concurrent generation swap)")
+              return sum_lines, part_names
+
+          for gen_try in (1, 2):
+              try:
+                  sum_lines, part_names = download_and_verify()
+                  break
+              except RuntimeError as exc:
+                  if gen_try == 2:
+                      raise SystemExit(str(exc))
+                  print(f">> [IB] Generation retry ({gen_try}/2): {exc}")
+                  time.sleep(5 + random.uniform(0.5, 2.0))
+
           if part_names:
               part_names.sort()
               out_tar = base / "imagebuilder.tar.zst"
@@ -333,7 +352,14 @@ jobs:
                   upload_files.append(str(named))
 
           last_err = None
+          want = {Path(f).name for f in upload_files}
           for attempt in range(1, 4):
+              if attempt > 1:
+                  chk_a = subprocess.run(["gh", "api", f"repos/{repo}/releases/tags/{tag}"], capture_output=True, text=True)
+                  if chk_a.returncode == 0:
+                      for a in (json.loads(chk_a.stdout).get("assets") or []):
+                          if a.get("name") in want and a.get("state") == "starter":
+                              subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/assets/{a['id']}"], check=False)
               chk = subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True, text=True)
               if chk.returncode != 0:
                   res = subprocess.run([
@@ -349,7 +375,7 @@ jobs:
                   break
               last_err = (res.stderr or res.stdout or "").strip()
               print(f">> [REL] Attempt {attempt}/3 failed: {last_err}")
-              time.sleep(5 * attempt)
+              time.sleep(5 * attempt + random.uniform(0.3, 1.5))
           if last_err is not None:
               raise SystemExit(f"Release publish failed after 3 attempts: {last_err}")
 
@@ -364,6 +390,28 @@ jobs:
                   raise SystemExit(f"Uploaded asset verification failed on {tag}: {[(Path(f).name, remote.get(Path(f).name), Path(f).stat().st_size) for f in upload_files]}")
               time.sleep(2 * v_try + random.uniform(0.3, 1.5))
           print(f">> [REL] Verified & published {len(upload_files)} asset(s) to {tag}: {[Path(f).name for f in upload_files]}")
+
+          # Auto-prune custom-roms (TTL 14d or >200 assets), never deleting the just-uploaded set
+          import datetime
+          now = datetime.datetime.now(datetime.timezone.utc)
+          all_assets = sorted(info.get("assets", []), key=lambda x: x.get("updatedAt", ""), reverse=True)
+          pruned = 0
+          for idx, a in enumerate(all_assets):
+              nm = a.get("name", "")
+              if nm in want:
+                  continue
+              ts_str = (a.get("updatedAt") or "").replace("Z", "+00:00")
+              too_old = False
+              if ts_str:
+                  try:
+                      too_old = (now - datetime.datetime.fromisoformat(ts_str)).days > 14
+                  except ValueError:
+                      pass
+              if too_old or idx >= 200:
+                  subprocess.run(["gh", "release", "delete-asset", tag, nm, "--repo", repo, "--yes"], check=False)
+                  pruned += 1
+          if pruned:
+              print(f">> [REL] Auto-pruned {pruned} old asset(s) from {tag} (kept <=200 / <=14d).")
           PYEOF
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
