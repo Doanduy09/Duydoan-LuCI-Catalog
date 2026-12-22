@@ -1,0 +1,164 @@
+name: Custom LuCI ImageBuilder (25.12 Fast Pack)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ib_tag:
+        description: ImageBuilder prerelease tag on Doanduy09/Duydoan-IPQ-MDT
+        type: choice
+        options:
+          - ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED
+          - ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED
+          - ib-Duydoan-6.12-FullNSS-IPQ60xx
+          - ib-Duydoan-6.12-FullNSS-IPQ807x
+      target:
+        description: OpenWrt target/subtarget
+        type: choice
+        options:
+          - mediatek/filogic
+          - qualcommax/ipq60xx
+          - qualcommax/ipq807x
+      profile:
+        description: Exact device profile ID (e.g. wirelesstag_zx7981pd, jdcloud_re-cs-02, asus_tuf-ax6000)
+        type: string
+        required: true
+      board:
+        description: Optional board string for supported_devices check (empty = skip strict board match)
+        type: string
+        default: ""
+      packages:
+        description: Comma-separated curated LuCI packages
+        type: string
+        default: luci-app-statistics,luci-app-nlbwmon,luci-app-wolplus,luci-app-iperf3-server,luci-theme-design
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: custom-ib-${{ inputs.ib_tag }}-${{ inputs.profile }}
+  cancel-in-progress: false
+
+env:
+  IB_REPO: Doanduy09/Duydoan-IPQ-MDT
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+
+      - name: Validate inputs and resolve cache key
+        id: meta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IB_TAG: ${{ inputs.ib_tag }}
+          TARGET: ${{ inputs.target }}
+          PROFILE: ${{ inputs.profile }}
+          PACKAGES_SPEC: ${{ inputs.packages }}
+        run: |
+          python3 - <<'PYEOF'
+          import hashlib, json, os, re, subprocess
+          from pathlib import Path
+          import jdc_image
+
+          ib_tag = os.environ["IB_TAG"].strip()
+          target = os.environ["TARGET"].strip()
+          profile = os.environ["PROFILE"].strip()
+          if not re.fullmatch(r"[a-zA-Z0-9._-]+", profile):
+              raise SystemExit(f"Invalid profile: {profile!r}")
+          expected_target = {
+              "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED": "mediatek/filogic",
+              "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED": "mediatek/filogic",
+              "ib-Duydoan-6.12-FullNSS-IPQ60xx": "qualcommax/ipq60xx",
+              "ib-Duydoan-6.12-FullNSS-IPQ807x": "qualcommax/ipq807x",
+          }.get(ib_tag)
+          if expected_target != target:
+              raise SystemExit(f"ib_tag {ib_tag} expects target {expected_target}, got {target}")
+
+          _, allowed = jdc_image.load_selection(
+              Path("catalog/batch1-selection.json"),
+              target=target,
+              profile=profile,
+          )
+          pkgs = jdc_image.parse_requested_packages(os.environ["PACKAGES_SPEC"], allowed)
+          pkg_hash = hashlib.sha256(",".join(sorted(pkgs)).encode("utf-8")).hexdigest()[:16]
+
+          rel = json.loads(subprocess.check_output(
+              ["gh", "api", f"repos/{os.environ['IB_REPO']}/releases/tags/{ib_tag}"],
+              text=True,
+          ))
+          assets = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel.get("assets") or []}
+          if "imagebuilder.tar.zst" not in assets or "SHA256SUMS" not in assets:
+              raise SystemExit(f"Release {ib_tag} is missing imagebuilder.tar.zst or SHA256SUMS")
+          ib_ver = hashlib.sha256(assets["imagebuilder.tar.zst"].encode("utf-8")).hexdigest()[:12]
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"pkg_spec={','.join(pkgs)}\n")
+              fh.write(f"cache_key=custom-ib-{ib_tag}-{ib_ver}-{profile}-{pkg_hash}\n")
+              fh.write(f"ib_ver={ib_ver}\n")
+          PYEOF
+
+      - name: Check output hash cache (instant hit)
+        id: out-cache
+        uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/custom-ib-output
+          key: ${{ steps.meta.outputs.cache_key }}
+
+      - name: Download standalone ImageBuilder from ${{ inputs.ib_tag }}
+        if: steps.out-cache.outputs.cache-hit != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IB_TAG: ${{ inputs.ib_tag }}
+        run: |
+          set -euo pipefail
+          T0=$(date +%s)
+          mkdir -p "$RUNNER_TEMP/custom-ib-base"
+          gh release download "$IB_TAG" --repo "$IB_REPO" --dir "$RUNNER_TEMP/custom-ib-base"
+          echo "- ImageBuilder download (\`$IB_TAG\`): **$(( $(date +%s) - T0 ))s**" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pack custom LuCI firmware (RAM disk + zstd -T0)
+        if: steps.out-cache.outputs.cache-hit != 'true'
+        env:
+          TARGET: ${{ inputs.target }}
+          PROFILE: ${{ inputs.profile }}
+          BOARD: ${{ inputs.board }}
+          PACKAGES_SPEC: ${{ steps.meta.outputs.pkg_spec }}
+        run: |
+          set -euo pipefail
+          for tool in gawk rsync unzip zstd; do
+            command -v "$tool" >/dev/null || MISSING="${MISSING:-} $tool"
+          done
+          if [ -n "${MISSING:-}" ]; then
+            sudo apt-get update -o Acquire::Retries=3
+            sudo apt-get install -y --no-install-recommends $MISSING
+          fi
+          python3 jdc_image.py "$RUNNER_TEMP/custom-ib-base" "$RUNNER_TEMP/custom-ib-output" auto "$PACKAGES_SPEC" \
+            --selection catalog/batch1-selection.json \
+            --target "$TARGET" \
+            --profile "$PROFILE" \
+            --board "$BOARD" \
+            --prefix "doanduy-custom" \
+            --profiles-baseline
+
+      - name: Save output hash cache
+        if: steps.out-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: ${{ runner.temp }}/custom-ib-output
+          key: ${{ steps.meta.outputs.cache_key }}
+
+      - name: Report cache hit timing
+        if: steps.out-cache.outputs.cache-hit == 'true'
+        run: echo "### Cache Hit (instant) — skipped ImageBuilder repackaging!" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: custom-${{ inputs.profile }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/custom-ib-output
+          retention-days: 14
+          if-no-files-found: error

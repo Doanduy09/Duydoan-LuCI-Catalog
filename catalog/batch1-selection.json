@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "targets": [
+    "mediatek/filogic",
+    "qualcommax/ipq60xx",
+    "qualcommax/ipq807x"
+  ],
+  "profiles": [
+    "*"
+  ],
+  "ib_tags": {
+    "mediatek/filogic:mt7981": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
+    "mediatek/filogic:mt7986": "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED",
+    "qualcommax/ipq60xx": "ib-Duydoan-6.12-FullNSS-IPQ60xx",
+    "qualcommax/ipq807x": "ib-Duydoan-6.12-FullNSS-IPQ807x"
+  },
+  "kiddin9_repo": "kiddin9/op-packages",
+  "kiddin9_ref": "main",
+  "kiddin9_commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
+  "default_packages": [
+    "luci-app-statistics",
+    "luci-app-nlbwmon"
+  ],
+  "packages": [
+    { "name": "luci-app-statistics", "source": "immortalwrt/luci" },
+    { "name": "luci-app-nlbwmon", "source": "immortalwrt/luci" },
+    { "name": "luci-app-vnstat2", "source": "immortalwrt/luci" },
+    { "name": "luci-app-iperf3-server", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-wolplus", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-timewol", "source": "immortalwrt/luci" },
+    { "name": "luci-app-sqm", "source": "immortalwrt/luci" },
+    { "name": "luci-app-upnp", "source": "immortalwrt/luci" },
+    { "name": "luci-app-ddns", "source": "immortalwrt/luci" },
+    { "name": "luci-app-wol", "source": "immortalwrt/luci" },
+    { "name": "luci-app-ttyd", "source": "immortalwrt/luci" },
+    { "name": "luci-app-zerotier", "source": "immortalwrt/luci" },
+    { "name": "luci-theme-design", "source": "kiddin9/op-packages" }
+  ]
+}

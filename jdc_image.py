@@ -27,10 +27,10 @@ LEGACY_PRESETS = {
 
 def load_selection(path=SELECTION_PATH, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE):
     data = json.loads(Path(path).read_text(encoding="utf-8"))
-    if data.get("target") != target or data.get("profile") != profile:
-        allowed_profiles = data.get("profiles") or []
-        if data.get("target") != target or profile not in allowed_profiles:
-            raise ValueError(f"Unexpected target/profile in {Path(path).name}: {data.get('target')}/{data.get('profile')}")
+    allowed_targets = data.get("targets") or [data.get("target")]
+    allowed_profiles = data.get("profiles") or ([data.get("profile")] if data.get("profile") else [])
+    if target not in allowed_targets or ("*" not in allowed_profiles and profile not in allowed_profiles):
+        raise ValueError(f"Unexpected target/profile in {Path(path).name}: {target}/{profile}")
     packages = data.get("packages") or []
     allowed = {}
     for entry in packages:
@@ -107,7 +107,7 @@ def sysupgrade_entry(path, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board
     if data["target"] != target or profile not in data["profiles"]:
         raise ValueError("Unexpected target or device profile")
     prof = data["profiles"][profile]
-    if board not in prof["supported_devices"]:
+    if board and board not in prof["supported_devices"]:
         raise ValueError(f"Board {board} is missing from supported_devices")
     images = [image for image in prof["images"] if
               image.get("filesystem") == "squashfs" and image.get("type") == "sysupgrade"]
@@ -169,16 +169,22 @@ def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_nam
 
 
 def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
-          target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX):
+          target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX,
+          profiles_baseline=False):
     t_start = time.monotonic()
     _, allowed = load_selection(selection_path, target=target, profile=profile)
     packages = parse_requested_packages(raw_spec, allowed)
     label = artifact_label(packages)
     subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base, check=True)
-    if (base / "source-commit.txt").read_text(encoding="utf-8").strip() != source:
+    actual_source = (base / "source-commit.txt").read_text(encoding="utf-8").strip()
+    if source == "auto":
+        if not re.fullmatch(r"[0-9a-f]{40}", actual_source):
+            raise ValueError(f"Invalid source commit in source-commit.txt: {actual_source!r}")
+        source = actual_source
+    elif actual_source != source:
         raise ValueError("Unexpected source commit")
     sysupgrade_entry(base / "baseline-profiles.json", target=target, profile=profile, board=board)
-    baseline = manifest(base / "baseline.manifest")
+    baseline = None if profiles_baseline else manifest(base / "baseline.manifest")
     archive = base / "imagebuilder.tar.zst"
 
     temp_root, used_ramdisk = pick_temp_root()
@@ -198,8 +204,9 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         info = subprocess.check_output(["make", "info"], cwd=builder, text=True)
         timings["make_info_s"] = round(time.monotonic() - t0, 2)
 
-        args = ["make", "image", f"PROFILE={profile}",
-                "PACKAGES=" + package_arguments(info, baseline, packages, profile=profile)]
+        pkg_arg = (" ".join(sorted(packages)) if profiles_baseline
+                   else package_arguments(info, baseline, packages, profile=profile))
+        args = ["make", "image", f"PROFILE={profile}", "PACKAGES=" + pkg_arg]
         if (base / "rootfs-overlay.tar").exists():
             overlay = tmp / "overlay"
             overlay.mkdir()
@@ -220,9 +227,16 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         if len(manifests) != 1:
             raise ValueError(f"Expected exactly one {profile} package manifest")
         actual = manifest(manifests[0])
-        check_packages(baseline, actual, packages)
+        if baseline is None:
+            absent = set(packages) - actual.keys()
+            if absent:
+                raise ValueError(f"Selected packages missing from built manifest: {sorted(absent)}")
+        else:
+            check_packages(baseline, actual, packages)
         out.mkdir(parents=True, exist_ok=True)
-        firmware_name = f"{prefix}-{label}-sysupgrade.bin"
+        ext = ".itb" if entry["name"].endswith(".itb") else ".bin"
+        firmware_name = (f"{prefix}-{profile}-{label}-sysupgrade{ext}" if profiles_baseline
+                         else f"{prefix}-{label}-sysupgrade.bin")
         shutil.copyfile(image, out / firmware_name)
         shutil.copyfile(manifests[0], out / "packages.manifest")
         timings["verify_s"] = round(time.monotonic() - t0, 2)
@@ -253,6 +267,9 @@ if __name__ == "__main__":
     parser.add_argument("--profile", default=DEFAULT_PROFILE)
     parser.add_argument("--board", default=DEFAULT_BOARD)
     parser.add_argument("--prefix", default=DEFAULT_PREFIX)
+    parser.add_argument("--profiles-baseline", action="store_true",
+                        help="Validate using baseline-profiles.json instead of single baseline.manifest")
     args = parser.parse_args()
     build(args.base.resolve(), args.out.resolve(), args.source, args.packages,
-          args.selection.resolve(), args.target, args.profile, args.board, args.prefix)
+          args.selection.resolve(), args.target, args.profile, args.board, args.prefix,
+          profiles_baseline=args.profiles_baseline)

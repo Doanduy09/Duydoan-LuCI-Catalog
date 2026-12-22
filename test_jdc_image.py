@@ -1,4 +1,5 @@
 import json
+import tempfile
 import unittest
 from unittest.mock import Mock
 
@@ -82,6 +83,27 @@ other:
             "luci-app-iperf3-server", "luci-app-tailscale-community", "luci-theme-design",
         ])
         self.assertTrue(long_label.startswith("custom-6pkgs-"))
+
+    def test_batch1_wildcard_selection_and_empty_board(self):
+        sel_path = jdc_image.Path(__file__).resolve().parent / "catalog" / "batch1-selection.json"
+        _, allowed = jdc_image.load_selection(sel_path, target="mediatek/filogic", profile="asus_tuf-ax6000")
+        self.assertIn("luci-app-wolplus", allowed)
+        self.assertNotIn("luci-app-tailscale-community", allowed)
+        with self.assertRaises(ValueError):
+            jdc_image.load_selection(sel_path, target="x86/64", profile="generic")
+        with tempfile.TemporaryDirectory() as td:
+            p = jdc_image.Path(td) / "profiles.json"
+            p.write_text(jdc_image.json.dumps({
+                "target": "mediatek/filogic",
+                "profiles": {
+                    "asus_tuf-ax6000": {
+                        "supported_devices": ["asus,tuf-ax6000"],
+                        "images": [{"filesystem": "squashfs", "type": "sysupgrade", "name": "fw-sysupgrade.itb", "sha256": "abc"}],
+                    }
+                },
+            }), encoding="utf-8")
+            entry = jdc_image.sysupgrade_entry(p, target="mediatek/filogic", profile="asus_tuf-ax6000", board="")
+            self.assertEqual(entry["name"], "fw-sysupgrade.itb")
 
 
 if __name__ == "__main__":
