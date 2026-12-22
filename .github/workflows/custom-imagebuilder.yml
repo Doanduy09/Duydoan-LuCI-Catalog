@@ -124,7 +124,7 @@ jobs:
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"pkg_spec={','.join(pkgs)}\n")
-              fh.write(f"cache_key=custom-ib-{ib_tag}-{ib_ver}-{profile}-{pkg_hash}\n")
+              fh.write(f"cache_key=custom-ib-v2-{ib_tag}-{ib_ver}-{profile}-{pkg_hash}\n")
               fh.write(f"ib_ver={ib_ver}\n")
           PYEOF
 
@@ -151,6 +151,8 @@ jobs:
         id: pack
         if: steps.out-cache.outputs.cache-hit != 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
+          IB_TAG: ${{ inputs.ib_tag }}
           TARGET: ${{ inputs.target }}
           PROFILE: ${{ inputs.profile }}
           BOARD: ${{ inputs.board }}
@@ -164,13 +166,49 @@ jobs:
             sudo apt-get update -o Acquire::Retries=3
             sudo apt-get install -y --no-install-recommends $MISSING
           fi
+          EXTRA_ARGS=""
+          if [ ! -f "$RUNNER_TEMP/custom-ib-base/manifests.tar" ] && [ ! -f "$RUNNER_TEMP/custom-ib-base/baseline.manifest" ]; then
+            echo ">> [BASELINE] manifests.tar absent in $IB_TAG; fetching exact ${PROFILE}.manifest from latest published release..."
+            python3 - <<'PYEOF'
+          import json, os, re, subprocess
+          from pathlib import Path
+
+          repo = os.environ["IB_REPO"]
+          ib_tag = os.environ["IB_TAG"]
+          profile = os.environ["PROFILE"]
+          prefix = ib_tag.removeprefix("ib-")
+          rels = json.loads(subprocess.check_output(
+              ["gh", "release", "list", "--repo", repo, "--limit", "50", "--json", "tagName,isDraft,isPrerelease"],
+              text=True,
+          ))
+          pat = re.compile(rf"^{re.escape(prefix)}-\d{{4}}\.\d{{2}}\.\d{{2}}-\d{{4}}(?:-r\d+-a\d+)?$")
+          cand = next((r["tagName"] for r in rels if not r["isDraft"] and not r["isPrerelease"] and pat.fullmatch(r["tagName"])), None)
+          if not cand:
+              raise SystemExit(f"No published release found for prefix {prefix} to supply baseline.manifest for {profile}")
+          base_dir = Path(os.environ["RUNNER_TEMP"]) / "custom-ib-base"
+          dl_dir = base_dir / "_mf_dl"
+          dl_dir.mkdir(parents=True, exist_ok=True)
+          subprocess.run(["gh", "release", "download", cand, "--repo", repo, "-p", "*.manifest", "-D", str(dl_dir)], check=True)
+          all_mfs = sorted(dl_dir.glob("*.manifest"))
+          mfs = [m for m in all_mfs if f"{profile}.manifest" in m.name] or (all_mfs if len(all_mfs) == 1 else [])
+          if len(mfs) != 1:
+              raise SystemExit(f"Expected 1 manifest for {profile} in {cand}, found {[m.name for m in all_mfs]}")
+          mf_target = base_dir / "baseline.manifest"
+          mf_target.write_bytes(mfs[0].read_bytes())
+          h = subprocess.check_output(["sha256sum", "baseline.manifest"], cwd=base_dir, text=True).strip()
+          with (base_dir / "SHA256SUMS").open("a", encoding="utf-8") as fh:
+              fh.write(h + "\n")
+          print(f">> [BASELINE] Loaded full native baseline ({len(mf_target.read_text().splitlines())} pkgs) from {cand}/{mfs[0].name}")
+          PYEOF
+            EXTRA_ARGS="--relaxed-baseline-versions"
+          fi
           python3 jdc_image.py "$RUNNER_TEMP/custom-ib-base" "$RUNNER_TEMP/custom-ib-output" auto "$PACKAGES_SPEC" \
             --selection catalog/batch1-selection.json \
             --target "$TARGET" \
             --profile "$PROFILE" \
             --board "$BOARD" \
             --prefix "doanduy-custom" \
-            --profiles-baseline
+            --profiles-baseline $EXTRA_ARGS
 
       - name: Save output hash cache
         if: steps.out-cache.outputs.cache-hit != 'true'

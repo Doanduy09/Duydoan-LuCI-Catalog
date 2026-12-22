@@ -176,7 +176,7 @@ def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_nam
 
 def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
           target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX,
-          profiles_baseline=False):
+          profiles_baseline=False, strict_baseline_versions=True):
     t_start = time.monotonic()
     _, allowed = load_selection(selection_path, target=target, profile=profile)
     packages = parse_requested_packages(raw_spec, allowed)
@@ -191,7 +191,25 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         raise ValueError("Unexpected source commit")
     base_prof_data = json.loads((base / "baseline-profiles.json").read_text(encoding="utf-8"))
     sysupgrade_entry(base / "baseline-profiles.json", target=target, profile=profile, board=board)
-    baseline = None if profiles_baseline else manifest(base / "baseline.manifest")
+    baseline_path = base / "baseline.manifest"
+    if not baseline_path.is_file() and (base / "manifests.tar").is_file():
+        with tempfile.TemporaryDirectory() as mf_td:
+            subprocess.run(["tar", "-xf", str(base / "manifests.tar"), "-C", mf_td], check=True)
+            matches = list(Path(mf_td).glob(f"*{profile}.manifest"))
+            if len(matches) != 1:
+                matches = list(Path(mf_td).glob(f"*{profile}*.manifest"))
+            if len(matches) != 1:
+                all_mfs = list(Path(mf_td).glob("*.manifest"))
+                if len(all_mfs) == 1:
+                    matches = all_mfs
+            if len(matches) != 1:
+                raise ValueError(f"Expected 1 baseline manifest for {profile} in manifests.tar, found {len(matches)}")
+            baseline = manifest(matches[0])
+            strict_baseline_versions = True
+    elif baseline_path.is_file():
+        baseline = manifest(baseline_path)
+    else:
+        raise ValueError(f"Missing baseline.manifest (and manifests.tar) for {profile} — refusing to build a stripped ROM!")
     required_builtins = set()
     if profiles_baseline:
         base_pkgs = set(base_prof_data.get("default_packages") or [])
@@ -217,8 +235,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         info = subprocess.check_output(["make", "info"], cwd=builder, text=True)
         timings["make_info_s"] = round(time.monotonic() - t0, 2)
 
-        pkg_arg = (" ".join(sorted(packages)) if profiles_baseline
-                   else package_arguments(info, baseline, packages, profile=profile))
+        pkg_arg = package_arguments(info, baseline, packages, profile=profile)
         args = ["make", "image", f"PROFILE={profile}", "PACKAGES=" + pkg_arg]
         if (base / "rootfs-overlay.tar").exists():
             overlay = tmp / "overlay"
@@ -240,12 +257,12 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         if len(manifests) != 1:
             raise ValueError(f"Expected exactly one {profile} package manifest")
         actual = manifest(manifests[0])
-        if baseline is None:
-            absent = (set(packages) | required_builtins) - actual.keys()
-            if absent:
-                raise ValueError(f"Selected or required built-in packages missing from built manifest: {sorted(absent)}")
-        else:
+        if strict_baseline_versions:
             check_packages(baseline, actual, packages)
+        else:
+            missing_base = (baseline.keys() | set(packages) | required_builtins) - actual.keys()
+            if missing_base:
+                raise ValueError(f"Packages missing from built manifest: {sorted(missing_base)[:30]} (total {len(missing_base)})")
         out.mkdir(parents=True, exist_ok=True)
         ext = ".img.gz" if entry["name"].endswith(".img.gz") else (".itb" if entry["name"].endswith(".itb") else ".bin")
         primary_type = entry.get("type") or "sysupgrade"
@@ -302,8 +319,11 @@ if __name__ == "__main__":
     parser.add_argument("--board", default=DEFAULT_BOARD)
     parser.add_argument("--prefix", default=DEFAULT_PREFIX)
     parser.add_argument("--profiles-baseline", action="store_true",
-                        help="Validate using baseline-profiles.json instead of single baseline.manifest")
+                        help="Allow multi-profile ImageBuilder archive using manifests.tar or external baseline.manifest")
+    parser.add_argument("--relaxed-baseline-versions", action="store_true",
+                        help="Enforce full baseline package preservation (exact names, allow minor version bumps when manifest comes from latest published release)")
     args = parser.parse_args()
     build(args.base.resolve(), args.out.resolve(), args.source, args.packages,
           args.selection.resolve(), args.target, args.profile, args.board, args.prefix,
-          profiles_baseline=args.profiles_baseline)
+          profiles_baseline=args.profiles_baseline,
+          strict_baseline_versions=not args.relaxed_baseline_versions)
