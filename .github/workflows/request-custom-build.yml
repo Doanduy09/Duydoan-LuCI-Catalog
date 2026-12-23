@@ -1,0 +1,90 @@
+name: Queue owner custom LuCI build requests
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  actions: write
+  issues: write
+  contents: read
+
+jobs:
+  queue:
+    if: github.event.issue.author_association == 'OWNER' && github.event.issue.user.login == github.repository_owner && startsWith(github.event.issue.title, 'Custom build ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE_TITLE: ${{ github.event.issue.title }}
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          sparse-checkout: |
+            catalog/batch1-selection.json
+            jdc_image.py
+          persist-credentials: false
+      - name: Validate selection and dispatch custom-imagebuilder.yml
+        run: |
+          set -euo pipefail
+          python3 - <<'PYEOF'
+          import json, os, re, subprocess, sys
+          import jdc_image
+
+          ALLOWED = {
+              "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED": "mediatek/filogic",
+              "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED": "mediatek/filogic",
+              "ib-Duydoan-6.12-FullNSS-IPQ60xx": "qualcommax/ipq60xx",
+              "ib-Duydoan-6.12-FullNSS-IPQ807x": "qualcommax/ipq807x",
+              "ib-Duydoan-Master-MediaTek-Filogic-All": "mediatek/filogic",
+              "ib-Duydoan-Master-MediaTek-MT7622": "mediatek/mt7622",
+              "ib-Duydoan-Master-Qualcommax-IPQ50xx": "qualcommax/ipq50xx",
+              "ib-Duydoan-Master-Ramips-MT7621": "ramips/mt7621",
+              "ib-Duydoan-Master-IPQ40xx": "ipq40xx/generic",
+              "ib-Duydoan-Master-x86-64": "x86/64",
+              "ib-Duydoan-Master-Rockchip-ARMv8-All": "rockchip/armv8",
+              "ib-Duydoan-WiFi7-QualcommBE-IPQ95xx": "qualcommbe/ipq95xx",
+              "ib-Duydoan-WiFi7-QualcommBE-IPQ53xx": "qualcommbe/ipq53xx",
+          }
+
+          title = os.environ["ISSUE_TITLE"].strip()
+          issue_num = os.environ["ISSUE_NUMBER"].strip()
+          repo = os.environ["GITHUB_REPOSITORY"].strip()
+          m = re.fullmatch(r"Custom build ([a-zA-Z0-9._-]+) \| ([a-zA-Z0-9._-]+) \| ([a-z0-9_/-]+) \| ([a-z0-9,+._-]+)", title)
+          if not m:
+              msg = "❌ Sai định dạng tiêu đề. Vui lòng bấm nút **Build ROM này trên GitHub** từ trang LuCI Customizer."
+              subprocess.run(["gh", "issue", "comment", issue_num, "--repo", repo, "--body", msg], check=True)
+              raise SystemExit(1)
+
+          profile, ib_tag, target, spec = m.groups()
+          if ALLOWED.get(ib_tag) != target:
+              msg = f"❌ `ib_tag` (`{ib_tag}`) hoặc `target` (`{target}`) không nằm trong danh sách cho phép."
+              subprocess.run(["gh", "issue", "comment", issue_num, "--repo", repo, "--body", msg], check=True)
+              raise SystemExit(1)
+
+          data = json.loads(open("catalog/batch1-selection.json", encoding="utf-8").read())
+          allowed_pkgs = {p["name"] for p in data.get("packages", [])} if isinstance(data.get("packages"), list) and data["packages"] and isinstance(data["packages"][0], dict) else set(data.get("packages", []))
+          validated = jdc_image.parse_requested_packages(spec, allowed_pkgs)
+          pkg_csv = ",".join(validated)
+
+          res = subprocess.run([
+              "gh", "workflow", "run", "custom-imagebuilder.yml",
+              "--repo", repo, "--ref", os.environ["GITHUB_REF_NAME"],
+              "-f", f"ib_tag={ib_tag}",
+              "-f", f"target={target}",
+              "-f", f"profile={profile}",
+              "-f", f"packages={pkg_csv}",
+          ], capture_output=True, text=True, check=True)
+
+          run_url = res.stdout.strip() or f"https://github.com/{repo}/actions/workflows/custom-imagebuilder.yml"
+          body = (
+              f"🚀 Đã kích hoạt build cho **`{profile}`**\n"
+              f"- **ImageBuilder**: `{ib_tag}` (`{target}`)\n"
+              f"- **Gói đã chọn ({len(validated)})**: `{pkg_csv}`\n"
+              f"- **Theo dõi tiến độ (~1–1.5 phút)**: {run_url}\n"
+              f"- **Tải `.bin` sau khi xong**: https://github.com/{repo}/releases/tag/custom-roms"
+          )
+          subprocess.run(["gh", "issue", "comment", issue_num, "--repo", repo, "--body", body], check=True)
+          subprocess.run(["gh", "issue", "close", issue_num, "--repo", repo], check=True)
+          PYEOF
