@@ -47,10 +47,15 @@ on:
         description: Comma-separated curated LuCI packages
         type: string
         default: luci-app-statistics,luci-app-nlbwmon,luci-app-wolplus,luci-app-iperf3-server,luci-theme-design
+      issue_number:
+        description: Optional GitHub Issue number to reply with direct .bin download link when done
+        type: string
+        default: ""
 
 permissions:
   contents: write
   actions: read
+  issues: write
 
 concurrency:
   group: custom-ib-${{ inputs.ib_tag }}-${{ inputs.profile }}
@@ -420,3 +425,54 @@ jobs:
           path: ${{ runner.temp }}/custom-ib-output
           retention-days: 7
           if-no-files-found: error
+
+      - name: Notify requesting GitHub Issue with direct .bin download links
+        if: always() && inputs.issue_number != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue_number }}
+          JOB_STATUS: ${{ job.status }}
+          PROFILE: ${{ inputs.profile }}
+          IB_TAG: ${{ inputs.ib_tag }}
+          OUT_DIR: ${{ runner.temp }}/custom-ib-output
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, re, subprocess
+          from pathlib import Path
+
+          issue_num = os.environ["ISSUE_NUMBER"].strip()
+          if not re.fullmatch(r"\d{1,9}", issue_num):
+              raise SystemExit(0)
+          repo = os.environ["GITHUB_REPOSITORY"]
+          status = os.environ["JOB_STATUS"]
+          run_url = os.environ["RUN_URL"]
+          out = Path(os.environ["OUT_DIR"])
+          profile = os.environ["PROFILE"]
+
+          if status == "success":
+              ev_file = out / "evidence.json"
+              ev = json.loads(ev_file.read_text(encoding="utf-8")) if ev_file.is_file() else {}
+              base_dl = f"https://github.com/{repo}/releases/download/custom-roms/"
+              fw_exts = (".bin", ".itb", ".ubi", ".img.gz")
+              fw_files = sorted(p.name for p in out.iterdir() if p.is_file() and p.name.endswith(fw_exts)) if out.is_dir() else []
+              lines = [
+                  f"### ✅ Build thành công cho **`{profile}`**!",
+                  f"- **ImageBuilder**: `{os.environ['IB_TAG']}`",
+              ]
+              if ev.get("timings", {}).get("total_s"):
+                  lines.append(f"- **Thời gian đóng gói**: `{ev['timings']['total_s']}s`")
+              if ev.get("image_sha256"):
+                  lines.append(f"- **SHA-256**: `{ev['image_sha256']}`")
+              if fw_files:
+                  lines.append("\n**Link tải trực tiếp (không cần đăng nhập):**")
+                  for fn in fw_files:
+                      lines.append(f"- ⬇️ [{fn}]({base_dl}{fn})")
+              lines.append(f"\n🔗 Kho tải: https://github.com/{repo}/releases/tag/custom-roms · Log: {run_url}")
+              body = "\n".join(lines)
+          else:
+              body = f"### ❌ Build thất bại cho **`{profile}`**\nKiểm tra log tại: {run_url}"
+
+          subprocess.run(["gh", "issue", "comment", issue_num, "--repo", repo, "--body", body], check=False)
+          subprocess.run(["gh", "issue", "close", issue_num, "--repo", repo], check=False)
+          PYEOF

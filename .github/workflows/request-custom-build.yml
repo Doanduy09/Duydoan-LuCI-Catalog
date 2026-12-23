@@ -75,16 +75,16 @@ jobs:
               "-f", f"target={target}",
               "-f", f"profile={profile}",
               "-f", f"packages={pkg_csv}",
+              "-f", f"issue_number={issue_num}",
           ], capture_output=True, text=True, check=True)
 
           run_url = res.stdout.strip() or f"https://github.com/{repo}/actions/workflows/custom-imagebuilder.yml"
           body = (
-              f"🚀 Đã kích hoạt build cho **`{profile}`**\n"
+              f"🚀 Đang build cho **`{profile}`** (~1–1.5 phút)...\n"
               f"- **ImageBuilder**: `{ib_tag}` (`{target}`)\n"
               f"- **Gói đã chọn ({len(validated)})**: `{pkg_csv}`\n"
-              f"- **Theo dõi tiến độ (~1–1.5 phút)**: {run_url}\n"
-              f"- **Tải `.bin` sau khi xong**: https://github.com/{repo}/releases/tag/custom-roms"
+              f"- **Theo dõi tiến độ**: {run_url}\n"
+              f"- Sau khi xong, bot sẽ **tự trả lời link tải `.bin` trực tiếp** ngay tại Issue này và đóng Issue."
           )
           subprocess.run(["gh", "issue", "comment", issue_num, "--repo", repo, "--body", body], check=True)
-          subprocess.run(["gh", "issue", "close", issue_num, "--repo", repo], check=True)
           PYEOF
