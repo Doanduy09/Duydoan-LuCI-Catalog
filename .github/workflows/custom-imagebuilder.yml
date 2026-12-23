@@ -334,8 +334,9 @@ jobs:
           fw_exts = (".bin", ".itb", ".ubi", ".img.gz")
           fw_files = sorted(p for p in out.iterdir() if p.is_file() and p.name.endswith(fw_exts))
           if not fw_files:
-              print(">> [REL] No firmware images found in output dir; skipping release publish.")
-              raise SystemExit(0)
+              raise SystemExit("No firmware image found in the ImageBuilder output directory")
+          if any(p.stat().st_size == 0 for p in fw_files):
+              raise SystemExit("Empty firmware image in the ImageBuilder output directory")
           sysupg = next((p for p in fw_files if "sysupgrade" in p.name), fw_files[0])
           stem = sysupg.name
           for suf in (
