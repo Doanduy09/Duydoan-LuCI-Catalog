@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import Mock
@@ -7,6 +8,30 @@ import jdc_image
 
 
 class JdcImageTest(unittest.TestCase):
+    def test_publish_verifies_every_image(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            image = out / "test-sysupgrade.bin"
+            sums = out / "SHA256SUMS"
+            for content in (None, b"", b"firmware"):
+                if content is not None:
+                    image.write_bytes(content)
+                with self.assertRaises(ValueError):
+                    jdc_image.verify_firmware_output(out)
+            for invalid in ("", "0" * 64 + "  " + image.name):
+                sums.write_text(invalid)
+                with self.assertRaises(ValueError):
+                    jdc_image.verify_firmware_output(out)
+            line = f"{jdc_image.digest(image)}  {image.name}\n"
+            sums.write_text(line)
+            self.assertEqual(jdc_image.verify_firmware_output(out), [image])
+            extra = out / "test-factory.ubi"
+            extra.write_bytes(b"extra")
+            with self.assertRaises(ValueError):
+                jdc_image.verify_firmware_output(out)
+            sums.write_text(line + f"{jdc_image.digest(extra)}  {extra.name}\n")
+            self.assertEqual(jdc_image.verify_firmware_output(out), [extra, image])
+
     def setUp(self):
         self.entry = {"name": "jdc-sysupgrade.bin", "filesystem": "squashfs", "type": "sysupgrade"}
         self.profile = {"supported_devices": ["jdcloud,re-cs-02"], "images": [self.entry]}
@@ -88,7 +113,7 @@ other:
         sel_path = jdc_image.Path(__file__).resolve().parent / "catalog" / "batch1-selection.json"
         _, allowed = jdc_image.load_selection(sel_path, target="mediatek/filogic", profile="asus_tuf-ax6000")
         self.assertIn("luci-app-wolplus", allowed)
-        self.assertNotIn("luci-app-tailscale-community", allowed)
+        self.assertEqual(allowed["luci-app-tailscale-community"]["source"], "immortalwrt/luci")
         with self.assertRaises(ValueError):
             jdc_image.load_selection(sel_path, target="ath79/generic", profile="generic")
         _, x86_allowed = jdc_image.load_selection(sel_path, target="x86/64", profile="generic")

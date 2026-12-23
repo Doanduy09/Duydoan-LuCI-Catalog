@@ -122,6 +122,20 @@ def sysupgrade_entry(path, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board
     return images[0]
 
 
+def verify_firmware_output(out):
+    images = sorted(p for p in out.iterdir() if p.is_file() and
+                    p.name.endswith((".bin", ".itb", ".ubi", ".img.gz")))
+    if not images or any(not image.stat().st_size for image in images):
+        raise ValueError("Missing or empty firmware image")
+    sums = out / "SHA256SUMS"
+    if not sums.is_file():
+        raise ValueError("Missing SHA256SUMS")
+    expected = [f"{digest(image)}  {image.name}" for image in images]
+    if sorted(sums.read_text(encoding="utf-8").splitlines()) != sorted(expected):
+        raise ValueError("SHA256SUMS does not match the complete firmware set")
+    return images
+
+
 def digest(path):
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
