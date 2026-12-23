@@ -66,6 +66,8 @@
     { "name": "luci-app-nikki", "source": "kiddin9/op-packages" },
     { "name": "luci-app-momo", "source": "kiddin9/op-packages" },
     { "name": "luci-app-meow", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-clashoo", "source": "kiddin9/op-packages" }
+    { "name": "luci-app-clashoo", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-ssr-plus", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-fchomo", "source": "kiddin9/op-packages" }
   ]
 }
