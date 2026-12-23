@@ -34,10 +34,7 @@
   "kiddin9_repo": "kiddin9/op-packages",
   "kiddin9_ref": "main",
   "kiddin9_commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
-  "default_packages": [
-    "luci-app-statistics",
-    "luci-app-nlbwmon"
-  ],
+  "default_packages": [],
   "packages": [
     { "name": "luci-app-statistics", "source": "immortalwrt/luci" },
     { "name": "luci-app-nlbwmon", "source": "immortalwrt/luci" },
@@ -51,6 +48,24 @@
     { "name": "luci-app-wol", "source": "immortalwrt/luci" },
     { "name": "luci-app-ttyd", "source": "immortalwrt/luci" },
     { "name": "luci-app-zerotier", "source": "immortalwrt/luci" },
-    { "name": "luci-theme-design", "source": "kiddin9/op-packages" }
+    { "name": "luci-theme-design", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-adblock", "source": "immortalwrt/luci" },
+    { "name": "luci-app-banip", "source": "immortalwrt/luci" },
+    { "name": "luci-app-mwan3", "source": "immortalwrt/luci" },
+    { "name": "luci-app-ksmbd", "source": "immortalwrt/luci" },
+    { "name": "luci-app-diskman", "source": "immortalwrt/luci" },
+    { "name": "luci-proto-wireguard", "source": "immortalwrt/luci" },
+    { "name": "luci-app-adguardhome", "source": "immortalwrt/luci" },
+    { "name": "luci-app-homeproxy", "source": "immortalwrt/luci" },
+    { "name": "luci-app-passwall", "source": "immortalwrt/luci" },
+    { "name": "luci-app-openclash", "source": "immortalwrt/luci" },
+    { "name": "luci-app-xray", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-v2raya-nextgen", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-hijpass", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-open-box", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-nikki", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-momo", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-meow", "source": "kiddin9/op-packages" },
+    { "name": "luci-app-clashoo", "source": "kiddin9/op-packages" }
   ]
 }
