@@ -232,6 +232,34 @@
       "updated_at": "2026-12-23T23:15:37Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093-sysupgrade.bin",
+      "name": "doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093-sysupgrade.bin",
+      "sha256": "1afb8528c3c531e026777cf27b48b715f3e8f9c2b1cba9831748db611928b467",
+      "size": 20906535,
+      "updated_at": "2026-12-24T14:50:13Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093.evidence.json",
+      "name": "doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093.evidence.json",
+      "sha256": "c97602e0c40244c3fe000a1b76c95d94d51adfdf6dfd3efba4b61945ad060314",
+      "size": 2117,
+      "updated_at": "2026-12-24T14:49:59Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093.manifest",
+      "name": "doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093.manifest",
+      "sha256": "aa3c9c14d0a0f4c3a54398173cb47328e8be6f50fde40557b34486df744fe4d6",
+      "size": 10757,
+      "updated_at": "2026-12-24T14:49:59Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093.sha256sums",
+      "name": "doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093.sha256sums",
+      "sha256": "8c63c79d776281cbe0efcd0d061f9ae1371fefb149d93a5e8335a2bd8d1a6209",
+      "size": 153,
+      "updated_at": "2026-12-24T14:49:59Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.evidence.json",
       "name": "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.evidence.json",
       "sha256": "d44c9b959551557a9a9fe4f956880eb07c7738afd38414833f5e948e491e7bb9",
@@ -748,6 +776,37 @@
         "verify_s": 0.03
       }
     },
+    "doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-Master-Ramips-MT7621",
+      "image": "doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093-sysupgrade.bin",
+      "image_sha256": "1afb8528c3c531e026777cf27b48b715f3e8f9c2b1cba9831748db611928b467",
+      "profile": "d-team_newifi-d2",
+      "requested": [
+        "luci-app-ddns",
+        "luci-app-sqm",
+        "luci-app-wolplus",
+        "luci-app-mwan3",
+        "luci-proto-wireguard",
+        "luci-app-arpbind",
+        "luci-theme-design",
+        "luci-theme-kucat",
+        "luci-theme-material",
+        "luci-theme-alpha",
+        "luci-app-adblock-fast"
+      ],
+      "run_id": "51608180093",
+      "source_commit": "874fd9f12c3aaa6362daed1541dd8a9660d5a92b",
+      "target": "ramips/mt7621",
+      "timings": {
+        "extract_s": 2.06,
+        "make_image_s": 40.96,
+        "make_info_s": 0.22,
+        "total_s": 43.76,
+        "verify_s": 0.03
+      }
+    },
     "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1009,5 +1068,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-24T12:53:45Z"
+  "updated_at": "2026-12-24T14:50:13Z"
 }
