@@ -51,6 +51,14 @@ on:
         description: Optional GitHub Issue number to reply with direct .bin download link when done
         type: string
         default: ""
+      lan_ip:
+        description: Optional custom LAN IPv4 (empty = keep ROM default)
+        type: string
+        default: ""
+      hostname:
+        description: Optional custom hostname (empty = keep ROM default)
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -81,9 +89,11 @@ jobs:
           TARGET: ${{ inputs.target }}
           PROFILE: ${{ inputs.profile }}
           PACKAGES_SPEC: ${{ inputs.packages }}
+          LAN_IP: ${{ inputs.lan_ip }}
+          CUSTOM_HOSTNAME: ${{ inputs.hostname }}
         run: |
           python3 - <<'PYEOF'
-          import hashlib, json, os, re, subprocess
+          import hashlib, ipaddress, json, os, re, subprocess
           from pathlib import Path
           import jdc_image
 
@@ -116,7 +126,14 @@ jobs:
               profile=profile,
           )
           pkgs = jdc_image.parse_requested_packages(os.environ["PACKAGES_SPEC"], allowed)
-          pkg_hash = hashlib.sha256(",".join(sorted(pkgs)).encode("utf-8")).hexdigest()[:16]
+          lan_ip = os.environ.get("LAN_IP", "").strip()
+          hostname = os.environ.get("CUSTOM_HOSTNAME", "").strip()
+          if lan_ip:
+              ipaddress.IPv4Address(lan_ip)
+          if hostname and not re.fullmatch(r"[a-zA-Z0-9-]{1,32}", hostname):
+              raise SystemExit(f"Invalid hostname: {hostname!r}")
+          net_suffix = f"-{hashlib.sha256(f'{lan_ip}|{hostname}'.encode()).hexdigest()[:8]}" if (lan_ip or hostname) else ""
+          pkg_hash = hashlib.sha256(",".join(sorted(pkgs)).encode("utf-8")).hexdigest()[:16] + net_suffix
 
           rel = json.loads(subprocess.check_output(
               ["gh", "api", f"repos/{os.environ['IB_REPO']}/releases/tags/{ib_tag}"],
@@ -251,6 +268,8 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           BOARD: ${{ inputs.board }}
           PACKAGES_SPEC: ${{ steps.meta.outputs.pkg_spec }}
+          LAN_IP: ${{ inputs.lan_ip }}
+          CUSTOM_HOSTNAME: ${{ inputs.hostname }}
         run: |
           set -euo pipefail
           for tool in gawk rsync unzip zstd; do
@@ -302,6 +321,8 @@ jobs:
             --profile "$PROFILE" \
             --board "$BOARD" \
             --prefix "doanduy-custom" \
+            --lan-ip "${LAN_IP:-}" \
+            --hostname "${CUSTOM_HOSTNAME:-}" \
             --profiles-baseline $EXTRA_ARGS
 
       - name: Save output hash cache

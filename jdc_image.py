@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -190,7 +191,13 @@ def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_nam
 
 def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
           target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX,
-          profiles_baseline=False, strict_baseline_versions=True):
+          profiles_baseline=False, strict_baseline_versions=True, lan_ip="", hostname=""):
+    lan_ip = (lan_ip or "").strip()
+    hostname = (hostname or "").strip()
+    if lan_ip:
+        ipaddress.IPv4Address(lan_ip)
+    if hostname and not re.fullmatch(r"[a-zA-Z0-9-]{1,32}", hostname):
+        raise ValueError(f"Invalid hostname: {hostname!r}")
     t_start = time.monotonic()
     _, allowed = load_selection(selection_path, target=target, profile=profile)
     packages = parse_requested_packages(raw_spec, allowed)
@@ -251,10 +258,24 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
 
         pkg_arg = package_arguments(info, baseline, packages, profile=profile)
         args = ["make", "image", f"PROFILE={profile}", "PACKAGES=" + pkg_arg]
-        if (base / "rootfs-overlay.tar").exists():
+        has_overlay = (base / "rootfs-overlay.tar").exists()
+        if has_overlay or lan_ip or hostname:
             overlay = tmp / "overlay"
             overlay.mkdir()
-            subprocess.run(["tar", "-xf", str(base / "rootfs-overlay.tar"), "-C", str(overlay)], check=True)
+            if has_overlay:
+                subprocess.run(["tar", "-xf", str(base / "rootfs-overlay.tar"), "-C", str(overlay)], check=True)
+            if lan_ip or hostname:
+                uci_dir = overlay / "etc" / "uci-defaults"
+                uci_dir.mkdir(parents=True, exist_ok=True)
+                uci_lines = ["#!/bin/sh"]
+                if lan_ip:
+                    uci_lines += [f"uci set network.lan.ipaddr='{lan_ip}'", "uci commit network"]
+                if hostname:
+                    uci_lines += [f"uci set system.@system[0].hostname='{hostname}'", "uci commit system"]
+                uci_lines.append("exit 0")
+                uci_file = uci_dir / "99-doanduy-custom-net"
+                uci_file.write_text("\n".join(uci_lines) + "\n", encoding="utf-8", newline="\n")
+                uci_file.chmod(0o755)
             args.append(f"FILES={overlay}")
 
         t0 = time.monotonic()
@@ -315,6 +336,10 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             "sources": {name: allowed[name]["source"] for name in packages},
             "ramdisk": used_ramdisk, "extract_mode": extract_mode, "timings": timings,
         }
+        if lan_ip:
+            evidence["lan_ip"] = lan_ip
+        if hostname:
+            evidence["hostname"] = hostname
         (out / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         sum_lines = [f"{entry['sha256']}  {firmware_name}"] + [f"{x['sha256']}  {x['name']}" for x in extra_images]
         (out / "SHA256SUMS").write_text("\n".join(sum_lines) + "\n", encoding="utf-8")
@@ -336,8 +361,12 @@ if __name__ == "__main__":
                         help="Allow multi-profile ImageBuilder archive using manifests.tar or external baseline.manifest")
     parser.add_argument("--relaxed-baseline-versions", action="store_true",
                         help="Enforce full baseline package preservation (exact names, allow minor version bumps when manifest comes from latest published release)")
+    parser.add_argument("--lan-ip", default="", help="Optional custom LAN IPv4 written to /etc/uci-defaults/99-doanduy-custom-net")
+    parser.add_argument("--hostname", default="", help="Optional custom hostname written to /etc/uci-defaults/99-doanduy-custom-net")
     args = parser.parse_args()
     build(args.base.resolve(), args.out.resolve(), args.source, args.packages,
           args.selection.resolve(), args.target, args.profile, args.board, args.prefix,
           profiles_baseline=args.profiles_baseline,
-          strict_baseline_versions=not args.relaxed_baseline_versions)
+          strict_baseline_versions=not args.relaxed_baseline_versions,
+          lan_ip=args.lan_ip,
+          hostname=args.hostname)
