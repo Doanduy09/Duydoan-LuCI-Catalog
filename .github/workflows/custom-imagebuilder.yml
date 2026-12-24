@@ -93,7 +93,7 @@ jobs:
           CUSTOM_HOSTNAME: ${{ inputs.hostname }}
         run: |
           python3 - <<'PYEOF'
-          import hashlib, ipaddress, json, os, re, subprocess
+          import hashlib, json, os, re, subprocess
           from pathlib import Path
           import jdc_image
 
@@ -126,12 +126,7 @@ jobs:
               profile=profile,
           )
           pkgs = jdc_image.parse_requested_packages(os.environ["PACKAGES_SPEC"], allowed)
-          lan_ip = os.environ.get("LAN_IP", "").strip()
-          hostname = os.environ.get("CUSTOM_HOSTNAME", "").strip()
-          if lan_ip:
-              ipaddress.IPv4Address(lan_ip)
-          if hostname and not re.fullmatch(r"[a-zA-Z0-9-]{1,32}", hostname):
-              raise SystemExit(f"Invalid hostname: {hostname!r}")
+          lan_ip, hostname = jdc_image.validate_custom_net(os.environ["LAN_IP"], os.environ["CUSTOM_HOSTNAME"])
           net_suffix = f"-{hashlib.sha256(f'{lan_ip}|{hostname}'.encode()).hexdigest()[:8]}" if (lan_ip or hostname) else ""
           pkg_hash = hashlib.sha256(",".join(sorted(pkgs)).encode("utf-8")).hexdigest()[:16] + net_suffix
 
@@ -350,24 +345,10 @@ jobs:
           repo = os.environ["GITHUB_REPOSITORY"]
           tag = "custom-roms"
           out = Path(os.environ["OUT_DIR"])
-          from jdc_image import verify_firmware_output
-          fw_files = verify_firmware_output(out)
-          evidence = out / "evidence.json"
-          data = json.loads(evidence.read_text(encoding="utf-8"))
-          data.update(ib_tag=os.environ["IB_TAG"], run_id=os.environ["GITHUB_RUN_ID"])
-          evidence.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-          sysupg = next((p for p in fw_files if "sysupgrade" in p.name), fw_files[0])
-          stem = sysupg.name
-          for suf in (
-              "-squashfs-sysupgrade.bin", "-squashfs-sysupgrade.itb", "-squashfs-sysupgrade.img.gz",
-              "-sysupgrade.bin", "-sysupgrade.itb", "-sysupgrade.img.gz",
-              "-squashfs-combined-efi.img.gz", "-squashfs-combined.img.gz",
-              "-combined-efi.img.gz", "-combined.img.gz",
-              ".bin", ".itb", ".ubi", ".img.gz",
-          ):
-              if stem.endswith(suf):
-                  stem = stem[: -len(suf)]
-                  break
+          from jdc_image import prepare_release
+          fw_files = prepare_release(out, os.environ["IB_TAG"], os.environ["GITHUB_RUN_ID"])
+          published = json.loads((out / "evidence.json").read_text(encoding="utf-8"))
+          stem = f"doanduy-custom-{published['profile']}-{published['preset']}-run{published['run_id']}"
           upload_files = [str(p) for p in fw_files]
           for src_name, dst_suf in (("evidence.json", ".evidence.json"), ("packages.manifest", ".manifest"), ("SHA256SUMS", ".sha256sums")):
               sp = out / src_name

@@ -42,6 +42,31 @@ def load_selection(path=SELECTION_PATH, target=DEFAULT_TARGET, profile=DEFAULT_P
     return data, allowed
 
 
+def validate_custom_net(lan_ip="", hostname=""):
+    if not isinstance(lan_ip, str) or not isinstance(hostname, str):
+        raise ValueError("Invalid network fields")
+    lan_ip, hostname = lan_ip.strip(), hostname.strip()
+    if lan_ip:
+        first = ipaddress.IPv4Address(lan_ip).packed[0]
+        if first in (0, 127) or first >= 224:
+            raise ValueError("Invalid LAN address range")
+    if hostname and not re.fullmatch(r"[a-zA-Z0-9-]{1,32}", hostname):
+        raise ValueError("Invalid hostname")
+    return lan_ip, hostname
+
+
+def issue_network(body):
+    lines = [line.strip() for line in body.splitlines() if line.strip().startswith("Custom-Net:")]
+    if not lines:
+        return "", ""
+    if len(lines) != 1:
+        raise ValueError("Duplicate network settings")
+    data = json.loads(lines[0].removeprefix("Custom-Net:").strip())
+    if not isinstance(data, dict) or data.keys() - {"lan_ip", "hostname"}:
+        raise ValueError("Unexpected network settings")
+    return validate_custom_net(**data)
+
+
 def parse_requested_packages(raw_spec, allowed):
     raw = (raw_spec or "").strip()
     if not raw:
@@ -137,6 +162,27 @@ def verify_firmware_output(out):
     return images
 
 
+def prepare_release(out, ib_tag, run_id):
+    """Name cached and fresh images per run without changing firmware bytes."""
+    images = verify_firmware_output(out)
+    ev = json.loads((out / "evidence.json").read_text(encoding="utf-8"))
+    stem = f"doanduy-custom-{ev['profile']}-{ev['preset']}"
+    if not re.fullmatch(r"[0-9]+", run_id) or any(not p.name.startswith(stem + "-") for p in images):
+        raise ValueError("Invalid custom release name")
+    names = {p.name: p.name.replace(stem, f"{stem}-run{run_id}", 1) for p in images}
+    ev.update(ib_tag=ib_tag, run_id=run_id, image=names[ev["image"]])
+    for extra in ev.get("extra_images", []):
+        extra["name"] = names[extra["name"]]
+    for p in images:
+        p.rename(out / names[p.name])
+    for field in ("lan_ip", "hostname"):
+        ev["custom_" + field] = bool(ev.pop(field, ""))
+    (out / "evidence.json").write_text(json.dumps(ev, indent=2) + "\n", encoding="utf-8")
+    sums = "".join(f"{digest(out / name)}  {name}\n" for name in names.values())
+    (out / "SHA256SUMS").write_text(sums, encoding="utf-8")
+    return verify_firmware_output(out)
+
+
 def digest(path):
     with path.open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
@@ -192,12 +238,7 @@ def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_nam
 def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
           target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX,
           profiles_baseline=False, strict_baseline_versions=True, lan_ip="", hostname=""):
-    lan_ip = (lan_ip or "").strip()
-    hostname = (hostname or "").strip()
-    if lan_ip:
-        ipaddress.IPv4Address(lan_ip)
-    if hostname and not re.fullmatch(r"[a-zA-Z0-9-]{1,32}", hostname):
-        raise ValueError(f"Invalid hostname: {hostname!r}")
+    lan_ip, hostname = validate_custom_net(lan_ip, hostname)
     t_start = time.monotonic()
     _, allowed = load_selection(selection_path, target=target, profile=profile)
     packages = parse_requested_packages(raw_spec, allowed)

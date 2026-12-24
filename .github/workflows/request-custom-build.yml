@@ -16,6 +16,7 @@ jobs:
     timeout-minutes: 3
     env:
       GH_TOKEN: ${{ github.token }}
+      ISSUE_BODY: ${{ github.event.issue.body }}
       ISSUE_TITLE: ${{ github.event.issue.title }}
       ISSUE_NUMBER: ${{ github.event.issue.number }}
     steps:
@@ -58,6 +59,7 @@ jobs:
               raise SystemExit(1)
 
           profile, ib_tag, target, spec = m.groups()
+          lan_ip, hostname = jdc_image.issue_network(os.environ["ISSUE_BODY"])
           if ALLOWED.get(ib_tag) != target:
               msg = f"❌ `ib_tag` (`{ib_tag}`) hoặc `target` (`{target}`) không nằm trong danh sách cho phép."
               subprocess.run(["gh", "issue", "comment", issue_num, "--repo", repo, "--body", msg], check=True)
@@ -75,6 +77,8 @@ jobs:
               "-f", f"target={target}",
               "-f", f"profile={profile}",
               "-f", f"packages={pkg_csv}",
+              "-f", f"lan_ip={lan_ip}",
+              "-f", f"hostname={hostname}",
               "-f", f"issue_number={issue_num}",
           ], capture_output=True, text=True, check=True)
 

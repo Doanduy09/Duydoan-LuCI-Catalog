@@ -1,0 +1,27 @@
+name: Sync custom firmware index
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Custom LuCI ImageBuilder (25.12 Fast Pack)"]
+    types: [completed]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: custom-release-index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+      - run: python3 custom_index.py
+        env:
+          GH_TOKEN: ${{ github.token }}
