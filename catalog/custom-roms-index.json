@@ -463,6 +463,34 @@
       "updated_at": "2026-12-22T16:24:59Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432-sysupgrade.bin",
+      "name": "doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432-sysupgrade.bin",
+      "sha256": "34d7bd943fc60945a5d85a9070a8e268fadc6e886f7fa32038b2e6f3095435c6",
+      "size": 32379142,
+      "updated_at": "2026-12-24T12:53:45Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432.evidence.json",
+      "name": "doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432.evidence.json",
+      "sha256": "d142ed8ee9e65112f5aa555799c1086ed63283b9b51b9fb779cca4610c34aa8d",
+      "size": 1576,
+      "updated_at": "2026-12-24T12:53:43Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432.manifest",
+      "name": "doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432.manifest",
+      "sha256": "7f46ae96a6258877be7716308f108d1baa337fd340b88949dabb1f0e22b8e182",
+      "size": 15838,
+      "updated_at": "2026-12-24T12:53:43Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432.sha256sums",
+      "name": "doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432.sha256sums",
+      "sha256": "026d081719b9c540813bd6f0fa72d3b3a2a04d8062434d69f6284800fe7e0029",
+      "size": 147,
+      "updated_at": "2026-12-24T12:53:43Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-squashfs-factory.ubi",
       "name": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-squashfs-factory.ubi",
       "sha256": "5c28f88223fb52e01787db310f78a96292d4de7d309abd397cebfc9ac2893267",
@@ -882,6 +910,32 @@
         "verify_s": 0.03
       }
     },
+    "doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
+      "image": "doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432-sysupgrade.bin",
+      "image_sha256": "34d7bd943fc60945a5d85a9070a8e268fadc6e886f7fa32038b2e6f3095435c6",
+      "profile": "sdmc_mt3053",
+      "requested": [
+        "luci-app-statistics",
+        "luci-app-nlbwmon",
+        "luci-app-iperf3-server",
+        "luci-app-wolplus",
+        "luci-app-sqm",
+        "luci-app-adguardhome"
+      ],
+      "run_id": "51588929432",
+      "source_commit": "d68a2506cd4f8fdffa344a6ae7b17dfbcb07e01f",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 2.23,
+        "make_image_s": 47.73,
+        "make_info_s": 0.35,
+        "total_s": 51.35,
+        "verify_s": 0.04
+      }
+    },
     "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -955,5 +1009,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-24T08:30:08Z"
+  "updated_at": "2026-12-24T12:53:45Z"
 }
