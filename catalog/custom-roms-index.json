@@ -1,0 +1,959 @@
+{
+  "assets": [
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-8dev_habanero-dvk-openclash-sysupgrade.bin",
+      "name": "doanduy-custom-8dev_habanero-dvk-openclash-sysupgrade.bin",
+      "sha256": "7e4908205a83afba8f5aa8a090ba5dbef4fafe636c559a1631954c16a5132128",
+      "size": 26477100,
+      "updated_at": "2026-12-23T16:07:06Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-8dev_habanero-dvk-openclash.evidence.json",
+      "name": "doanduy-custom-8dev_habanero-dvk-openclash.evidence.json",
+      "sha256": "df3a9de2093813a50c2c06cf6cf5b17024001ccf058f8e6d231a89685cd58e48",
+      "size": 814,
+      "updated_at": "2026-12-23T16:07:04Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-8dev_habanero-dvk-openclash.manifest",
+      "name": "doanduy-custom-8dev_habanero-dvk-openclash.manifest",
+      "sha256": "628d9e920e445d11aba8435ed0d584a1cfa089ce2e80977b15d9803b3e128600",
+      "size": 10568,
+      "updated_at": "2026-12-23T16:07:04Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-8dev_habanero-dvk-openclash.sha256sums",
+      "name": "doanduy-custom-8dev_habanero-dvk-openclash.sha256sums",
+      "sha256": "1f759b725ab5e06b4fad74eab94c758c25dbe45f03b139466a1de4ed354aacff",
+      "size": 124,
+      "updated_at": "2026-12-23T16:07:04Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha-squashfs-factory.bin",
+      "name": "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha-squashfs-factory.bin",
+      "sha256": "03b1ead654445f1ca6f5861cd893d0f4a77f23c3ec4a94f692a8e4f792db2471",
+      "size": 21495808,
+      "updated_at": "2026-12-24T06:13:41Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha-sysupgrade.bin",
+      "name": "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha-sysupgrade.bin",
+      "sha256": "f05dd2f71ffdefdd5cdcdf0ccef7103d402d633373663c88bc2f735fad7a2e06",
+      "size": 19517975,
+      "updated_at": "2026-12-24T06:13:54Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha.evidence.json",
+      "name": "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha.evidence.json",
+      "sha256": "6f9180368d924064022674566b86dce32c268f789c0030c684569177519b7da9",
+      "size": 1415,
+      "updated_at": "2026-12-24T06:13:40Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha.manifest",
+      "name": "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha.manifest",
+      "sha256": "d74bd5bed66351e07570a1849834e016b85b64aa410a3e1730da56a4a054b55b",
+      "size": 10273,
+      "updated_at": "2026-12-24T06:13:40Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha.sha256sums",
+      "name": "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha.sha256sums",
+      "sha256": "7d71643b565964b5dfa09eae9fd4efd542f83d33915df69b3d3fd7f0c76430c1",
+      "size": 286,
+      "updated_at": "2026-12-24T06:13:40Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-adguardhome-sysupgrade.bin",
+      "name": "doanduy-custom-asus_tuf-ax6000-adguardhome-sysupgrade.bin",
+      "sha256": "13b30574f83378eaf80638ebc0fa2125f9d721858387e201a7896dccfc343e89",
+      "size": 32512270,
+      "updated_at": "2026-12-23T16:38:41Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-adguardhome.evidence.json",
+      "name": "doanduy-custom-asus_tuf-ax6000-adguardhome.evidence.json",
+      "sha256": "d05cc99c3fe301f092acd6bf5b7a5d99d1d90cf67229c4775e460c51271df997",
+      "size": 834,
+      "updated_at": "2026-12-23T16:38:39Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-adguardhome.manifest",
+      "name": "doanduy-custom-asus_tuf-ax6000-adguardhome.manifest",
+      "sha256": "a68fe7322a806d558c43e713acf8601bf6984ce199deba2055379e98389b1139",
+      "size": 15237,
+      "updated_at": "2026-12-23T16:38:39Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-adguardhome.sha256sums",
+      "name": "doanduy-custom-asus_tuf-ax6000-adguardhome.sha256sums",
+      "sha256": "aad8e2e4b30a3511fb72c7a70d2507d273b50812ca90f8b0ce8c3587d6a38f23",
+      "size": 124,
+      "updated_at": "2026-12-23T16:38:39Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha-sysupgrade.bin",
+      "name": "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha-sysupgrade.bin",
+      "sha256": "e6d51b80145eaf9d8f1706b21b23a9cbc89b15da37c7c796992dd8ce89f69664",
+      "size": 43622664,
+      "updated_at": "2026-12-23T23:28:30Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha.evidence.json",
+      "name": "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha.evidence.json",
+      "sha256": "4cb8b64de84b6909ca030de3684f0f3f4262ff06f5cebcf23e027e9ac70a8348",
+      "size": 1133,
+      "updated_at": "2026-12-23T23:28:29Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha.manifest",
+      "name": "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha.manifest",
+      "sha256": "29705929d511bb12fde506ca804985a95d18e3ca5c98b72514d2b64e249027bc",
+      "size": 14318,
+      "updated_at": "2026-12-23T23:28:29Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha.sha256sums",
+      "name": "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha.sha256sums",
+      "sha256": "e9a2f594ed1d8479dc1ebd0d748784c9f9705015323c22de5bfdf5b7c97be5b6",
+      "size": 137,
+      "updated_at": "2026-12-23T23:28:29Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-nikki-sysupgrade.bin",
+      "name": "doanduy-custom-asus_tuf-ax6000-nikki-sysupgrade.bin",
+      "sha256": "870f20660f576953758ce81cdeb3af68d587667ce967a7226a28f57e17571c2d",
+      "size": 43878670,
+      "updated_at": "2026-12-23T16:34:09Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-nikki.evidence.json",
+      "name": "doanduy-custom-asus_tuf-ax6000-nikki.evidence.json",
+      "sha256": "850b6b882a35282d5d9e48a69b9b01ad5f1fd85111993b92a62f22ae2355200d",
+      "size": 796,
+      "updated_at": "2026-12-23T16:34:07Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-nikki.manifest",
+      "name": "doanduy-custom-asus_tuf-ax6000-nikki.manifest",
+      "sha256": "9c66c3298fad36594f01b50cf094450116939b26f28dcaba547419ac05edb49b",
+      "size": 15276,
+      "updated_at": "2026-12-23T16:34:08Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-nikki.sha256sums",
+      "name": "doanduy-custom-asus_tuf-ax6000-nikki.sha256sums",
+      "sha256": "04145ca804449f55dc8655a4124e77e6ff2df3ea61c8f9a02913781e1a84396e",
+      "size": 118,
+      "updated_at": "2026-12-23T16:34:07Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-ramfree-sysupgrade.bin",
+      "name": "doanduy-custom-asus_tuf-ax6000-ramfree-sysupgrade.bin",
+      "sha256": "ad22e81bd5247cd9e8a28a54435b2ac44a217f7307a6e9c6fced53ee477bd2db",
+      "size": 23357710,
+      "updated_at": "2026-12-24T08:30:08Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-ramfree.evidence.json",
+      "name": "doanduy-custom-asus_tuf-ax6000-ramfree.evidence.json",
+      "sha256": "d0d32ea4e3d7a376cdecfdf9d60dcddea2b20ec072edccca911314241d15b4f1",
+      "size": 950,
+      "updated_at": "2026-12-24T08:30:06Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-ramfree.manifest",
+      "name": "doanduy-custom-asus_tuf-ax6000-ramfree.manifest",
+      "sha256": "099ef1c19a0155542a5ad987cd15de5be6f7f0f27939b6e8751cdaaa49918435",
+      "size": 15210,
+      "updated_at": "2026-12-24T08:30:07Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-ramfree.sha256sums",
+      "name": "doanduy-custom-asus_tuf-ax6000-ramfree.sha256sums",
+      "sha256": "92ff99dab26c9a1d5ca334601b450ac694eaea5c10853bcd9675fd3561dcbad8",
+      "size": 120,
+      "updated_at": "2026-12-24T08:30:06Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo-sysupgrade.bin",
+      "name": "doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo-sysupgrade.bin",
+      "sha256": "b768767d5cf652c4992baad529f1c369081038125a7b75133a26155df9377854",
+      "size": 53852430,
+      "updated_at": "2026-12-23T02:35:19Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo.evidence.json",
+      "name": "doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo.evidence.json",
+      "sha256": "4e12d8cb5e82e78ce73c4bd95074453dc4c6cc1104b13d23f87df6463472d4c1",
+      "size": 921,
+      "updated_at": "2026-12-23T02:35:18Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo.manifest",
+      "name": "doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo.manifest",
+      "sha256": "9d339bbe7ea73eb459010bb75714abd579dc4869c4e1cffa552dd6d636588c99",
+      "size": 15567,
+      "updated_at": "2026-12-23T02:35:18Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo.sha256sums",
+      "name": "doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo.sha256sums",
+      "sha256": "601946f610e1aa3317e879cff5443aa1405b2ca4e546d73ed83adbe78070bebf",
+      "size": 128,
+      "updated_at": "2026-12-23T02:35:17Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-theme-material-sysupgrade.bin",
+      "name": "doanduy-custom-asus_tuf-ax6000-theme-material-sysupgrade.bin",
+      "sha256": "9d26654ac532e3280e94cd98f247979a81b04ac44c88baf602a0558a4243cbe8",
+      "size": 23378190,
+      "updated_at": "2026-12-23T23:15:38Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-theme-material.evidence.json",
+      "name": "doanduy-custom-asus_tuf-ax6000-theme-material.evidence.json",
+      "sha256": "47d8a73174cde7c934def77f2d10d5b13176ae6420c3eafc1ba4c9a6cc545955",
+      "size": 918,
+      "updated_at": "2026-12-23T23:15:37Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-theme-material.manifest",
+      "name": "doanduy-custom-asus_tuf-ax6000-theme-material.manifest",
+      "sha256": "ba65bf9e668f7e437bc2f77a1d28d2fe4b47fd031b97b230213b3dec14a9db56",
+      "size": 15213,
+      "updated_at": "2026-12-23T23:15:37Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-theme-material.sha256sums",
+      "name": "doanduy-custom-asus_tuf-ax6000-theme-material.sha256sums",
+      "sha256": "9820332c973524bcb60a19661265dc3c06ff46a1818fe5dad39ff3a16bf12859",
+      "size": 127,
+      "updated_at": "2026-12-23T23:15:37Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.evidence.json",
+      "name": "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.evidence.json",
+      "sha256": "d44c9b959551557a9a9fe4f956880eb07c7738afd38414833f5e948e491e7bb9",
+      "size": 1323,
+      "updated_at": "2026-12-22T05:51:04Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.img.gz",
+      "name": "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.img.gz",
+      "sha256": "90c3fc6fc9ac10b62207f2c76be2e0bbb1b07f141670722ba07ae924fd3e1aa4",
+      "size": 22665309,
+      "updated_at": "2026-12-22T05:51:07Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.manifest",
+      "name": "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.manifest",
+      "sha256": "1556bbad63edd131b3173a0e89a97f5e4b2c2e4f2c8fa0e33945c5e7112ee49a",
+      "size": 14655,
+      "updated_at": "2026-12-22T05:51:04Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.sha256sums",
+      "name": "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.sha256sums",
+      "sha256": "bcc8f712a96bd8a3cfb587e7bf9714a96ba26fc7471e3bd0948eeb079a3efad0",
+      "size": 146,
+      "updated_at": "2026-12-22T05:51:04Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-fzs_5gcpe-p3-adguardhome-squashfs-factory.bin",
+      "name": "doanduy-custom-fzs_5gcpe-p3-adguardhome-squashfs-factory.bin",
+      "sha256": "94574bb60dde8e46148a7f440d7cdd75e0511f79624ec9ed65e4716d15a69087",
+      "size": 34078720,
+      "updated_at": "2026-12-24T00:16:46Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-fzs_5gcpe-p3-adguardhome-sysupgrade.bin",
+      "name": "doanduy-custom-fzs_5gcpe-p3-adguardhome-sysupgrade.bin",
+      "sha256": "cef9bd0d275d99643504ff2032c46a78b61233d0ebd3517dec523687c3797a90",
+      "size": 32000264,
+      "updated_at": "2026-12-24T00:16:44Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-fzs_5gcpe-p3-adguardhome.evidence.json",
+      "name": "doanduy-custom-fzs_5gcpe-p3-adguardhome.evidence.json",
+      "sha256": "d79de48a850319365b3f911f745c92612bb321ece750435b98918440e483a161",
+      "size": 1143,
+      "updated_at": "2026-12-24T00:16:43Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-fzs_5gcpe-p3-adguardhome.manifest",
+      "name": "doanduy-custom-fzs_5gcpe-p3-adguardhome.manifest",
+      "sha256": "cbbd3938ed46e0b6c930b3a04289341ab3d117f9f01ec724722568e55602e2d5",
+      "size": 15237,
+      "updated_at": "2026-12-24T00:16:43Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-fzs_5gcpe-p3-adguardhome.sha256sums",
+      "name": "doanduy-custom-fzs_5gcpe-p3-adguardhome.sha256sums",
+      "sha256": "df8a6085c313e60109ee16d14f61388d0d2989fdcfb30ebcfd0a82c6247a40d9",
+      "size": 248,
+      "updated_at": "2026-12-24T00:16:43Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.evidence.json",
+      "name": "doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.evidence.json",
+      "sha256": "281fb8c864ebe873d704ab41424e18f57114e48da024b5901f9b8c7c5d8b39c2",
+      "size": 1290,
+      "updated_at": "2026-12-22T05:16:18Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.img.gz",
+      "name": "doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.img.gz",
+      "sha256": "5e2cfdb7b90c17eb8cbd17a2359a97b13beb4a3df102c0797953cbb5090d8b2b",
+      "size": 42712886,
+      "updated_at": "2026-12-22T05:16:20Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.manifest",
+      "name": "doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.manifest",
+      "sha256": "c0a710c2face77c28665a4074023fd265da47d68c96508db44c7b5a55d299f11",
+      "size": 15587,
+      "updated_at": "2026-12-22T05:16:18Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.sha256sums",
+      "name": "doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.sha256sums",
+      "sha256": "aab0f481078d2e9978af1096a86f6af55c9f70424fb157300dbcaedb3d0aa635",
+      "size": 133,
+      "updated_at": "2026-12-22T05:16:18Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-squashfs-factory.bin",
+      "name": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-squashfs-factory.bin",
+      "sha256": "53df90165f5352f9690e16cd410d0ad86a14e885782324fbda3b206588bf9f4d",
+      "size": 60033851,
+      "updated_at": "2026-12-23T08:37:40Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-squashfs-factory.ubi",
+      "name": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-squashfs-factory.ubi",
+      "sha256": "202b6c28ab239d70bcb30bcae027b043a4084e907d01b96a0cd5ced98b9401d7",
+      "size": 60030976,
+      "updated_at": "2026-12-23T08:37:33Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-sysupgrade.bin",
+      "name": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-sysupgrade.bin",
+      "sha256": "0aac40634309de2d79be8f1125598bf7f1cdc7d70d712ee965fa448ad8b29d1a",
+      "size": 57508660,
+      "updated_at": "2026-12-23T08:37:32Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f.evidence.json",
+      "name": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f.evidence.json",
+      "sha256": "4a0c6019516dff1fd043e78874ca0f8957f918f4d845f31da193f147b72e77bc",
+      "size": 2106,
+      "updated_at": "2026-12-23T08:37:29Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f.manifest",
+      "name": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f.manifest",
+      "sha256": "d6a1ac7d34deea42d713200e97323330fc0568865c491db76a32c93a631fbafc",
+      "size": 13188,
+      "updated_at": "2026-12-23T08:37:29Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f.sha256sums",
+      "name": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f.sha256sums",
+      "sha256": "9257d861eb42e6b3c494aa1a450bf3c7beb3e418d5a38adb6a5433754bf1e6f9",
+      "size": 423,
+      "updated_at": "2026-12-23T08:37:30Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd-sysupgrade.bin",
+      "name": "doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd-sysupgrade.bin",
+      "sha256": "f10ece06b8c85da6b9a5d5e1035be52195781dbeaebae9efa74f931f2c17e333",
+      "size": 19988817,
+      "updated_at": "2026-12-22T22:36:23Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd.evidence.json",
+      "name": "doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd.evidence.json",
+      "sha256": "d4da2512dafe040bd33b61e3bdca562380b46947b5ebd78572cdc654f591aa73",
+      "size": 1308,
+      "updated_at": "2026-12-22T22:36:21Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd.manifest",
+      "name": "doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd.manifest",
+      "sha256": "fefeaf1f6a0cd02f0874e89df4ad4a25f1d0de7a68e2f13dcbe5db8aba6c9f1f",
+      "size": 14658,
+      "updated_at": "2026-12-22T22:36:21Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd.sha256sums",
+      "name": "doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd.sha256sums",
+      "sha256": "c8e96634cd6f1bbdd9f83ea53d78cc32cc9ed0d53550566dad1ee84d11184ba7",
+      "size": 146,
+      "updated_at": "2026-12-22T22:36:21Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37-squashfs-factory.bin",
+      "name": "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37-squashfs-factory.bin",
+      "sha256": "e7b80a449005c24c5e232f7b31cae8cb082825883f41a5af997fcfc4b5793a01",
+      "size": 56830434,
+      "updated_at": "2026-12-23T15:47:02Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37-sysupgrade.bin",
+      "name": "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37-sysupgrade.bin",
+      "sha256": "0568659bba38a00dd86b3cfadda7dd7b21bdc8b1f41dbf6a1533ff22f5cdf803",
+      "size": 55859474,
+      "updated_at": "2026-12-23T15:46:50Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37.evidence.json",
+      "name": "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37.evidence.json",
+      "sha256": "a61f9d0f79285787ed3832e93d23d9defc65c380979f7f59dbddf12ba4cedbe1",
+      "size": 1568,
+      "updated_at": "2026-12-23T15:46:41Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37.manifest",
+      "name": "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37.manifest",
+      "sha256": "aba3c043d066d340618f9ada070bc5381d73477c3917cf31fc7f26e76351cdc1",
+      "size": 16536,
+      "updated_at": "2026-12-23T15:46:41Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37.sha256sums",
+      "name": "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37.sha256sums",
+      "sha256": "7e5f0ad185b4680a5dfcf65172ac3633b3be9b114c5e5c43e8780ccc06f03303",
+      "size": 280,
+      "updated_at": "2026-12-23T15:46:41Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-squashfs-factory.bin",
+      "name": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-squashfs-factory.bin",
+      "sha256": "f5e4d7fe3b59697ce614efb09230a849e43148297edb92f984aa66b6ba04d801",
+      "size": 20449280,
+      "updated_at": "2026-12-22T16:25:00Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-sysupgrade.bin",
+      "name": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-sysupgrade.bin",
+      "sha256": "6a250f79dcac925db893cdde3e4c5b51287566182146fb937fb267238c1afb68",
+      "size": 17347929,
+      "updated_at": "2026-12-22T16:25:01Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd.evidence.json",
+      "name": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd.evidence.json",
+      "sha256": "1a21956660f91dce375473b57f4d55fa9cce8a5cc77de23a44c40d49d21b759c",
+      "size": 1559,
+      "updated_at": "2026-12-22T16:24:59Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd.manifest",
+      "name": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd.manifest",
+      "sha256": "2480985c00e9267310e1631e430edf673fc8234c951691502141f0515085220a",
+      "size": 10825,
+      "updated_at": "2026-12-22T16:24:59Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd.sha256sums",
+      "name": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd.sha256sums",
+      "sha256": "61c47b3e529b176e5f9725ecdd16e5edd9c69506bdc6e4239bf0f3731ad41dde",
+      "size": 294,
+      "updated_at": "2026-12-22T16:24:59Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-squashfs-factory.ubi",
+      "name": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-squashfs-factory.ubi",
+      "sha256": "5c28f88223fb52e01787db310f78a96292d4de7d309abd397cebfc9ac2893267",
+      "size": 22151168,
+      "updated_at": "2026-12-22T05:50:36Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-sysupgrade.bin",
+      "name": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-sysupgrade.bin",
+      "sha256": "c4b15e90355476583cadfbf9cbe75f10144524319d21ecc5502d3091ba3d8124",
+      "size": 21064476,
+      "updated_at": "2026-12-22T05:50:36Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633.evidence.json",
+      "name": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633.evidence.json",
+      "sha256": "48052d648cc940af19eea00fb47bad08f697d6ac17c0af2c55643c2930888479",
+      "size": 1563,
+      "updated_at": "2026-12-22T05:50:35Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633.manifest",
+      "name": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633.manifest",
+      "sha256": "2bef56a1f2f27753504881cb035eeeae1eb85d77ca78bface7157ccaa99e4054",
+      "size": 13400,
+      "updated_at": "2026-12-22T05:50:35Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633.sha256sums",
+      "name": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633.sha256sums",
+      "sha256": "05d48a2f02b9a019d24d798e83cf035fad67e7a0d33c81bf694d44a8967808b7",
+      "size": 276,
+      "updated_at": "2026-12-22T05:50:35Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha-sysupgrade.itb",
+      "name": "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha-sysupgrade.itb",
+      "sha256": "e29415732d809de3584ef7aa7952945dcc5f97c0621fb1d370b7bccf24115488",
+      "size": 45834853,
+      "updated_at": "2026-12-23T20:59:53Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha.evidence.json",
+      "name": "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha.evidence.json",
+      "sha256": "6e3350f7e058617b4df82af18e3dbf1e7d0aa9ceb18b5ba57dfca65ace064785",
+      "size": 1068,
+      "updated_at": "2026-12-23T20:59:49Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha.manifest",
+      "name": "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha.manifest",
+      "sha256": "101a17c722e061c18c041bc7b9df2a9dd1930fe5624038d0def0fb1d77d04a8c",
+      "size": 14403,
+      "updated_at": "2026-12-23T20:59:49Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha.sha256sums",
+      "name": "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha.sha256sums",
+      "sha256": "2fd12d3849a89b50b2a6fc75d6fbb3cb1d51aeaf252dfbee68c481437116e412",
+      "size": 146,
+      "updated_at": "2026-12-23T20:59:49Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-zx7981pd-custom-9pkgs-743fd80672-sysupgrade.bin",
+      "name": "doanduy-zx7981pd-custom-9pkgs-743fd80672-sysupgrade.bin",
+      "sha256": "7e6c44ac2ce861c6865a1a80c49018e0c235c7686d37b386ea904fd7a085d94d",
+      "size": 24422680,
+      "updated_at": "2026-12-22T03:40:36Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-zx7981pd-custom-9pkgs-743fd80672.evidence.json",
+      "name": "doanduy-zx7981pd-custom-9pkgs-743fd80672.evidence.json",
+      "sha256": "f54ab05b835bcc8d28ae91446523a6901c2eee9a843b80ba98d4fb0cd59cc880",
+      "size": 1733,
+      "updated_at": "2026-12-22T03:53:52Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-zx7981pd-custom-9pkgs-743fd80672.manifest",
+      "name": "doanduy-zx7981pd-custom-9pkgs-743fd80672.manifest",
+      "sha256": "90cd2371a19b56b2b452710b67a7882f5c96e1ff825ed7fcbbc615aaaf69dff4",
+      "size": 16104,
+      "updated_at": "2026-12-22T03:53:53Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-zx7981pd-custom-9pkgs-743fd80672.sha256sums",
+      "name": "doanduy-zx7981pd-custom-9pkgs-743fd80672.sha256sums",
+      "sha256": "35abdabcf0dfb38908552f213dec3c7b07bb7e0aaff5682e0208e8cdb2fb3f1a",
+      "size": 122,
+      "updated_at": "2026-12-22T03:53:53Z"
+    }
+  ],
+  "evidence": {
+    "doanduy-custom-8dev_habanero-dvk-openclash": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-8dev_habanero-dvk-openclash-sysupgrade.bin",
+      "image_sha256": "7e4908205a83afba8f5aa8a090ba5dbef4fafe636c559a1631954c16a5132128",
+      "profile": "8dev_habanero-dvk",
+      "requested": [
+        "luci-app-openclash"
+      ],
+      "source_commit": "699019347e0edc2da958be3b422a343c8287da6e",
+      "target": "ipq40xx/generic",
+      "timings": {
+        "extract_s": 1.7,
+        "make_image_s": 38.47,
+        "make_info_s": 0.38,
+        "total_s": 41.49,
+        "verify_s": 0.03
+      }
+    },
+    "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-Master-Ramips-MT7621",
+      "image": "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha-sysupgrade.bin",
+      "image_sha256": "f05dd2f71ffdefdd5cdcdf0ccef7103d402d633373663c88bc2f735fad7a2e06",
+      "profile": "asus_4g-ax56",
+      "requested": [
+        "luci-app-statistics",
+        "luci-app-nlbwmon",
+        "luci-theme-alpha"
+      ],
+      "run_id": "51523917948",
+      "source_commit": "874fd9f12c3aaa6362daed1541dd8a9660d5a92b",
+      "target": "ramips/mt7621",
+      "timings": {
+        "extract_s": 0.94,
+        "make_image_s": 24.33,
+        "make_info_s": 0.65,
+        "total_s": 26.32,
+        "verify_s": 0.04
+      }
+    },
+    "doanduy-custom-asus_tuf-ax6000-adguardhome": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-asus_tuf-ax6000-adguardhome-sysupgrade.bin",
+      "image_sha256": "13b30574f83378eaf80638ebc0fa2125f9d721858387e201a7896dccfc343e89",
+      "profile": "asus_tuf-ax6000",
+      "requested": [
+        "luci-app-adguardhome"
+      ],
+      "source_commit": "accb9ff635cfbc156c435bacfe56ad6da28efdef",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 1.12,
+        "make_image_s": 36.19,
+        "make_info_s": 0.58,
+        "total_s": 38.58,
+        "verify_s": 0.03
+      }
+    },
+    "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-Master-MediaTek-Filogic-All",
+      "image": "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha-sysupgrade.bin",
+      "image_sha256": "e6d51b80145eaf9d8f1706b21b23a9cbc89b15da37c7c796992dd8ce89f69664",
+      "profile": "asus_tuf-ax6000",
+      "requested": [
+        "luci-app-mosdns",
+        "luci-app-lucky",
+        "luci-theme-alpha"
+      ],
+      "run_id": "51463330806",
+      "source_commit": "22736453c755a1129149f8ba5c58943ad5b41022",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 4.22,
+        "make_image_s": 59.54,
+        "make_info_s": 0.27,
+        "total_s": 65.79,
+        "verify_s": 0.06
+      }
+    },
+    "doanduy-custom-asus_tuf-ax6000-nikki": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-asus_tuf-ax6000-nikki-sysupgrade.bin",
+      "image_sha256": "870f20660f576953758ce81cdeb3af68d587667ce967a7226a28f57e17571c2d",
+      "profile": "asus_tuf-ax6000",
+      "requested": [
+        "luci-app-nikki"
+      ],
+      "source_commit": "accb9ff635cfbc156c435bacfe56ad6da28efdef",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 2.4,
+        "make_image_s": 56.51,
+        "make_info_s": 0.22,
+        "total_s": 59.98,
+        "verify_s": 0.06
+      }
+    },
+    "doanduy-custom-asus_tuf-ax6000-ramfree": {
+      "custom_hostname": true,
+      "custom_lan_ip": true,
+      "ib_tag": "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED",
+      "image": "doanduy-custom-asus_tuf-ax6000-ramfree-sysupgrade.bin",
+      "image_sha256": "ad22e81bd5247cd9e8a28a54435b2ac44a217f7307a6e9c6fced53ee477bd2db",
+      "profile": "asus_tuf-ax6000",
+      "requested": [
+        "luci-app-ramfree"
+      ],
+      "run_id": "51545710622",
+      "source_commit": "d68a2506cd4f8fdffa344a6ae7b17dfbcb07e01f",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 2.46,
+        "make_image_s": 51.87,
+        "make_info_s": 0.22,
+        "total_s": 55.36,
+        "verify_s": 0.04
+      }
+    },
+    "doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo-sysupgrade.bin",
+      "image_sha256": "b768767d5cf652c4992baad529f1c369081038125a7b75133a26155df9377854",
+      "profile": "asus_tuf-ax6000",
+      "requested": [
+        "luci-app-ssr-plus",
+        "luci-app-fchomo"
+      ],
+      "source_commit": "accb9ff635cfbc156c435bacfe56ad6da28efdef",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 1.81,
+        "make_image_s": 54.18,
+        "make_info_s": 0.25,
+        "total_s": 56.99,
+        "verify_s": 0.06
+      }
+    },
+    "doanduy-custom-asus_tuf-ax6000-theme-material": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED",
+      "image": "doanduy-custom-asus_tuf-ax6000-theme-material-sysupgrade.bin",
+      "image_sha256": "9d26654ac532e3280e94cd98f247979a81b04ac44c88baf602a0558a4243cbe8",
+      "profile": "asus_tuf-ax6000",
+      "requested": [
+        "luci-theme-material"
+      ],
+      "run_id": "51461453103",
+      "source_commit": "d68a2506cd4f8fdffa344a6ae7b17dfbcb07e01f",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 1.9,
+        "make_image_s": 43.16,
+        "make_info_s": 0.18,
+        "total_s": 46.09,
+        "verify_s": 0.03
+      }
+    },
+    "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.img.gz",
+      "image_sha256": "90c3fc6fc9ac10b62207f2c76be2e0bbb1b07f141670722ba07ae924fd3e1aa4",
+      "profile": "friendlyarm_nanopi-r4s",
+      "requested": [
+        "luci-app-statistics",
+        "luci-app-nlbwmon",
+        "luci-app-wolplus",
+        "luci-app-iperf3-server",
+        "luci-theme-design"
+      ],
+      "source_commit": "df2349822a455b9f5e940d8ec4b0bd4d9557349a",
+      "target": "rockchip/armv8",
+      "timings": {
+        "extract_s": 1.4,
+        "make_image_s": 64.0,
+        "make_info_s": 0.21,
+        "total_s": 65.74,
+        "verify_s": 0.03
+      }
+    },
+    "doanduy-custom-fzs_5gcpe-p3-adguardhome": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
+      "image": "doanduy-custom-fzs_5gcpe-p3-adguardhome-sysupgrade.bin",
+      "image_sha256": "cef9bd0d275d99643504ff2032c46a78b61233d0ebd3517dec523687c3797a90",
+      "profile": "fzs_5gcpe-p3",
+      "requested": [
+        "luci-app-adguardhome"
+      ],
+      "run_id": "51471117729",
+      "source_commit": "d68a2506cd4f8fdffa344a6ae7b17dfbcb07e01f",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 2.79,
+        "make_image_s": 55.31,
+        "make_info_s": 0.23,
+        "total_s": 59.38,
+        "verify_s": 0.08
+      }
+    },
+    "doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.img.gz",
+      "image_sha256": "5e2cfdb7b90c17eb8cbd17a2359a97b13beb4a3df102c0797953cbb5090d8b2b",
+      "profile": "generic",
+      "requested": [
+        "luci-app-statistics",
+        "luci-app-nlbwmon",
+        "luci-app-wolplus",
+        "luci-app-iperf3-server",
+        "luci-theme-design"
+      ],
+      "source_commit": "d9de772164d2956c13c90f5fb249a80c72ccb335",
+      "target": "x86/64",
+      "timings": {
+        "extract_s": 0.4,
+        "make_image_s": 197.29,
+        "make_info_s": 0.52,
+        "total_s": 198.34,
+        "verify_s": 0.05
+      }
+    },
+    "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-sysupgrade.bin",
+      "image_sha256": "0aac40634309de2d79be8f1125598bf7f1cdc7d70d712ee965fa448ad8b29d1a",
+      "profile": "glinet_gl-be6500",
+      "requested": [
+        "luci-app-mosdns",
+        "luci-app-lucky",
+        "luci-app-socat",
+        "luci-app-filetransfer",
+        "luci-app-fileassistant",
+        "luci-theme-alpha",
+        "luci-theme-kucat",
+        "luci-app-fchomo"
+      ],
+      "source_commit": "fc0f07ffc831f81b37f21c4811c73949e80e0b94",
+      "target": "qualcommbe/ipq53xx",
+      "timings": {
+        "extract_s": 1.11,
+        "make_image_s": 64.22,
+        "make_info_s": 0.21,
+        "total_s": 66.2,
+        "verify_s": 0.2
+      }
+    },
+    "doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd-sysupgrade.bin",
+      "image_sha256": "f10ece06b8c85da6b9a5d5e1035be52195781dbeaebae9efa74f931f2c17e333",
+      "profile": "glinet_gl-mt3000",
+      "requested": [
+        "luci-app-sqm",
+        "luci-app-nlbwmon",
+        "luci-app-statistics",
+        "luci-app-ddns",
+        "luci-app-ttyd"
+      ],
+      "source_commit": "f4bf21cfc20a996476ef101b21f9bcfee8e005ed",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 3.62,
+        "make_image_s": 46.2,
+        "make_info_s": 0.24,
+        "total_s": 51.52,
+        "verify_s": 0.03
+      }
+    },
+    "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37-sysupgrade.bin",
+      "image_sha256": "0568659bba38a00dd86b3cfadda7dd7b21bdc8b1f41dbf6a1533ff22f5cdf803",
+      "profile": "jdcloud_re-cs-02",
+      "requested": [
+        "luci-app-mosdns",
+        "luci-app-smartdns",
+        "luci-app-lucky",
+        "luci-app-tailscale-community",
+        "luci-theme-alpha"
+      ],
+      "source_commit": "1b1df1dc03bf7ef3e9dec670e1420655b814f0c2",
+      "target": "qualcommax/ipq60xx",
+      "timings": {
+        "extract_s": 0.97,
+        "make_image_s": 63.37,
+        "make_info_s": 0.22,
+        "total_s": 65.05,
+        "verify_s": 0.14
+      }
+    },
+    "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-sysupgrade.bin",
+      "image_sha256": "6a250f79dcac925db893cdde3e4c5b51287566182146fb937fb267238c1afb68",
+      "profile": "linksys_mr8300",
+      "requested": [
+        "luci-app-sqm",
+        "luci-app-nlbwmon",
+        "luci-app-statistics",
+        "luci-app-ddns",
+        "luci-app-ttyd"
+      ],
+      "source_commit": "f4bf21cfc20a996476ef101b21f9bcfee8e005ed",
+      "target": "ipq40xx/generic",
+      "timings": {
+        "extract_s": 1.2,
+        "make_image_s": 30.67,
+        "make_info_s": 0.16,
+        "total_s": 32.68,
+        "verify_s": 0.03
+      }
+    },
+    "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-sysupgrade.bin",
+      "image_sha256": "c4b15e90355476583cadfbf9cbe75f10144524319d21ecc5502d3091ba3d8124",
+      "profile": "xiaomi_be10000",
+      "requested": [
+        "luci-app-statistics",
+        "luci-app-nlbwmon",
+        "luci-app-wolplus",
+        "luci-app-iperf3-server",
+        "luci-theme-design"
+      ],
+      "source_commit": "fc0f07ffc831f81b37f21c4811c73949e80e0b94",
+      "target": "qualcommbe/ipq95xx",
+      "timings": {
+        "extract_s": 0.63,
+        "make_image_s": 34.69,
+        "make_info_s": 0.17,
+        "total_s": 35.67,
+        "verify_s": 0.04
+      }
+    },
+    "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha-sysupgrade.itb",
+      "image_sha256": "e29415732d809de3584ef7aa7952945dcc5f97c0621fb1d370b7bccf24115488",
+      "profile": "xiaomi_redmi-router-ax6s",
+      "requested": [
+        "luci-app-mosdns",
+        "luci-app-lucky",
+        "luci-theme-alpha"
+      ],
+      "source_commit": "22736453c755a1129149f8ba5c58943ad5b41022",
+      "target": "mediatek/mt7622",
+      "timings": {
+        "extract_s": 1.03,
+        "make_image_s": 51.63,
+        "make_info_s": 0.2,
+        "total_s": 53.32,
+        "verify_s": 0.04
+      }
+    },
+    "doanduy-zx7981pd-custom-9pkgs-743fd80672": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "image": "doanduy-zx7981pd-custom-9pkgs-743fd80672-sysupgrade.bin",
+      "image_sha256": "7e6c44ac2ce861c6865a1a80c49018e0c235c7686d37b386ea904fd7a085d94d",
+      "profile": "wirelesstag_zx7981pd",
+      "requested": [
+        "luci-app-statistics",
+        "luci-app-nlbwmon",
+        "luci-app-vnstat2",
+        "luci-app-iperf3-server",
+        "luci-app-wolplus",
+        "luci-app-sqm",
+        "luci-app-upnp",
+        "luci-app-ddns",
+        "luci-theme-design"
+      ],
+      "source_commit": "bd4a8c98a1179f3da6031573f85589834719b43d",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 2.19,
+        "make_image_s": 60.52,
+        "make_info_s": 0.24,
+        "total_s": 63.14,
+        "verify_s": 0.04
+      }
+    }
+  },
+  "schema": 2,
+  "updated_at": "2026-12-24T08:30:08Z"
+}
