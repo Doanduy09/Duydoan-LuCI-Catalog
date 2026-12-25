@@ -610,6 +610,41 @@
       "updated_at": "2026-12-22T05:50:35Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746-squashfs-factory.ubi",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746-squashfs-factory.ubi",
+      "sha256": "dee7e0c8e5986f30c5dbd84cf0d6dd570794e856e27575bb0e977734041cfaa2",
+      "size": 32374784,
+      "updated_at": "2026-12-25T11:27:54Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746-sysupgrade.bin",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746-sysupgrade.bin",
+      "sha256": "829ba5eb8be1afd216c58ef53ffc60bb45c6da42c8f2058e67f3d9be70b12ed2",
+      "size": 30945542,
+      "updated_at": "2026-12-25T11:27:54Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746.evidence.json",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746.evidence.json",
+      "sha256": "2aa0065cc67428e8765d4b9a2cf3958ab8d866cc31d3323a11c50d84caaf4e5e",
+      "size": 1824,
+      "updated_at": "2026-12-25T11:27:53Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746.manifest",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746.manifest",
+      "sha256": "4371e0f9016c6003afa3b0d4bac245d76c7dec6c30a2f58639164a18c48a8600",
+      "size": 14642,
+      "updated_at": "2026-12-25T11:27:53Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746.sha256sums",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746.sha256sums",
+      "sha256": "3e0a8c38bfb6fe309855c09ea1ce07269d45fc1229210ae4990c0fab9cefb97a",
+      "size": 304,
+      "updated_at": "2026-12-25T11:27:53Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-7pkgs-2529479bfa-run51775961946-squashfs-factory.ubi",
       "name": "doanduy-custom-xiaomi_cr8806-custom-7pkgs-2529479bfa-run51775961946-squashfs-factory.ubi",
       "sha256": "aad109a81cb712e06ef4d7475083e5a13ab14f12119cffc9d88d2e40ffef6a35",
@@ -1199,6 +1234,32 @@
         "verify_s": 0.04
       }
     },
+    "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746": {
+      "custom_hostname": false,
+      "custom_lan_ip": true,
+      "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
+      "image": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746-sysupgrade.bin",
+      "image_sha256": "829ba5eb8be1afd216c58ef53ffc60bb45c6da42c8f2058e67f3d9be70b12ed2",
+      "profile": "xiaomi_cr8806",
+      "requested": [
+        "luci-app-adguardhome",
+        "luci-theme-design",
+        "luci-app-sqm",
+        "luci-app-ddns",
+        "luci-app-ramfree",
+        "luci-app-autoreboot"
+      ],
+      "run_id": "51777688746",
+      "source_commit": "f2944e2d67aa42806ce86f82fcd6ee3678841e57",
+      "target": "qualcommax/ipq50xx",
+      "timings": {
+        "extract_s": 1.21,
+        "make_image_s": 49.6,
+        "make_info_s": 0.41,
+        "total_s": 51.77,
+        "verify_s": 0.08
+      }
+    },
     "doanduy-custom-xiaomi_cr8806-custom-7pkgs-2529479bfa-run51775961946": {
       "custom_hostname": false,
       "custom_lan_ip": true,
@@ -1304,5 +1365,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-25T11:15:29Z"
+  "updated_at": "2026-12-25T11:27:54Z"
 }
