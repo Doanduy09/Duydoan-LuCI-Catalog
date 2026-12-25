@@ -715,6 +715,69 @@
       "updated_at": "2026-12-25T11:15:16Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776-squashfs-factory.ubi",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776-squashfs-factory.ubi",
+      "sha256": "99ac33016346b5456c481d09a27bea57c2deda539c49c3d2a8c85c5ab5286b7d",
+      "size": 32374784,
+      "updated_at": "2026-12-25T12:01:17Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776-sysupgrade.bin",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776-sysupgrade.bin",
+      "sha256": "d89ade0c03f99c96ffaf89e90e3b940b410fb409660a2b4260ebb9224bfd5e0a",
+      "size": 30955812,
+      "updated_at": "2026-12-25T12:01:01Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776.evidence.json",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776.evidence.json",
+      "sha256": "d69fae8392858f12f227d6a9ab22ad5d48bdb3b207652884010e724d717c2778",
+      "size": 1870,
+      "updated_at": "2026-12-25T12:01:00Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776.manifest",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776.manifest",
+      "sha256": "4371e0f9016c6003afa3b0d4bac245d76c7dec6c30a2f58639164a18c48a8600",
+      "size": 14642,
+      "updated_at": "2026-12-25T12:00:59Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776.sha256sums",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776.sha256sums",
+      "sha256": "04de2b2f5eebd94857304cdf03a73282c9d3c4547ffd6abafc058292380392ff",
+      "size": 334,
+      "updated_at": "2026-12-25T12:00:59Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646-squashfs-factory.ubi",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646-squashfs-factory.ubi",
+      "sha256": "99ac33016346b5456c481d09a27bea57c2deda539c49c3d2a8c85c5ab5286b7d",
+      "size": 32374784,
+      "updated_at": "2026-12-25T12:01:35Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646.evidence.json",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646.evidence.json",
+      "sha256": "1b8854772c9cbc90ee0798fd6b9b7a0f02c8465fd704ad57d0a6b3f5d713aaf7",
+      "size": 1870,
+      "updated_at": "2026-12-25T12:01:33Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646.manifest",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646.manifest",
+      "sha256": "4371e0f9016c6003afa3b0d4bac245d76c7dec6c30a2f58639164a18c48a8600",
+      "size": 14642,
+      "updated_at": "2026-12-25T12:01:33Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646.sha256sums",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646.sha256sums",
+      "sha256": "297af5efa03cd162d3dbde060f45c86be4e501f400d2a2f1879a07f30277bc0e",
+      "size": 334,
+      "updated_at": "2026-12-25T12:01:33Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha-sysupgrade.itb",
       "name": "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha-sysupgrade.itb",
       "sha256": "e29415732d809de3584ef7aa7952945dcc5f97c0621fb1d370b7bccf24115488",
@@ -1315,6 +1378,58 @@
         "verify_s": 0.08
       }
     },
+    "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776": {
+      "custom_hostname": false,
+      "custom_lan_ip": true,
+      "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
+      "image": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776-sysupgrade.bin",
+      "image_sha256": "d89ade0c03f99c96ffaf89e90e3b940b410fb409660a2b4260ebb9224bfd5e0a",
+      "profile": "xiaomi_redmi-ax3000-ubootmod",
+      "requested": [
+        "luci-app-adguardhome",
+        "luci-theme-design",
+        "luci-app-sqm",
+        "luci-app-ddns",
+        "luci-app-ramfree",
+        "luci-app-autoreboot"
+      ],
+      "run_id": "51781604776",
+      "source_commit": "f2944e2d67aa42806ce86f82fcd6ee3678841e57",
+      "target": "qualcommax/ipq50xx",
+      "timings": {
+        "extract_s": 0.84,
+        "make_image_s": 37.58,
+        "make_info_s": 0.15,
+        "total_s": 38.98,
+        "verify_s": 0.05
+      }
+    },
+    "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646": {
+      "custom_hostname": false,
+      "custom_lan_ip": true,
+      "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
+      "image": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646-sysupgrade.bin",
+      "image_sha256": "d89ade0c03f99c96ffaf89e90e3b940b410fb409660a2b4260ebb9224bfd5e0a",
+      "profile": "xiaomi_redmi-ax3000-ubootmod",
+      "requested": [
+        "luci-app-adguardhome",
+        "luci-theme-design",
+        "luci-app-sqm",
+        "luci-app-ddns",
+        "luci-app-ramfree",
+        "luci-app-autoreboot"
+      ],
+      "run_id": "51781727646",
+      "source_commit": "f2944e2d67aa42806ce86f82fcd6ee3678841e57",
+      "target": "qualcommax/ipq50xx",
+      "timings": {
+        "extract_s": 0.84,
+        "make_image_s": 37.58,
+        "make_info_s": 0.15,
+        "total_s": 38.98,
+        "verify_s": 0.05
+      }
+    },
     "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1365,5 +1480,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-25T11:27:54Z"
+  "updated_at": "2026-12-25T12:01:35Z"
 }
