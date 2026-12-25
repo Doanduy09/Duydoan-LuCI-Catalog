@@ -547,6 +547,34 @@
       "updated_at": "2026-12-24T12:53:43Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751-sysupgrade.bin",
+      "name": "doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751-sysupgrade.bin",
+      "sha256": "fed391f0c0847a718a81e0c5227660ef56b441baf78731d76163e566c90a7356",
+      "size": 75141382,
+      "updated_at": "2026-12-25T14:55:10Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751.evidence.json",
+      "name": "doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751.evidence.json",
+      "sha256": "356ee6837b270ed2c20fb1169d8d148a0d6beec5aa6e34c76657228ae3cdf4e7",
+      "size": 1846,
+      "updated_at": "2026-12-25T14:54:52Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751.manifest",
+      "name": "doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751.manifest",
+      "sha256": "5b956ac46957a02756bbd1f4dcb4fefd50632ac5d8657139b1d469c4db3f9a00",
+      "size": 16112,
+      "updated_at": "2026-12-25T14:54:52Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751.sha256sums",
+      "name": "doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751.sha256sums",
+      "sha256": "84ab9f33def32cff165cd68da1fd44db74b7bfc9f4601b52bb8250005284e783",
+      "size": 147,
+      "updated_at": "2026-12-25T14:54:52Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
       "name": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
       "sha256": "f66c62bf7b7e4ac0cb040c41fa8b6aa008730ecf6f20e6b483be4e6300ee618e",
@@ -1294,6 +1322,34 @@
         "verify_s": 0.04
       }
     },
+    "doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
+      "image": "doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751-sysupgrade.bin",
+      "image_sha256": "fed391f0c0847a718a81e0c5227660ef56b441baf78731d76163e566c90a7356",
+      "profile": "sdmc_mt3053",
+      "requested": [
+        "luci-app-adguardhome",
+        "luci-app-adblock-fast",
+        "luci-app-tailscale-community",
+        "luci-proto-wireguard",
+        "luci-app-eqos",
+        "luci-app-adblock",
+        "luci-app-passwall",
+        "luci-theme-material"
+      ],
+      "run_id": "51802785751",
+      "source_commit": "9c09e4a0c58a984a818da65fc99044505f1f1405",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 2.22,
+        "make_image_s": 63.6,
+        "make_info_s": 0.21,
+        "total_s": 67.13,
+        "verify_s": 0.09
+      }
+    },
     "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1548,5 +1604,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-25T12:18:08Z"
+  "updated_at": "2026-12-25T14:55:10Z"
 }
