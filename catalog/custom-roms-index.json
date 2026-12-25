@@ -757,6 +757,13 @@
       "updated_at": "2026-12-25T12:01:35Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646-sysupgrade.bin",
+      "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646-sysupgrade.bin",
+      "sha256": "d89ade0c03f99c96ffaf89e90e3b940b410fb409660a2b4260ebb9224bfd5e0a",
+      "size": 30955812,
+      "updated_at": "2026-12-25T12:01:47Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646.evidence.json",
       "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646.evidence.json",
       "sha256": "1b8854772c9cbc90ee0798fd6b9b7a0f02c8465fd704ad57d0a6b3f5d713aaf7",
@@ -1480,5 +1487,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-25T12:01:35Z"
+  "updated_at": "2026-12-25T12:01:47Z"
 }
