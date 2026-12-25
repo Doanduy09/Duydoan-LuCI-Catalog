@@ -645,6 +645,41 @@
       "updated_at": "2026-12-25T11:13:55Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453-squashfs-factory.ubi",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453-squashfs-factory.ubi",
+      "sha256": "569a6353d32c254ad9f323e98499a725404463a34c2675c483d2208d7a4ec632",
+      "size": 32505856,
+      "updated_at": "2026-12-25T11:15:20Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453-sysupgrade.bin",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453-sysupgrade.bin",
+      "sha256": "06b991485eabf2fad5434efce8012e046b55dd0daa672a40beb6f62905613fc8",
+      "size": 31068422,
+      "updated_at": "2026-12-25T11:15:29Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453.evidence.json",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453.evidence.json",
+      "sha256": "ab95e4d2de452b693bb483e96b1cc53b4d23b28a217863285dac8a88f83d45a7",
+      "size": 2047,
+      "updated_at": "2026-12-25T11:15:16Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453.manifest",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453.manifest",
+      "sha256": "970fbe838c29fd61724cb6919a3a9fa1f77099dbd5d38cc8cafbf9b56d9c0722",
+      "size": 14844,
+      "updated_at": "2026-12-25T11:15:16Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453.sha256sums",
+      "name": "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453.sha256sums",
+      "sha256": "1fead11936ba07ad8699eac65f30ee58b46a08344a6bd3e46c5ca7da1c86b366",
+      "size": 304,
+      "updated_at": "2026-12-25T11:15:16Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha-sysupgrade.itb",
       "name": "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha-sysupgrade.itb",
       "sha256": "e29415732d809de3584ef7aa7952945dcc5f97c0621fb1d370b7bccf24115488",
@@ -1191,6 +1226,34 @@
         "verify_s": 0.06
       }
     },
+    "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453": {
+      "custom_hostname": false,
+      "custom_lan_ip": true,
+      "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
+      "image": "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453-sysupgrade.bin",
+      "image_sha256": "06b991485eabf2fad5434efce8012e046b55dd0daa672a40beb6f62905613fc8",
+      "profile": "xiaomi_cr8806",
+      "requested": [
+        "luci-app-adguardhome",
+        "luci-theme-design",
+        "luci-app-sqm",
+        "luci-app-nlbwmon",
+        "luci-app-ddns",
+        "luci-app-ramfree",
+        "luci-app-autoreboot",
+        "luci-app-upnp"
+      ],
+      "run_id": "51776012453",
+      "source_commit": "f2944e2d67aa42806ce86f82fcd6ee3678841e57",
+      "target": "qualcommax/ipq50xx",
+      "timings": {
+        "extract_s": 1.3,
+        "make_image_s": 52.64,
+        "make_info_s": 0.22,
+        "total_s": 54.72,
+        "verify_s": 0.08
+      }
+    },
     "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1241,5 +1304,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-25T11:13:57Z"
+  "updated_at": "2026-12-25T11:15:29Z"
 }
