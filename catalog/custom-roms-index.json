@@ -575,6 +575,34 @@
       "updated_at": "2026-12-25T14:54:52Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385-sysupgrade.itb",
+      "name": "doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385-sysupgrade.itb",
+      "sha256": "ba07b206e886ea726ab74051eb0b730948d9881331a6ff2b9a73cae460275c30",
+      "size": 42553612,
+      "updated_at": "2026-12-25T16:05:25Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385.evidence.json",
+      "name": "doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385.evidence.json",
+      "sha256": "67333afd4a126e690b33ccaa4e1084341f50419ae995f9b9cd7084a0cbcc43fd",
+      "size": 1618,
+      "updated_at": "2026-12-25T16:05:10Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385.manifest",
+      "name": "doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385.manifest",
+      "sha256": "d21242db8709ce65e0ca12efbf754ddda68a1c7a3e5c3dd8393c3f7e07e3ffe5",
+      "size": 15534,
+      "updated_at": "2026-12-25T16:05:10Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385.sha256sums",
+      "name": "doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385.sha256sums",
+      "sha256": "5b335eff78b6b29d3d8a0d45d3fde39f3fc53414c1019e395966a94e34745119",
+      "size": 150,
+      "updated_at": "2026-12-25T16:05:10Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
       "name": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
       "sha256": "f66c62bf7b7e4ac0cb040c41fa8b6aa008730ecf6f20e6b483be4e6300ee618e",
@@ -1350,6 +1378,32 @@
         "verify_s": 0.09
       }
     },
+    "doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
+      "image": "doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385-sysupgrade.itb",
+      "image_sha256": "ba07b206e886ea726ab74051eb0b730948d9881331a6ff2b9a73cae460275c30",
+      "profile": "viettel_nr3053",
+      "requested": [
+        "luci-app-adguardhome",
+        "luci-app-adblock-fast",
+        "luci-proto-wireguard",
+        "luci-app-tailscale-community",
+        "luci-app-eqos",
+        "luci-app-adblock"
+      ],
+      "run_id": "51811502385",
+      "source_commit": "9c09e4a0c58a984a818da65fc99044505f1f1405",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 1.36,
+        "make_image_s": 39.94,
+        "make_info_s": 0.38,
+        "total_s": 42.53,
+        "verify_s": 0.04
+      }
+    },
     "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1604,5 +1658,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-25T14:55:10Z"
+  "updated_at": "2026-12-25T16:05:25Z"
 }
