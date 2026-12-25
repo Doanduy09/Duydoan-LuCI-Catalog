@@ -519,6 +519,34 @@
       "updated_at": "2026-12-24T12:53:43Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
+      "name": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
+      "sha256": "f66c62bf7b7e4ac0cb040c41fa8b6aa008730ecf6f20e6b483be4e6300ee618e",
+      "size": 21250310,
+      "updated_at": "2026-12-25T00:05:12Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796.evidence.json",
+      "name": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796.evidence.json",
+      "sha256": "d513081d91273c8ef86b7e59a03587ea8bdd48156f141635a9b2fb65d0319a8a",
+      "size": 1100,
+      "updated_at": "2026-12-25T00:04:58Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796.manifest",
+      "name": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796.manifest",
+      "sha256": "32ef55b0cfce384cf2f4ac3d073b08b6a08d1bb3dfc6e9c0a7ab242723ce8e3d",
+      "size": 14171,
+      "updated_at": "2026-12-25T00:04:58Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796.sha256sums",
+      "name": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796.sha256sums",
+      "sha256": "fe1d7c01d9d3586a15ad54e675095c52b55b44bcf1534288b1527afe349ca031",
+      "size": 145,
+      "updated_at": "2026-12-25T00:04:58Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-squashfs-factory.ubi",
       "name": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-squashfs-factory.ubi",
       "sha256": "5c28f88223fb52e01787db310f78a96292d4de7d309abd397cebfc9ac2893267",
@@ -995,6 +1023,28 @@
         "verify_s": 0.04
       }
     },
+    "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-Master-MediaTek-Filogic-All",
+      "image": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
+      "image_sha256": "f66c62bf7b7e4ac0cb040c41fa8b6aa008730ecf6f20e6b483be4e6300ee618e",
+      "profile": "viettel_nr3053",
+      "requested": [
+        "luci-app-iperf3-server",
+        "luci-app-ddns"
+      ],
+      "run_id": "51690842796",
+      "source_commit": "ee7e180fc250b7c76d2cd3b9d1efd5142af00d09",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 4.17,
+        "make_image_s": 49.68,
+        "make_info_s": 0.37,
+        "total_s": 56.21,
+        "verify_s": 0.03
+      }
+    },
     "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1068,5 +1118,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-24T14:50:13Z"
+  "updated_at": "2026-12-25T00:05:12Z"
 }
