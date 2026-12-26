@@ -11,7 +11,8 @@
     "x86/64",
     "rockchip/armv8",
     "qualcommbe/ipq95xx",
-    "qualcommbe/ipq53xx"
+    "qualcommbe/ipq53xx",
+    "airoha/en7523"
   ],
   "profiles": [
     "*"
@@ -36,66 +37,249 @@
   "kiddin9_commit": "40c91b983cd4a1fb02dedbbb604a2099e79c6eeb",
   "default_packages": [],
   "packages": [
-    { "name": "luci-app-statistics", "source": "immortalwrt/luci" },
-    { "name": "luci-app-nlbwmon", "source": "immortalwrt/luci" },
-    { "name": "luci-app-vnstat2", "source": "immortalwrt/luci" },
-    { "name": "luci-app-iperf3-server", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-wolplus", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-timewol", "source": "immortalwrt/luci" },
-    { "name": "luci-app-sqm", "source": "immortalwrt/luci" },
-    { "name": "luci-app-upnp", "source": "immortalwrt/luci" },
-    { "name": "luci-app-ddns", "source": "immortalwrt/luci" },
-    { "name": "luci-app-wol", "source": "immortalwrt/luci" },
-    { "name": "luci-app-ttyd", "source": "immortalwrt/luci" },
-    { "name": "luci-app-zerotier", "source": "immortalwrt/luci" },
-    { "name": "luci-theme-design", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-adblock", "source": "immortalwrt/luci" },
-    { "name": "luci-app-banip", "source": "immortalwrt/luci" },
-    { "name": "luci-app-mwan3", "source": "immortalwrt/luci" },
-    { "name": "luci-app-ksmbd", "source": "immortalwrt/luci" },
-    { "name": "luci-app-diskman", "source": "immortalwrt/luci" },
-    { "name": "luci-proto-wireguard", "source": "immortalwrt/luci" },
-    { "name": "luci-app-adguardhome", "source": "immortalwrt/luci" },
-    { "name": "luci-app-homeproxy", "source": "immortalwrt/luci" },
-    { "name": "luci-app-passwall", "source": "immortalwrt/luci" },
-    { "name": "luci-app-openclash", "source": "immortalwrt/luci" },
-    { "name": "luci-app-xray", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-v2raya-nextgen", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-hijpass", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-open-box", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-nikki", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-momo", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-meow", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-clashoo", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-ssr-plus", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-fchomo", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-smartdns", "source": "immortalwrt/luci" },
-    { "name": "luci-app-adblock-fast", "source": "immortalwrt/luci" },
-    { "name": "luci-app-tailscale-community", "source": "immortalwrt/luci" },
-    { "name": "luci-app-frpc", "source": "immortalwrt/luci" },
-    { "name": "luci-app-frps", "source": "immortalwrt/luci" },
-    { "name": "luci-app-cloudflared", "source": "immortalwrt/luci" },
-    { "name": "luci-app-eqos", "source": "immortalwrt/luci" },
-    { "name": "luci-app-watchcat", "source": "immortalwrt/luci" },
-    { "name": "luci-app-usteer", "source": "immortalwrt/luci" },
-    { "name": "luci-app-dawn", "source": "immortalwrt/luci" },
-    { "name": "luci-app-aria2", "source": "immortalwrt/luci" },
-    { "name": "luci-app-transmission", "source": "immortalwrt/luci" },
-    { "name": "luci-app-samba4", "source": "immortalwrt/luci" },
-    { "name": "luci-app-hd-idle", "source": "immortalwrt/luci" },
-    { "name": "luci-app-filebrowser", "source": "immortalwrt/luci" },
-    { "name": "luci-app-openlist", "source": "immortalwrt/luci" },
-    { "name": "luci-app-arpbind", "source": "immortalwrt/luci" },
-    { "name": "luci-app-autoreboot", "source": "immortalwrt/luci" },
-    { "name": "luci-app-ramfree", "source": "immortalwrt/luci" },
-    { "name": "luci-app-netdata", "source": "immortalwrt/luci" },
-    { "name": "luci-theme-material", "source": "immortalwrt/luci" },
-    { "name": "luci-app-mosdns", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-socat", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-lucky", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-filetransfer", "source": "kiddin9/op-packages" },
-    { "name": "luci-app-fileassistant", "source": "kiddin9/op-packages" },
-    { "name": "luci-theme-alpha", "source": "kiddin9/op-packages" },
-    { "name": "luci-theme-kucat", "source": "kiddin9/op-packages" }
+    {
+      "name": "luci-app-statistics",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-nlbwmon",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-vnstat2",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-iperf3-server",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-wolplus",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-timewol",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-sqm",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-upnp",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-ddns",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-wol",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-ttyd",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-zerotier",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-theme-design",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-adblock",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-banip",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-mwan3",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-ksmbd",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-diskman",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-proto-wireguard",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-adguardhome",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-homeproxy",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-passwall",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-openclash",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-xray",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-v2raya-nextgen",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-hijpass",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-open-box",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-nikki",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-momo",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-meow",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-clashoo",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-ssr-plus",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-fchomo",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-smartdns",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-adblock-fast",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-tailscale-community",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-frpc",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-frps",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-cloudflared",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-eqos",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-watchcat",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-usteer",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-dawn",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-aria2",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-transmission",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-samba4",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-hd-idle",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-filebrowser",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-openlist",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-arpbind",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-autoreboot",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-ramfree",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-netdata",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-theme-material",
+      "source": "immortalwrt/luci"
+    },
+    {
+      "name": "luci-app-mosdns",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-socat",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-lucky",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-filetransfer",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-app-fileassistant",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-theme-alpha",
+      "source": "kiddin9/op-packages"
+    },
+    {
+      "name": "luci-theme-kucat",
+      "source": "kiddin9/op-packages"
+    }
   ]
 }

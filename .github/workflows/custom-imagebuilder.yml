@@ -9,6 +9,8 @@ on:
         options:
           - ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED
           - ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED
+          - ib-Duydoan-6.12-Filogic-MT7987-HNAT
+          - ib-Duydoan-6.12-FullNSS-IPQ50xx
           - ib-Duydoan-6.12-FullNSS-IPQ60xx
           - ib-Duydoan-6.12-FullNSS-IPQ807x
           - ib-Duydoan-Master-MediaTek-Filogic-All
@@ -17,6 +19,7 @@ on:
           - ib-Duydoan-Master-Ramips-MT7621
           - ib-Duydoan-Master-IPQ40xx
           - ib-Duydoan-Master-x86-64
+          - ib-Duydoan-Master-Airoha-EN7523
           - ib-Duydoan-Master-Rockchip-ARMv8-All
           - ib-Duydoan-WiFi7-QualcommBE-IPQ95xx
           - ib-Duydoan-WiFi7-QualcommBE-IPQ53xx
@@ -32,6 +35,7 @@ on:
           - ramips/mt7621
           - ipq40xx/generic
           - x86/64
+          - airoha/en7523
           - rockchip/armv8
           - qualcommbe/ipq95xx
           - qualcommbe/ipq53xx
@@ -100,11 +104,15 @@ jobs:
           ib_tag = os.environ["IB_TAG"].strip()
           target = os.environ["TARGET"].strip()
           profile = os.environ["PROFILE"].strip()
+          if not re.fullmatch(r"ib-Duydoan-[A-Za-z0-9._-]+", ib_tag):
+              raise SystemExit(f"Invalid ib_tag: {ib_tag!r}")
           if not re.fullmatch(r"[a-zA-Z0-9._-]+", profile):
               raise SystemExit(f"Invalid profile: {profile!r}")
           expected_target = {
               "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED": "mediatek/filogic",
               "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED": "mediatek/filogic",
+              "ib-Duydoan-6.12-Filogic-MT7987-HNAT": "mediatek/filogic",
+              "ib-Duydoan-6.12-FullNSS-IPQ50xx": "qualcommax/ipq50xx",
               "ib-Duydoan-6.12-FullNSS-IPQ60xx": "qualcommax/ipq60xx",
               "ib-Duydoan-6.12-FullNSS-IPQ807x": "qualcommax/ipq807x",
               "ib-Duydoan-Master-MediaTek-Filogic-All": "mediatek/filogic",
@@ -113,6 +121,7 @@ jobs:
               "ib-Duydoan-Master-Ramips-MT7621": "ramips/mt7621",
               "ib-Duydoan-Master-IPQ40xx": "ipq40xx/generic",
               "ib-Duydoan-Master-x86-64": "x86/64",
+              "ib-Duydoan-Master-Airoha-EN7523": "airoha/en7523",
               "ib-Duydoan-Master-Rockchip-ARMv8-All": "rockchip/armv8",
               "ib-Duydoan-WiFi7-QualcommBE-IPQ95xx": "qualcommbe/ipq95xx",
               "ib-Duydoan-WiFi7-QualcommBE-IPQ53xx": "qualcommbe/ipq53xx",
@@ -142,7 +151,8 @@ jobs:
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"pkg_spec={','.join(pkgs)}\n")
-              fh.write(f"cache_key=custom-ib-v2-{ib_tag}-{ib_ver}-{profile}-{pkg_hash}\n")
+              cat_sha = subprocess.check_output(["git", "rev-parse", "--short=10", "HEAD"], text=True).strip()
+          fh.write(f"cache_key=custom-ib-v3-{ib_tag}-{ib_ver}-{cat_sha}-{profile}-{pkg_hash}\n")
               fh.write(f"ib_ver={ib_ver}\n")
           PYEOF
 
@@ -296,11 +306,15 @@ jobs:
           base_dir = Path(os.environ["RUNNER_TEMP"]) / "custom-ib-base"
           dl_dir = base_dir / "_mf_dl"
           dl_dir.mkdir(parents=True, exist_ok=True)
-          subprocess.run(["gh", "release", "download", cand, "--repo", repo, "-p", "*.manifest", "-D", str(dl_dir)], check=True)
-          all_mfs = sorted(dl_dir.glob("*.manifest"))
-          mfs = [m for m in all_mfs if f"{profile}.manifest" in m.name] or (all_mfs if len(all_mfs) == 1 else [])
-          if len(mfs) != 1:
-              raise SystemExit(f"Expected 1 manifest for {profile} in {cand}, found {[m.name for m in all_mfs]}")
+          rel_meta = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{cand}"], text=True))
+          all_mf_names = sorted(a["name"] for a in (rel_meta.get("assets") or []) if str(a.get("name", "")).endswith(".manifest"))
+          matched = [n for n in all_mf_names if n == f"{profile}.manifest" or n.endswith(f"-{profile}.manifest")]
+          if not matched and len(all_mf_names) == 1:
+              matched = all_mf_names
+          if len(matched) != 1:
+              raise SystemExit(f"Expected 1 exact manifest for {profile} in {cand}, found {matched!r} (total={len(all_mf_names)})")
+          subprocess.run(["gh", "release", "download", cand, "--repo", repo, "-p", matched[0], "-D", str(dl_dir)], check=True)
+          mfs = [dl_dir / matched[0]]
           mf_target = base_dir / "baseline.manifest"
           mf_target.write_bytes(mfs[0].read_bytes())
           h = subprocess.check_output(["sha256sum", "baseline.manifest"], cwd=base_dir, text=True).strip()

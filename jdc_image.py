@@ -198,7 +198,15 @@ def artifact_label(packages):
 
 def pick_temp_root(min_free=RAMDISK_MIN_FREE_BYTES):
     shm = Path("/dev/shm")
-    if shm.is_dir() and os.access(shm, os.W_OK):
+    if shm.is_dir() and os.access(shm, os.W_OK | os.X_OK):
+        try:
+            mounts = Path("/proc/mounts").read_text(encoding="utf-8", errors="ignore")
+            for ln in mounts.splitlines():
+                parts = ln.split()
+                if len(parts) >= 4 and parts[1] == "/dev/shm" and "noexec" in parts[3].split(","):
+                    return None, False
+        except OSError:
+            pass
         try:
             if shutil.disk_usage(shm).free >= min_free:
                 return str(shm), True
@@ -210,13 +218,13 @@ def pick_temp_root(min_free=RAMDISK_MIN_FREE_BYTES):
 def extract_archive(archive, dest):
     zstd_bin = shutil.which("zstd")
     if zstd_bin:
-        with subprocess.Popen([zstd_bin, "-dc", "-T0", str(archive)], stdout=subprocess.PIPE) as dec:
+        with subprocess.Popen([zstd_bin, "-dc", "-T4", str(archive)], stdout=subprocess.PIPE) as dec:
             tar_res = subprocess.run(["tar", "-xf", "-", "-C", str(dest)], stdin=dec.stdout)
             dec.stdout.close()
             dec_rc = dec.wait()
             if dec_rc != 0 or tar_res.returncode != 0:
                 raise RuntimeError(f"Fast zstd extraction failed (zstd={dec_rc}, tar={tar_res.returncode})")
-        return "zstd-T0"
+        return "zstd-T4"
     subprocess.run(["tar", "--zstd", "-xf", str(archive), "-C", str(dest)], check=True)
     return "tar-zstd"
 
@@ -257,7 +265,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
     if not baseline_path.is_file() and (base / "manifests.tar").is_file():
         with tempfile.TemporaryDirectory() as mf_td:
             subprocess.run(["tar", "-xf", str(base / "manifests.tar"), "-C", mf_td], check=True)
-            matches = list(Path(mf_td).glob(f"*{profile}.manifest"))
+            matches = [p for p in Path(mf_td).glob("*.manifest") if p.name == f"{profile}.manifest" or p.name.endswith(f"-{profile}.manifest")]
             if len(matches) != 1:
                 matches = list(Path(mf_td).glob(f"*{profile}*.manifest"))
             if len(matches) != 1:
