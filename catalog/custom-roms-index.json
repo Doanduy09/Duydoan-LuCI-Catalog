@@ -484,6 +484,41 @@
       "updated_at": "2026-12-23T15:46:41Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007-squashfs-factory.bin",
+      "name": "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007-squashfs-factory.bin",
+      "sha256": "b36690ba40fc50b15a287af3b052d21352e30bada42d7207ea7bffaa8ea4d24a",
+      "size": 24434355,
+      "updated_at": "2026-12-27T13:17:25Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007-sysupgrade.bin",
+      "name": "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007-sysupgrade.bin",
+      "sha256": "ec3cf9fcf12f7c9708b062f3111bf544ce733db6f9a8110e324c52b06699f440",
+      "size": 23419154,
+      "updated_at": "2026-12-27T13:17:26Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007.evidence.json",
+      "name": "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007.evidence.json",
+      "sha256": "da32779752df99b96432eed6669a12cb6d8bdc420041e30ef6fdf0538238d46d",
+      "size": 1184,
+      "updated_at": "2026-12-27T13:17:23Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007.manifest",
+      "name": "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007.manifest",
+      "sha256": "59447be07efac32f25252a040fce24840cd3904588de11550a7f651af66be471",
+      "size": 16168,
+      "updated_at": "2026-12-27T13:17:23Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007.sha256sums",
+      "name": "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007.sha256sums",
+      "sha256": "bbea6d04ca41fb0e0c565b7a4660b8c832e330a26eff97ed9dd50d2650d99a3e",
+      "size": 270,
+      "updated_at": "2026-12-27T13:17:23Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-squashfs-factory.bin",
       "name": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-squashfs-factory.bin",
       "sha256": "f5e4d7fe3b59697ce614efb09230a849e43148297edb92f984aa66b6ba04d801",
@@ -1301,6 +1336,27 @@
         "verify_s": 0.14
       }
     },
+    "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-6.12-FullNSS-IPQ60xx",
+      "image": "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007-sysupgrade.bin",
+      "image_sha256": "ec3cf9fcf12f7c9708b062f3111bf544ce733db6f9a8110e324c52b06699f440",
+      "profile": "jdcloud_re-cs-02",
+      "requested": [
+        "luci-app-sqm"
+      ],
+      "run_id": "52114141007",
+      "source_commit": "d1a1b3abec00eab4f6ad5fc6c9477c8659c31d6b",
+      "target": "qualcommax/ipq60xx",
+      "timings": {
+        "extract_s": 0.96,
+        "make_image_s": 56.6,
+        "make_info_s": 0.44,
+        "total_s": 58.41,
+        "verify_s": 0.06
+      }
+    },
     "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1658,5 +1714,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-25T16:05:25Z"
+  "updated_at": "2026-12-27T13:17:26Z"
 }
