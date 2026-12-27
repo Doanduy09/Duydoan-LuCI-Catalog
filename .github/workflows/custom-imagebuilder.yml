@@ -152,7 +152,7 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"pkg_spec={','.join(pkgs)}\n")
               cat_sha = subprocess.check_output(["git", "rev-parse", "--short=10", "HEAD"], text=True).strip()
-          fh.write(f"cache_key=custom-ib-v3-{ib_tag}-{ib_ver}-{cat_sha}-{profile}-{pkg_hash}\n")
+              fh.write(f"cache_key=custom-ib-v3-{ib_tag}-{ib_ver}-{cat_sha}-{profile}-{pkg_hash}\n")
               fh.write(f"ib_ver={ib_ver}\n")
           PYEOF
 
