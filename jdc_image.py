@@ -1,6 +1,7 @@
 """Build one custom LuCI selection from a standalone ImageBuilder archive."""
 
 import argparse
+import gzip
 import hashlib
 import ipaddress
 import json
@@ -24,6 +25,9 @@ LEGACY_PRESETS = {
     "nlbwmon": ["luci-app-nlbwmon"],
     "statistics-nlbwmon": ["luci-app-statistics", "luci-app-nlbwmon"],
 }
+PACKAGE_ALIASES = {
+    "luci-app-eqos": ("luci-app-eqos-mtk",),
+}
 
 
 def load_selection(path=SELECTION_PATH, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE):
@@ -40,6 +44,303 @@ def load_selection(path=SELECTION_PATH, target=DEFAULT_TARGET, profile=DEFAULT_P
             raise ValueError(f"Invalid or duplicate package in selection catalog: {name!r}")
         allowed[name] = entry
     return data, allowed
+
+
+def validate_custom_wifi(wifi_ssid="", wifi_key=""):
+    if not isinstance(wifi_ssid, str) or not isinstance(wifi_key, str):
+        raise ValueError("Invalid Wi-Fi fields")
+    for val in (wifi_ssid, wifi_key):
+        if any(ch in val for ch in ("\x00", "\r", "\n")):
+            raise ValueError("Wi-Fi fields must not contain NUL or newline characters")
+    wifi_ssid = wifi_ssid.strip()
+    if wifi_ssid and len(wifi_ssid.encode("utf-8")) > 32:
+        raise ValueError("Wi-Fi SSID must be 1-32 UTF-8 bytes")
+    if wifi_ssid and not wifi_key:
+        raise ValueError("Wi-Fi WPA2 password is required when custom SSID is set")
+    if wifi_key:
+        if len(wifi_key) < 8 or len(wifi_key) > 63:
+            raise ValueError("Wi-Fi WPA2 password must be 8-63 characters")
+        if any(ord(ch) < 0x20 or ord(ch) > 0x7e for ch in wifi_key):
+            raise ValueError("Wi-Fi WPA2 password must use printable ASCII characters")
+    return wifi_ssid, wifi_key
+
+
+def scan_available_packages(builder):
+    """Return (available_pkg_set, authoritative_bool) from real package indexes only."""
+    avail = set()
+    parsed_any = False
+    bpath = Path(builder)
+    pkgs_dir = bpath / "packages"
+    if not pkgs_dir.is_dir():
+        return avail, False
+
+    for pf in sorted(pkgs_dir.rglob("Packages")):
+        if not pf.is_file():
+            continue
+        try:
+            found_here = False
+            for ln in pf.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if ln.startswith("Package: "):
+                    name = ln.removeprefix("Package: ").strip()
+                    if name:
+                        avail.add(name)
+                        found_here = True
+            if found_here:
+                parsed_any = True
+        except OSError:
+            pass
+
+    for pfz in sorted(pkgs_dir.rglob("Packages.gz")):
+        if not pfz.is_file():
+            continue
+        try:
+            found_here = False
+            with gzip.open(pfz, "rt", encoding="utf-8", errors="ignore") as fh:
+                for ln in fh:
+                    if ln.startswith("Package: "):
+                        name = ln.removeprefix("Package: ").strip()
+                        if name:
+                            avail.add(name)
+                            found_here = True
+            if found_here:
+                parsed_any = True
+        except OSError:
+            pass
+
+    apk_bin = bpath / "staging_dir" / "host" / "bin" / "apk"
+    apk_cmd = str(apk_bin) if apk_bin.is_file() and os.access(apk_bin, os.X_OK) else shutil.which("apk")
+    adb_files = sorted(pkgs_dir.rglob("packages.adb"))
+    tmp_adb_ctx = None
+    if apk_cmd and not adb_files:
+        apk_archives = sorted(pkgs_dir.glob("*.apk"))
+        if apk_archives:
+            try:
+                tmp_adb_ctx = tempfile.TemporaryDirectory()
+                tmp_adb = Path(tmp_adb_ctx.name) / "packages.adb"
+                mk = subprocess.run(
+                    [apk_cmd, "mkndx", "--allow-untrusted", "--output", str(tmp_adb), *[str(p) for p in apk_archives]],
+                    capture_output=True, text=True, timeout=60, check=False,
+                )
+                if mk.returncode == 0 and tmp_adb.is_file():
+                    adb_files = [tmp_adb]
+            except (OSError, subprocess.SubprocessError):
+                pass
+    try:
+        if apk_cmd and adb_files:
+            for af in adb_files:
+                if not af.is_file():
+                    continue
+                try:
+                    res = subprocess.run([apk_cmd, "adbdump", str(af)], capture_output=True, text=True, timeout=30, check=False)
+                    if res.returncode != 0:
+                        continue
+                    found_here = False
+                    in_packages = False
+                    for ln in res.stdout.splitlines():
+                        if ln.startswith("packages:"):
+                            in_packages = True
+                            continue
+                        if in_packages and re.match(r"^[a-zA-Z0-9_-]+:", ln):
+                            in_packages = False
+                        if in_packages and ln.startswith("  - name: "):
+                            name = ln.removeprefix("  - name: ").strip().strip('"\'')
+                            if name:
+                                avail.add(name)
+                                found_here = True
+                    if found_here:
+                        parsed_any = True
+                except (OSError, subprocess.SubprocessError):
+                    pass
+    finally:
+        if tmp_adb_ctx is not None:
+            tmp_adb_ctx.cleanup()
+
+    return avail, bool(avail and parsed_any)
+
+
+def resolve_target_packages(packages, baseline, available=None, target="", profile="", authoritative=None):
+    known = set(baseline.keys())
+    if available:
+        known.update(available)
+    if authoritative is None:
+        authoritative = bool(available)
+    resolved = []
+    aliases = {}
+    seen = set()
+    for pkg in packages:
+        chosen = pkg
+        if pkg not in known:
+            cand = next((a for a in PACKAGE_ALIASES.get(pkg, ()) if a in known), None)
+            if cand:
+                chosen = cand
+                aliases[pkg] = cand
+            elif authoritative:
+                raise ValueError(f"Package {pkg!r} is unavailable on target {target or 'unknown'} ({profile or 'unknown'})")
+        if chosen not in seen:
+            resolved.append(chosen)
+            seen.add(chosen)
+    return resolved, aliases
+
+
+def _write_custom_wifi_overlay(overlay, wifi_ssid, wifi_key):
+    uci_dir = overlay / "etc" / "uci-defaults"
+    uci_dir.mkdir(parents=True, exist_ok=True)
+    dat_file = uci_dir / ".doanduy-custom-wifi.dat"
+    dat_file.write_text(f"{wifi_ssid}\n{wifi_key}\n", encoding="utf-8", newline="\n")
+    dat_file.chmod(0o600)
+    detect_script = r"""#!/bin/sh
+# Runs BEFORE zzz-doanduy-branding.sh to distinguish true first install from preserved sysupgrade -c
+DAT="/etc/uci-defaults/.doanduy-custom-wifi.dat"
+FRESH="/etc/config/.doanduy_custom_wifi_fresh"
+[ -r "$DAT" ] || exit 0
+if [ "$(uci -q get system.@system[0].doanduy_branding_init 2>/dev/null)" = "1" ]; then
+	rm -f "$DAT" "$FRESH" 2>/dev/null || true
+	uci -q set system.@system[0].doanduy_custom_wifi_skipped='preserved_upgrade' 2>/dev/null || true
+	uci -q commit system 2>/dev/null || true
+	logger -t doanduy-wifi "Skipped custom Wi-Fi overlay on preserved sysupgrade" 2>/dev/null || true
+	exit 0
+fi
+: > "$FRESH" 2>/dev/null || exit 1
+chmod 0600 "$FRESH" 2>/dev/null || true
+exit 0
+"""
+    df = uci_dir / "00-doanduy-custom-wifi-detect"
+    df.write_text(detect_script, encoding="utf-8", newline="\n")
+    df.chmod(0o755)
+    script = r"""#!/bin/sh
+# Runs after 99-custom-init.sh, luci-app-mtwifi-cfg.default, and zzz-doanduy-branding.sh
+# Uses isolated UCI staging so failed transactions never leak partial edits to /etc/init.d/boot:17
+DAT="/etc/uci-defaults/.doanduy-custom-wifi.dat"
+FRESH="/etc/config/.doanduy_custom_wifi_fresh"
+TRY_F="/etc/config/.doanduy_custom_wifi_tries"
+[ "$(uci -q get system.@system[0].doanduy_custom_wifi_applied 2>/dev/null)" = "1" ] && {
+	rm -f "$DAT" "$FRESH" "$TRY_F" 2>/dev/null || true
+	exit 0
+}
+[ -r "$DAT" ] || exit 0
+if [ ! -f "$FRESH" ]; then
+	rm -f "$DAT" "$TRY_F" 2>/dev/null || true
+	uci -q set system.@system[0].doanduy_custom_wifi_skipped='not_fresh_install' 2>/dev/null || true
+	uci -q commit system 2>/dev/null || true
+	exit 0
+fi
+_ssid=""
+_key=""
+{
+	IFS= read -r _ssid || true
+	IFS= read -r _key || true
+} < "$DAT"
+[ -n "$_key" ] || {
+	uci -q set system.@system[0].doanduy_custom_wifi_failed='1' 2>/dev/null || true
+	uci -q commit system 2>/dev/null || true
+	logger -t doanduy-wifi "Refusing to enable Wi-Fi AP without WPA2 key" 2>/dev/null || true
+	rm -f "$DAT" "$FRESH" "$TRY_F" 2>/dev/null || true
+	exit 0
+}
+[ -x /sbin/wifi ] && [ ! -s /etc/config/wireless ] && /sbin/wifi config >/dev/null 2>&1 || true
+
+if [ ! -s /etc/config/wireless ]; then
+	_t=$(tr -cd '0-9' < "$TRY_F" 2>/dev/null || echo 0)
+	_t=$(( ${_t:-0} + 1 ))
+	printf '%s\n' "$_t" > "$TRY_F" 2>/dev/null || true
+	[ "$_t" -lt 3 ] && exit 1
+	uci -q set system.@system[0].doanduy_custom_wifi_failed='1' 2>/dev/null || true
+	uci -q commit system 2>/dev/null || true
+	logger -t doanduy-wifi "Custom Wi-Fi failed after 3 tries: missing /etc/config/wireless" 2>/dev/null || true
+	rm -f "$DAT" "$FRESH" "$TRY_F" 2>/dev/null || true
+	exit 0
+fi
+
+_stage=$(mktemp -d /tmp/dd_cwifi.XXXXXX 2>/dev/null) || exit 1
+mkdir -p "$_stage/cfg" "$_stage/delta" 2>/dev/null || { rm -rf "$_stage" 2>/dev/null || true; exit 1; }
+cp -f /etc/config/wireless "$_stage/cfg/wireless" || { rm -rf "$_stage" 2>/dev/null || true; exit 1; }
+
+_touched=0
+_touched_list=""
+_ok=1
+for _ifc in $(uci -c "$_stage/cfg" -t "$_stage/delta" -q show wireless 2>/dev/null | sed -n 's/^wireless\.\([^.=]*\)=wifi-iface$/\1/p'); do
+	case "$_ifc" in mesh_*|*join*|*guest*|*sta*) continue ;; esac
+	_mode=$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.mode" 2>/dev/null)
+	[ -z "$_mode" ] && _mode="ap"
+	[ "$_mode" = "ap" ] || continue
+	_net=$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.network" 2>/dev/null)
+	case " $_net " in *" lan "*) ;; *) continue ;; esac
+	_enc=$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.encryption" 2>/dev/null)
+	_ekey=$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.key" 2>/dev/null)
+	case "$_enc" in ''|none) ;; *) continue ;; esac
+	[ -z "$_ekey" ] || continue
+	_cur=$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.ssid" 2>/dev/null)
+	case "$_cur" in
+		''|OpenWrt|OpenWrt-2.4G|OpenWrt-5G|OpenWrt-6G|ImmortalWrt|ImmortalWrt-2.4G|ImmortalWrt-5G|ImmortalWrt-6G|ImmortalWrt_2.4G|ImmortalWrt_5G|ImmortalWrt_6G|LibWrt|LibWrt-2.4G|LibWrt-5G|LibWrt-6G|LEDE|LEDE-2.4G|LEDE-5G|LEDE-6G|DOANDUY|DOANDUY_2.4G|DOANDUY_5G|DOANDUY_6G|MT7981*|MT7986*) ;;
+		*) continue ;;
+	esac
+	_dev=$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.device" 2>/dev/null)
+	if [ -n "$_dev" ]; then
+		uci -c "$_stage/cfg" -t "$_stage/delta" -q set "wireless.${_dev}.disabled=0" || _ok=0
+	fi
+	if [ -n "$_ssid" ]; then
+		uci -c "$_stage/cfg" -t "$_stage/delta" -q set "wireless.${_ifc}.ssid=${_ssid}" || _ok=0
+	fi
+	if [ -n "$_key" ]; then
+		uci -c "$_stage/cfg" -t "$_stage/delta" -q set "wireless.${_ifc}.encryption=psk2" || _ok=0
+		uci -c "$_stage/cfg" -t "$_stage/delta" -q set "wireless.${_ifc}.key=${_key}" || _ok=0
+	fi
+	uci -c "$_stage/cfg" -t "$_stage/delta" -q set "wireless.${_ifc}.disabled=0" || _ok=0
+	_touched=1
+	_touched_list="$_touched_list $_ifc"
+done
+
+if [ "$_touched" -eq 1 ] && [ "$_ok" -eq 1 ]; then
+	uci -c "$_stage/cfg" -t "$_stage/delta" -q commit wireless || _ok=0
+fi
+if [ "$_touched" -eq 1 ] && [ "$_ok" -eq 1 ]; then
+	for _ifc in $_touched_list; do
+		_v_dis=$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.disabled" 2>/dev/null)
+		[ "$_v_dis" = "0" ] || _ok=0
+		_dev=$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.device" 2>/dev/null)
+		if [ -n "$_dev" ]; then
+			[ "$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_dev}.disabled" 2>/dev/null)" = "0" ] || _ok=0
+		fi
+		if [ -n "$_ssid" ]; then
+			[ "$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.ssid" 2>/dev/null)" = "$_ssid" ] || _ok=0
+		fi
+		if [ -n "$_key" ]; then
+			[ "$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.encryption" 2>/dev/null)" = "psk2" ] || _ok=0
+			[ "$(uci -c "$_stage/cfg" -t "$_stage/delta" -q get "wireless.${_ifc}.key" 2>/dev/null)" = "$_key" ] || _ok=0
+		fi
+	done
+fi
+
+if [ "$_touched" -eq 0 ] || [ "$_ok" -ne 1 ]; then
+	rm -rf "$_stage" 2>/dev/null || true
+	_t=$(tr -cd '0-9' < "$TRY_F" 2>/dev/null || echo 0)
+	_t=$(( ${_t:-0} + 1 ))
+	printf '%s\n' "$_t" > "$TRY_F" 2>/dev/null || true
+	if [ "$_t" -lt 3 ]; then
+		exit 1
+	fi
+	uci -q set system.@system[0].doanduy_custom_wifi_failed='1' 2>/dev/null || true
+	uci -q commit system 2>/dev/null || true
+	logger -t doanduy-wifi "Custom Wi-Fi failed after 3 tries (touched=$_touched ok=$_ok)" 2>/dev/null || true
+	rm -f "$DAT" "$FRESH" "$TRY_F" 2>/dev/null || true
+	exit 0
+fi
+
+_tmp_w="/etc/config/.wireless.ddtmp.$$"
+cp -f "$_stage/cfg/wireless" "$_tmp_w" && chmod 0600 "$_tmp_w" && mv -f "$_tmp_w" /etc/config/wireless || {
+	rm -f "$_tmp_w" 2>/dev/null || true
+	rm -rf "$_stage" 2>/dev/null || true
+	exit 1
+}
+rm -rf "$_stage" 2>/dev/null || true
+uci -q set system.@system[0].doanduy_custom_wifi_applied='1' || exit 1
+uci -q commit system || exit 1
+rm -f "$DAT" "$FRESH" "$TRY_F" 2>/dev/null || true
+exit 0
+"""
+    sf = uci_dir / "zzzz-doanduy-custom-wifi"
+    sf.write_text(script, encoding="utf-8", newline="\n")
+    sf.chmod(0o755)
 
 
 def validate_custom_net(lan_ip="", hostname=""):
@@ -166,6 +467,13 @@ def prepare_release(out, ib_tag, run_id):
     """Name cached and fresh images per run without changing firmware bytes."""
     images = verify_firmware_output(out)
     ev = json.loads((out / "evidence.json").read_text(encoding="utf-8"))
+    if ev.get("private_wifi"):
+        raise RuntimeError("Refusing to publish private Wi-Fi image to public GitHub release")
+    old_sums = {}
+    for ln in (out / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        h, sep, nm = ln.partition("  ")
+        if sep and nm:
+            old_sums[nm] = h
     stem = f"doanduy-custom-{ev['profile']}-{ev['preset']}"
     if not re.fullmatch(r"[0-9]+", run_id) or any(not p.name.startswith(stem + "-") for p in images):
         raise ValueError("Invalid custom release name")
@@ -178,9 +486,10 @@ def prepare_release(out, ib_tag, run_id):
     for field in ("lan_ip", "hostname"):
         ev["custom_" + field] = bool(ev.pop(field, ""))
     (out / "evidence.json").write_text(json.dumps(ev, indent=2) + "\n", encoding="utf-8")
-    sums = "".join(f"{digest(out / name)}  {name}\n" for name in names.values())
+    # Reuse already-verified SHA-256 digests (rename does not alter file bytes)
+    sums = "".join(f"{old_sums.get(old_nm) or digest(out / new_nm)}  {new_nm}\n" for old_nm, new_nm in names.items())
     (out / "SHA256SUMS").write_text(sums, encoding="utf-8")
-    return verify_firmware_output(out)
+    return sorted(out / new_nm for new_nm in names.values())
 
 
 def digest(path):
@@ -216,16 +525,17 @@ def pick_temp_root(min_free=RAMDISK_MIN_FREE_BYTES):
 
 
 def extract_archive(archive, dest):
+    archive_real = str(Path(archive).resolve())
     zstd_bin = shutil.which("zstd")
     if zstd_bin:
-        with subprocess.Popen([zstd_bin, "-dc", "-T4", str(archive)], stdout=subprocess.PIPE) as dec:
+        with subprocess.Popen([zstd_bin, "-dc", "-T4", archive_real], stdout=subprocess.PIPE) as dec:
             tar_res = subprocess.run(["tar", "-xf", "-", "-C", str(dest)], stdin=dec.stdout)
             dec.stdout.close()
             dec_rc = dec.wait()
             if dec_rc != 0 or tar_res.returncode != 0:
                 raise RuntimeError(f"Fast zstd extraction failed (zstd={dec_rc}, tar={tar_res.returncode})")
         return "zstd-T4"
-    subprocess.run(["tar", "--zstd", "-xf", str(archive), "-C", str(dest)], check=True)
+    subprocess.run(["tar", "--zstd", "-xf", archive_real, "-C", str(dest)], check=True)
     return "tar-zstd"
 
 
@@ -305,11 +615,32 @@ def accelerate_imagebuilder(builder: Path) -> list[str]:
     applied: list[str] = []
     tmp_dir = builder / "tmp"
     tmp_dir.mkdir(exist_ok=True)
-    # Prevent apk from printing 500+ 'failed to read repositories' errors when standalone IB omits empty file
+    # Ensure apk --cache-dir dl exists and empty repositories file suppresses warnings
+    (builder / "dl").mkdir(exist_ok=True)
     repo_file = builder / "repositories"
     if not repo_file.exists():
         repo_file.write_text("", encoding="utf-8")
         applied.append("empty-repositories")
+
+    # Host fakeroot forward-compat shim (e.g. Debian 12 GLIBC 2.36 cannot LD_PRELOAD Ubuntu 24.04 GLIBC 2.38 libfakeroot.so)
+    ib_lib = builder / "staging_dir" / "host" / "lib" / "libfakeroot.so"
+    ib_faked = builder / "staging_dir" / "host" / "bin" / "faked"
+    true_bin = shutil.which("true")
+    if ib_lib.is_file() and ib_faked.is_file() and true_bin:
+        probe = subprocess.run([true_bin], env={**os.environ, "LD_PRELOAD": str(ib_lib)}, capture_output=True, check=False)
+        if probe.returncode != 0:
+            for host_lib, host_faked in (
+                ("/usr/lib/x86_64-linux-gnu/libfakeroot/libfakeroot-sysv.so", "/usr/bin/faked-sysv"),
+                ("/usr/lib/x86_64-linux-gnu/libfakeroot/libfakeroot-tcp.so", "/usr/bin/faked-tcp"),
+            ):
+                hl, hf = Path(host_lib), Path(host_faked)
+                if hl.is_file() and hf.is_file():
+                    shutil.copyfile(hl, ib_lib)
+                    shutil.copyfile(hf, ib_faked)
+                    ib_lib.chmod(0o755)
+                    ib_faked.chmod(0o755)
+                    applied.append("host-fakeroot-compat")
+                    break
 
     # Speedup 1: Batch FormatPackages ABI lookup from ~514 serial apk forks (~28s) into 1 JSON query (~0.05s)
     mk_path = builder / "Makefile"
@@ -391,8 +722,10 @@ def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_nam
 def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
           target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX,
           profiles_baseline=False, strict_baseline_versions=True, lan_ip="", hostname="",
-          skip_base_sha256=False):
+          skip_base_sha256=False, wifi_ssid="", wifi_key=""):
     lan_ip, hostname = validate_custom_net(lan_ip, hostname)
+    wifi_ssid, wifi_key = validate_custom_wifi(wifi_ssid, wifi_key)
+    private_wifi = bool(wifi_ssid or wifi_key)
     t_start = time.monotonic()
     _, allowed = load_selection(selection_path, target=target, profile=profile)
     packages = parse_requested_packages(raw_spec, allowed)
@@ -454,10 +787,18 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         info = subprocess.check_output(["make", "info"], cwd=builder, text=True)
         timings["make_info_s"] = round(time.monotonic() - t0, 2)
 
-        pkg_arg = package_arguments(info, baseline, packages, profile=profile)
+        available_pkgs, avail_authoritative = scan_available_packages(builder)
+        print(f">> [PKG-INDEX] available={len(available_pkgs)} authoritative={avail_authoritative}", flush=True)
+        resolved_packages, alias_map = resolve_target_packages(
+            packages, baseline, available=available_pkgs, target=target, profile=profile,
+            authoritative=avail_authoritative,
+        )
+        if alias_map:
+            print(f">> [ALIAS] Resolved target package aliases: {alias_map}", flush=True)
+        pkg_arg = package_arguments(info, baseline, resolved_packages, profile=profile)
         args = ["make", "image", f"PROFILE={profile}", "PACKAGES=" + pkg_arg]
         has_overlay = (base / "rootfs-overlay.tar").exists()
-        if has_overlay or lan_ip or hostname:
+        if has_overlay or lan_ip or hostname or private_wifi:
             overlay = tmp / "overlay"
             overlay.mkdir()
             if has_overlay:
@@ -474,6 +815,8 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
                 uci_file = uci_dir / "99-doanduy-custom-net"
                 uci_file.write_text("\n".join(uci_lines) + "\n", encoding="utf-8", newline="\n")
                 uci_file.chmod(0o755)
+            if private_wifi:
+                _write_custom_wifi_overlay(overlay, wifi_ssid, wifi_key)
             args.append(f"FILES={overlay}")
 
         t0 = time.monotonic()
@@ -491,9 +834,9 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             raise ValueError(f"Expected exactly one {profile} package manifest")
         actual = manifest(manifests[0])
         if strict_baseline_versions:
-            check_packages(baseline, actual, packages)
+            check_packages(baseline, actual, resolved_packages)
         else:
-            missing_base = (baseline.keys() | set(packages) | required_builtins) - actual.keys()
+            missing_base = (baseline.keys() | set(resolved_packages) | required_builtins) - actual.keys()
             if missing_base:
                 raise ValueError(f"Packages missing from built manifest: {sorted(missing_base)[:30]} (total {len(missing_base)})")
         out.mkdir(parents=True, exist_ok=True)
@@ -527,18 +870,24 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         evidence = {
             "schema": 2, "target": target, "profile": profile, "board": board,
             "source_commit": source, "preset": label, "requested": packages,
+            "resolved": resolved_packages,
             "image": firmware_name, "image_sha256": entry["sha256"],
             "extra_images": extra_images,
             "imagebuilder_sha256": ib_sha256 or digest(archive),
-            "packages": {name: actual[name] for name in packages},
+            "packages": {name: actual[alias_map.get(name, name)] for name in packages},
             "sources": {name: allowed[name]["source"] for name in packages},
             "ramdisk": used_ramdisk, "extract_mode": extract_mode,
             "accel_patches": accel_patches, "timings": timings,
         }
+        if alias_map:
+            evidence["aliases"] = alias_map
         if lan_ip:
             evidence["lan_ip"] = lan_ip
         if hostname:
             evidence["hostname"] = hostname
+        if private_wifi:
+            evidence["private_wifi"] = True
+            evidence["custom_wifi"] = True
         (out / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         sum_lines = [f"{entry['sha256']}  {firmware_name}"] + [f"{x['sha256']}  {x['name']}" for x in extra_images]
         (out / "SHA256SUMS").write_text("\n".join(sum_lines) + "\n", encoding="utf-8")
@@ -564,11 +913,20 @@ if __name__ == "__main__":
                         help="Skip redundant sha256sum --check SHA256SUMS when caller already verified or restored content-addressed base cache")
     parser.add_argument("--lan-ip", default="", help="Optional custom LAN IPv4 written to /etc/uci-defaults/99-doanduy-custom-net")
     parser.add_argument("--hostname", default="", help="Optional custom hostname written to /etc/uci-defaults/99-doanduy-custom-net")
+    parser.add_argument("--wifi-config-file", default="", help="Optional mode-0600 JSON file {ssid, key} for PRIVATE local builds only")
     args = parser.parse_args()
+    _w_ssid, _w_key = "", ""
+    if args.wifi_config_file:
+        _wf = Path(args.wifi_config_file)
+        _wdata = json.loads(_wf.read_text(encoding="utf-8"))
+        _w_ssid = str(_wdata.get("ssid") or "")
+        _w_key = str(_wdata.get("key") or "")
     build(args.base.resolve(), args.out.resolve(), args.source, args.packages,
           args.selection.resolve(), args.target, args.profile, args.board, args.prefix,
           profiles_baseline=args.profiles_baseline,
           strict_baseline_versions=not args.relaxed_baseline_versions,
           lan_ip=args.lan_ip,
           hostname=args.hostname,
-          skip_base_sha256=args.skip_base_sha256)
+          skip_base_sha256=args.skip_base_sha256,
+          wifi_ssid=_w_ssid,
+          wifi_key=_w_key)

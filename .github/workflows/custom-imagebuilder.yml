@@ -416,16 +416,14 @@ jobs:
                       for a in (json.loads(chk_a.stdout).get("assets") or []):
                           if a.get("name") in want and a.get("state") == "starter":
                               subprocess.run(["gh", "api", "-X", "DELETE", f"repos/{repo}/releases/assets/{a['id']}"], check=False)
-              chk = subprocess.run(["gh", "release", "view", tag, "--repo", repo], capture_output=True, text=True)
-              if chk.returncode != 0:
+              res = subprocess.run(["gh", "release", "upload", tag, *upload_files, "--repo", repo, "--clobber"], capture_output=True, text=True)
+              if res.returncode != 0 and "not found" in ((res.stderr or "") + (res.stdout or "")).lower():
                   res = subprocess.run([
                       "gh", "release", "create", tag, *upload_files,
                       "--repo", repo, "--prerelease",
                       "--title", "Custom LuCI ROMs (Tải trực tiếp .bin)",
                       "--notes", "Các bản ROM tùy chọn LuCI mới nhất — tải trực tiếp file .bin không cần đăng nhập GitHub.",
                   ], capture_output=True, text=True)
-              else:
-                  res = subprocess.run(["gh", "release", "upload", tag, *upload_files, "--repo", repo, "--clobber"], capture_output=True, text=True)
               if res.returncode == 0:
                   last_err = None
                   break

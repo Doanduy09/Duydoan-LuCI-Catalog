@@ -180,5 +180,106 @@ other:
             self.assertEqual(out, "libubox20260213 libubox20260213 base-files=1600-r1 luci-app-sqm")
 
 
+    def test_eqos_alias_resolution(self):
+        resolved, aliases = jdc_image.resolve_target_packages(
+            ["luci-app-eqos", "luci-app-sqm"],
+            baseline={"kernel": "6.12", "luci-app-eqos-mtk": "1.0"},
+            available={"luci-app-sqm", "luci-app-eqos-mtk"},
+            target="mediatek/filogic",
+            profile="viettel_nr3053",
+            authoritative=True,
+        )
+        self.assertEqual(resolved, ["luci-app-eqos-mtk", "luci-app-sqm"])
+        self.assertEqual(aliases, {"luci-app-eqos": "luci-app-eqos-mtk"})
+        with self.assertRaises(ValueError):
+            jdc_image.resolve_target_packages(
+                ["luci-app-eqos"],
+                baseline={"kernel": "6.12"},
+                available={"luci-app-sqm"},
+                target="qualcommax/ipq60xx",
+                profile="jdcloud_re-cs-02",
+                authoritative=True,
+            )
+        # Non-authoritative (unknown inventory) passes through instead of falsely rejecting
+        passed, aliases2 = jdc_image.resolve_target_packages(
+            ["ntfs-3g", "luci-app-eqos"],
+            baseline={},
+            available={"luci-app-eqos-mtk"},
+            target="mediatek/filogic",
+            profile="viettel_nr3053",
+            authoritative=False,
+        )
+        self.assertEqual(passed, ["ntfs-3g", "luci-app-eqos-mtk"])
+        self.assertEqual(aliases2, {"luci-app-eqos": "luci-app-eqos-mtk"})
+        import gzip
+        with tempfile.TemporaryDirectory() as td:
+            b = Path(td)
+            pdir = b / "packages"
+            pdir.mkdir()
+            (pdir / "ntfs-3g-2022.10.3-r1.apk").write_bytes(b"")
+            avail_no_idx, auth_no_idx = jdc_image.scan_available_packages(b)
+            self.assertFalse(auth_no_idx)
+            self.assertEqual(avail_no_idx, set())
+            with gzip.open(pdir / "Packages.gz", "wt", encoding="utf-8") as fh:
+                fh.write("Package: ntfs-3g\nVersion: 2022.10.3\n\nPackage: luci-app-eqos-mtk\nVersion: 1.0\n\n")
+            avail, auth = jdc_image.scan_available_packages(b)
+            self.assertTrue(auth)
+            self.assertIn("ntfs-3g", avail)
+            self.assertIn("luci-app-eqos-mtk", avail)
+            # Also verify apk mkndx + adbdump fallback parses only top-level "  - name: " entries
+            (pdir / "Packages.gz").unlink()
+            fake_apk_dir = b / "staging_dir/host/bin"
+            fake_apk_dir.mkdir(parents=True)
+            fake_apk = fake_apk_dir / "apk"
+            fake_apk.write_text(
+                "#!/usr/bin/env python3\n"
+                "import pathlib, sys\n"
+                "if sys.argv[1] == 'mkndx':\n"
+                "    out = pathlib.Path(sys.argv[sys.argv.index('--output') + 1])\n"
+                "    out.write_bytes(b'ADB')\n"
+                "elif sys.argv[1] == 'adbdump':\n"
+                "    print('packages: # 1 items\\n  - name: luci-app-eqos-mtk\\n    nested:\\n      - name: ignore-me\\n')\n",
+                encoding="utf-8",
+            )
+            fake_apk.chmod(0o755)
+            avail_adb, auth_adb = jdc_image.scan_available_packages(b)
+            self.assertTrue(auth_adb)
+            self.assertEqual(avail_adb, {"luci-app-eqos-mtk"})
+
+    def test_private_wifi_validation_and_publish_guard(self):
+        self.assertEqual(jdc_image.validate_custom_wifi("MyWiFi", "StrongPass!1"), ("MyWiFi", "StrongPass!1"))
+        for bad_s, bad_k in [
+            ("a" * 33, "12345678"),
+            ("bad\nssid", "12345678"),
+            ("ok", "short"),
+            ("ok", "a" * 64),
+            ("ok", "bad\x00key"),
+            ("OnlySSID", ""),
+        ]:
+            with self.assertRaises(ValueError):
+                jdc_image.validate_custom_wifi(bad_s, bad_k)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            ov = out / "ov"
+            jdc_image._write_custom_wifi_overlay(ov, "TestSSID", "StrongPass!1")
+            det = (ov / "etc/uci-defaults/00-doanduy-custom-wifi-detect").read_text(encoding="utf-8")
+            scr = (ov / "etc/uci-defaults/zzzz-doanduy-custom-wifi").read_text(encoding="utf-8")
+            dat = ov / "etc/uci-defaults/.doanduy-custom-wifi.dat"
+            self.assertIn("doanduy_branding_init", det)
+            self.assertIn("preserved_upgrade", det)
+            self.assertIn("dd_cwifi", scr)
+            self.assertIn("doanduy_custom_wifi_failed", scr)
+            self.assertNotIn("DOANDUY*|", scr)
+            self.assertEqual(dat.read_text(encoding="utf-8"), "TestSSID\nStrongPass!1\n")
+            img = out / "doanduy-custom-test-sqm-sysupgrade.bin"
+            img.write_bytes(b"fw")
+            (out / "SHA256SUMS").write_text(f"{jdc_image.digest(img)}  {img.name}\n", encoding="utf-8")
+            (out / "evidence.json").write_text(json.dumps({
+                "profile": "test", "preset": "sqm", "image": img.name, "private_wifi": True
+            }), encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                jdc_image.prepare_release(out, "ib-test", "12345")
+
+
 if __name__ == "__main__":
     unittest.main()
