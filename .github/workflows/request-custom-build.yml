@@ -36,6 +36,8 @@ jobs:
           ALLOWED = {
               "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED": "mediatek/filogic",
               "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED": "mediatek/filogic",
+              "ib-Duydoan-6.12-Filogic-MT7987-HNAT": "mediatek/filogic",
+              "ib-Duydoan-6.12-FullNSS-IPQ50xx": "qualcommax/ipq50xx",
               "ib-Duydoan-6.12-FullNSS-IPQ60xx": "qualcommax/ipq60xx",
               "ib-Duydoan-6.12-FullNSS-IPQ807x": "qualcommax/ipq807x",
               "ib-Duydoan-Master-MediaTek-Filogic-All": "mediatek/filogic",
@@ -44,6 +46,7 @@ jobs:
               "ib-Duydoan-Master-Ramips-MT7621": "ramips/mt7621",
               "ib-Duydoan-Master-IPQ40xx": "ipq40xx/generic",
               "ib-Duydoan-Master-x86-64": "x86/64",
+              "ib-Duydoan-Master-Airoha-EN7523": "airoha/en7523",
               "ib-Duydoan-Master-Rockchip-ARMv8-All": "rockchip/armv8",
               "ib-Duydoan-WiFi7-QualcommBE-IPQ95xx": "qualcommbe/ipq95xx",
               "ib-Duydoan-WiFi7-QualcommBE-IPQ53xx": "qualcommbe/ipq53xx",

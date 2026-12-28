@@ -132,6 +132,48 @@ other:
             entry = jdc_image.sysupgrade_entry(p, target="mediatek/filogic", profile="asus_tuf-ax6000", board="")
             self.assertEqual(entry["name"], "fw-sysupgrade.itb")
 
+    def test_accelerate_imagebuilder_patches_and_batches_abi(self):
+        import subprocess, sys
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "include").mkdir()
+            (root / "Makefile").write_text(
+                "define GetABISuffix\n$(shell $(APK) query $(1))\nendef\n\n"
+                "define FormatPackages\n$(strip $(foreach pkg,$(1),$(pkg)))\nendef\n",
+                encoding="utf-8",
+            )
+            (root / "include" / "rootfs.mk").write_text(
+                "\t\tfor script in $$IPKG_POSTINST_PATH; do \\\n"
+                "\t\t\t[ -n \"$(CONFIG_USE_APK)\" ] && $(STAGING_DIR_HOST)/bin/tar --delete -f ./lib/apk/db/scripts.tar $$(basename $$script); \\\n"
+                "\t\tdone; \\\n"
+                "\t\t[ -n \"$(CONFIG_USE_APK)\" ] && $(STAGING_DIR_HOST)/bin/libdeflate-gzip -f -12 -n -S \".gz\" ./lib/apk/db/scripts.tar; \\\n",
+                encoding="utf-8",
+            )
+            applied = jdc_image.accelerate_imagebuilder(root)
+            self.assertEqual(applied, ["empty-repositories", "batch-apk-abi", "batch-tar-delete"])
+            self.assertTrue((root / "repositories").is_file())
+            self.assertIn("_fast_format_pkgs.py", (root / "Makefile").read_text(encoding="utf-8"))
+            rmk = (root / "include" / "rootfs.mk").read_text(encoding="utf-8")
+            self.assertIn("xargs -0 -r $(STAGING_DIR_HOST)/bin/tar --delete", rmk)
+            # Test _fast_format_pkgs.py against a fake apk emitting JSON
+            fake_apk = root / "fake_apk.py"
+            fake_apk.write_text(
+                "#!/usr/bin/env python3\nimport json\n"
+                "print(json.dumps([\n"
+                "  {'name': 'libubox20260213', 'provides': ['libubox=1.0'], 'tags': ['openwrt:abiversion=20260213']},\n"
+                "  {'name': 'base-files', 'provides': [], 'tags': []},\n"
+                "]))\n",
+                encoding="utf-8",
+            )
+            fake_apk.chmod(0o755)
+            out = subprocess.check_output(
+                [sys.executable, str(root / "tmp" / "_fast_format_pkgs.py"),
+                 f"IPKG_INSTROOT=/tmp/r {sys.executable} {fake_apk}",
+                 "libubox", "libubox20260213", "base-files=1600-r1", "luci-app-sqm"],
+                text=True,
+            )
+            self.assertEqual(out, "libubox20260213 libubox20260213 base-files=1600-r1 luci-app-sqm")
+
 
 if __name__ == "__main__":
     unittest.main()

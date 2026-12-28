@@ -229,12 +229,153 @@ def extract_archive(archive, dest):
     return "tar-zstd"
 
 
-def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_name):
+_FAST_FORMAT_PKGS_SCRIPT = r'''#!/usr/bin/env python3
+import json, os, re, shlex, subprocess, sys
+
+apk_cmd = sys.argv[1]
+pkgs = sys.argv[2:]
+if not pkgs:
+    raise SystemExit(0)
+
+tokens = shlex.split(apk_cmd)
+env = os.environ.copy()
+while tokens and "=" in tokens[0] and not tokens[0].startswith("-") and "/" not in tokens[0].split("=", 1)[0]:
+    k, v = tokens.pop(0).split("=", 1)
+    env[k] = v
+
+abi_map = {}
+loaded = False
+for extra in (
+    ["query", "--no-network", "--format", "json", "--fields", "name,provides,tags", "*"],
+    ["query", "--format", "json", "--fields", "name,provides,tags", "*"],
+):
+    res = subprocess.run(tokens + extra, env=env, capture_output=True, text=True)
+    if res.returncode == 0 and res.stdout.strip():
+        try:
+            data = json.loads(res.stdout)
+            if isinstance(data, dict) and "packages" in data:
+                data = data["packages"]
+            if isinstance(data, list) and data:
+                for p in data:
+                    if not isinstance(p, dict):
+                        continue
+                    pname = str(p.get("name") or "")
+                    abi = ""
+                    for t in (p.get("tags") or []):
+                        if isinstance(t, str) and t.startswith("openwrt:abiversion="):
+                            abi = t.split("=", 1)[1]
+                            break
+                    if not abi or not pname:
+                        continue
+                    if pname.endswith(abi) and len(pname) > len(abi):
+                        abi_map[pname[:-len(abi)]] = abi
+                    for prov in (p.get("provides") or []):
+                        base = re.split(r"[=<>~]", str(prov), 1)[0]
+                        if base and not base.endswith(abi) and pname == base + abi:
+                            abi_map[base] = abi
+                loaded = True
+                break
+        except Exception:
+            pass
+
+out = []
+if loaded:
+    for pkg in pkgs:
+        pkg_name, sep, pkg_ver = pkg.partition("=")
+        suf = abi_map.get(pkg_name, "")
+        out.append(f"{pkg_name}{suf}{sep}{pkg_ver}")
+else:
+    # Fail-safe fallback matching stock OpenWrt GetABISuffix behavior
+    for pkg in pkgs:
+        pkg_name, sep, pkg_ver = pkg.partition("=")
+        r = subprocess.run(tokens + ["query", "--fields", "tags", "--match", "provides", pkg_name], env=env, capture_output=True, text=True)
+        suf = ""
+        for tok in r.stdout.split():
+            if tok.startswith("openwrt:abiversion="):
+                suf = tok.split("=", 1)[1]
+                break
+        out.append(f"{pkg_name}{suf}{sep}{pkg_ver}")
+
+sys.stdout.write(" ".join(out))
+'''
+
+
+def accelerate_imagebuilder(builder: Path) -> list[str]:
+    """Apply bit-for-bit equivalent speedups to an extracted ImageBuilder root in RAM disk."""
+    applied: list[str] = []
+    tmp_dir = builder / "tmp"
+    tmp_dir.mkdir(exist_ok=True)
+    # Prevent apk from printing 500+ 'failed to read repositories' errors when standalone IB omits empty file
+    repo_file = builder / "repositories"
+    if not repo_file.exists():
+        repo_file.write_text("", encoding="utf-8")
+        applied.append("empty-repositories")
+
+    # Speedup 1: Batch FormatPackages ABI lookup from ~514 serial apk forks (~28s) into 1 JSON query (~0.05s)
+    mk_path = builder / "Makefile"
+    if mk_path.is_file():
+        mk_txt = mk_path.read_text(encoding="utf-8", errors="replace")
+        fmt_re = re.compile(
+            r"define FormatPackages\n.*?^endef$",
+            re.MULTILINE | re.DOTALL,
+        )
+        if "define GetABISuffix" in mk_txt and fmt_re.search(mk_txt):
+            helper = tmp_dir / "_fast_format_pkgs.py"
+            helper.write_text(_FAST_FORMAT_PKGS_SCRIPT, encoding="utf-8")
+            helper.chmod(0o755)
+            fast_block = (
+                "define FormatPackages\n"
+                "$(shell python3 $(TOPDIR)/tmp/_fast_format_pkgs.py '$(subst ','\"'\"',$(APK))' $(strip $(subst \",,$(1))))\n"
+                "endef"
+            )
+            mk_new, n = fmt_re.subn(lambda _m: fast_block, mk_txt, count=1)
+            if n == 1:
+                mk_path.write_text(mk_new, encoding="utf-8")
+                applied.append("batch-apk-abi")
+
+    # Speedup 2: Batch O(N^2) tar --delete inside prepare_rootfs (~450 full tar rewrites = ~14s -> 1 call = ~0.02s)
+    rootfs_mk = builder / "include" / "rootfs.mk"
+    if rootfs_mk.is_file():
+        rmk_txt = rootfs_mk.read_text(encoding="utf-8", errors="replace")
+        old_del = '[ -n "$(CONFIG_USE_APK)" ] && $(STAGING_DIR_HOST)/bin/tar --delete -f ./lib/apk/db/scripts.tar $$(basename $$script); \\'
+        old_gz = '[ -n "$(CONFIG_USE_APK)" ] && $(STAGING_DIR_HOST)/bin/libdeflate-gzip -f -12 -n -S ".gz" ./lib/apk/db/scripts.tar; \\'
+        if old_del in rmk_txt and old_gz in rmk_txt:
+            rmk_new = rmk_txt.replace(
+                "for script in $$IPKG_POSTINST_PATH; do \\",
+                'rm -f "$(TMP_DIR)/_postinst_del.list"; \\\n\t\tfor script in $$IPKG_POSTINST_PATH; do \\',
+                1,
+            ).replace(
+                old_del,
+                '[ -n "$(CONFIG_USE_APK)" ] && printf \'%s\\0\' "$$(basename $$script)" >> "$(TMP_DIR)/_postinst_del.list"; \\',
+                1,
+            ).replace(
+                old_gz,
+                '[ -n "$(CONFIG_USE_APK)" ] && [ -s "$(TMP_DIR)/_postinst_del.list" ] && xargs -0 -r $(STAGING_DIR_HOST)/bin/tar --delete -f ./lib/apk/db/scripts.tar < "$(TMP_DIR)/_postinst_del.list" && rm -f "$(TMP_DIR)/_postinst_del.list"; \\\n\t\t' + old_gz,
+                1,
+            )
+            if rmk_new != rmk_txt:
+                rootfs_mk.write_text(rmk_new, encoding="utf-8")
+                applied.append("batch-tar-delete")
+    return applied
+
+
+def _read_sha256sum_entry(sums_path: Path, filename: str) -> str:
+    if not sums_path.is_file():
+        return ""
+    for line in sums_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        parts = re.split(r"\s+", line.strip(), maxsplit=1)
+        if len(parts) == 2 and parts[1].lstrip("./") == filename and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+            return parts[0].lower()
+    return ""
+
+
+def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_name, accel_patches=None):
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    accel_str = ",".join(accel_patches or []) or "none"
     lines = [
         f"### ImageBuilder Timing · `{profile}` (`{label}`)",
         f"- Output: `{image_name}`",
-        f"- Workspace: `{'/dev/shm (RAM disk)' if used_ramdisk else 'runner disk'}` · Decompress: `{extract_mode}`",
+        f"- Workspace: `{'/dev/shm (RAM disk)' if used_ramdisk else 'runner disk'}` · Decompress: `{extract_mode}` · Accel: `{accel_str}`",
         f"- Extract: **{timings['extract_s']:.2f}s** · `make info`: **{timings['make_info_s']:.2f}s** · `make image`: **{timings['make_image_s']:.2f}s** · Verify: **{timings['verify_s']:.2f}s** · **Total: {timings['total_s']:.2f}s**",
     ]
     print("\n".join(lines), flush=True)
@@ -245,13 +386,15 @@ def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_nam
 
 def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
           target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX,
-          profiles_baseline=False, strict_baseline_versions=True, lan_ip="", hostname=""):
+          profiles_baseline=False, strict_baseline_versions=True, lan_ip="", hostname="",
+          skip_base_sha256=False):
     lan_ip, hostname = validate_custom_net(lan_ip, hostname)
     t_start = time.monotonic()
     _, allowed = load_selection(selection_path, target=target, profile=profile)
     packages = parse_requested_packages(raw_spec, allowed)
     label = artifact_label(packages)
-    subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base, check=True)
+    if not skip_base_sha256:
+        subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base, check=True)
     actual_source = (base / "source-commit.txt").read_text(encoding="utf-8").strip()
     if source == "auto":
         if not re.fullmatch(r"[0-9a-f]{40}", actual_source):
@@ -287,6 +430,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         if "luci-app-doanduy-modem" in base_pkgs:
             required_builtins.add("luci-app-doanduy-modem")
     archive = base / "imagebuilder.tar.zst"
+    ib_sha256 = _read_sha256sum_entry(base / "SHA256SUMS", "imagebuilder.tar.zst")
 
     temp_root, used_ramdisk = pick_temp_root()
     timings = {}
@@ -300,6 +444,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         if len(candidates) != 1:
             raise ValueError("ImageBuilder archive must contain one build root")
         builder = candidates[0].parent
+        accel_patches = accelerate_imagebuilder(builder)
 
         t0 = time.monotonic()
         info = subprocess.check_output(["make", "info"], cwd=builder, text=True)
@@ -380,10 +525,11 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             "source_commit": source, "preset": label, "requested": packages,
             "image": firmware_name, "image_sha256": entry["sha256"],
             "extra_images": extra_images,
-            "imagebuilder_sha256": digest(archive),
+            "imagebuilder_sha256": ib_sha256 or digest(archive),
             "packages": {name: actual[name] for name in packages},
             "sources": {name: allowed[name]["source"] for name in packages},
-            "ramdisk": used_ramdisk, "extract_mode": extract_mode, "timings": timings,
+            "ramdisk": used_ramdisk, "extract_mode": extract_mode,
+            "accel_patches": accel_patches, "timings": timings,
         }
         if lan_ip:
             evidence["lan_ip"] = lan_ip
@@ -392,7 +538,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         (out / "evidence.json").write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
         sum_lines = [f"{entry['sha256']}  {firmware_name}"] + [f"{x['sha256']}  {x['name']}" for x in extra_images]
         (out / "SHA256SUMS").write_text("\n".join(sum_lines) + "\n", encoding="utf-8")
-        write_summary(profile, label, timings, used_ramdisk, extract_mode, firmware_name)
+        write_summary(profile, label, timings, used_ramdisk, extract_mode, firmware_name, accel_patches=accel_patches)
 
 
 if __name__ == "__main__":
@@ -410,6 +556,8 @@ if __name__ == "__main__":
                         help="Allow multi-profile ImageBuilder archive using manifests.tar or external baseline.manifest")
     parser.add_argument("--relaxed-baseline-versions", action="store_true",
                         help="Enforce full baseline package preservation (exact names, allow minor version bumps when manifest comes from latest published release)")
+    parser.add_argument("--skip-base-sha256", action="store_true",
+                        help="Skip redundant sha256sum --check SHA256SUMS when caller already verified or restored content-addressed base cache")
     parser.add_argument("--lan-ip", default="", help="Optional custom LAN IPv4 written to /etc/uci-defaults/99-doanduy-custom-net")
     parser.add_argument("--hostname", default="", help="Optional custom hostname written to /etc/uci-defaults/99-doanduy-custom-net")
     args = parser.parse_args()
@@ -418,4 +566,5 @@ if __name__ == "__main__":
           profiles_baseline=args.profiles_baseline,
           strict_baseline_versions=not args.relaxed_baseline_versions,
           lan_ip=args.lan_ip,
-          hostname=args.hostname)
+          hostname=args.hostname,
+          skip_base_sha256=args.skip_base_sha256)
