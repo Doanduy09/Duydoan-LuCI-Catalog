@@ -137,20 +137,25 @@ other:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             (root / "include").mkdir()
-            (root / "Makefile").write_text(
-                "define GetABISuffix\n$(shell $(APK) query $(1))\nendef\n\n"
-                "define FormatPackages\n$(strip $(foreach pkg,$(1),$(pkg)))\nendef\n",
-                encoding="utf-8",
-            )
-            (root / "include" / "rootfs.mk").write_text(
-                "\t\tfor script in $$IPKG_POSTINST_PATH; do \\\n"
-                "\t\t\t[ -n \"$(CONFIG_USE_APK)\" ] && $(STAGING_DIR_HOST)/bin/tar --delete -f ./lib/apk/db/scripts.tar $$(basename $$script); \\\n"
-                "\t\tdone; \\\n"
-                "\t\t[ -n \"$(CONFIG_USE_APK)\" ] && $(STAGING_DIR_HOST)/bin/libdeflate-gzip -f -12 -n -S \".gz\" ./lib/apk/db/scripts.tar; \\\n",
-                encoding="utf-8",
-            )
-            applied = jdc_image.accelerate_imagebuilder(root)
-            self.assertEqual(applied, ["empty-repositories", "batch-apk-abi", "batch-tar-delete"])
+            for gz_cmd in (
+                '$(STAGING_DIR_HOST)/bin/libdeflate-gzip -f -12 -n -S ".gz"',
+                '$(STAGING_DIR_HOST)/bin/gzip -f -9n -S ".gz"',
+            ):
+                (root / "Makefile").write_text(
+                    "define GetABISuffix\n$(shell $(APK) query $(1))\nendef\n\n"
+                    "define FormatPackages\n$(strip $(foreach pkg,$(1),$(pkg)))\nendef\n",
+                    encoding="utf-8",
+                )
+                (root / "include" / "rootfs.mk").write_text(
+                    "\t\tfor script in $$IPKG_POSTINST_PATH; do \\\n"
+                    "\t\t\t[ -n \"$(CONFIG_USE_APK)\" ] && $(STAGING_DIR_HOST)/bin/tar --delete -f ./lib/apk/db/scripts.tar $$(basename $$script); \\\n"
+                    "\t\tdone; \\\n"
+                    f"\t\t[ -n \"$(CONFIG_USE_APK)\" ] && {gz_cmd} ./lib/apk/db/scripts.tar; \\\n",
+                    encoding="utf-8",
+                )
+                applied = jdc_image.accelerate_imagebuilder(root)
+                self.assertIn("batch-apk-abi", applied)
+                self.assertIn("batch-tar-delete", applied)
             self.assertTrue((root / "repositories").is_file())
             self.assertIn("_fast_format_pkgs.py", (root / "Makefile").read_text(encoding="utf-8"))
             rmk = (root / "include" / "rootfs.mk").read_text(encoding="utf-8")

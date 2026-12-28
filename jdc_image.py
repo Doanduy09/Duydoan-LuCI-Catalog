@@ -338,8 +338,12 @@ def accelerate_imagebuilder(builder: Path) -> list[str]:
     if rootfs_mk.is_file():
         rmk_txt = rootfs_mk.read_text(encoding="utf-8", errors="replace")
         old_del = '[ -n "$(CONFIG_USE_APK)" ] && $(STAGING_DIR_HOST)/bin/tar --delete -f ./lib/apk/db/scripts.tar $$(basename $$script); \\'
-        old_gz = '[ -n "$(CONFIG_USE_APK)" ] && $(STAGING_DIR_HOST)/bin/libdeflate-gzip -f -12 -n -S ".gz" ./lib/apk/db/scripts.tar; \\'
-        if old_del in rmk_txt and old_gz in rmk_txt:
+        gz_re = re.compile(
+            r'\[ -n "\$\(CONFIG_USE_APK\)" \] && \$\(STAGING_DIR_HOST\)/bin/(?:libdeflate-)?gzip [^\n]*\./lib/apk/db/scripts\.tar; \\'
+        )
+        m_gz = gz_re.search(rmk_txt)
+        if old_del in rmk_txt and m_gz:
+            old_gz = m_gz.group(0)
             rmk_new = rmk_txt.replace(
                 "for script in $$IPKG_POSTINST_PATH; do \\",
                 'rm -f "$(TMP_DIR)/_postinst_del.list"; \\\n\t\tfor script in $$IPKG_POSTINST_PATH; do \\',
