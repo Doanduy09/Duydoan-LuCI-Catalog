@@ -708,6 +708,34 @@
       "updated_at": "2026-12-25T16:05:10Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-eqos-run52260531137-sysupgrade.itb",
+      "name": "doanduy-custom-viettel_nr3053-eqos-run52260531137-sysupgrade.itb",
+      "sha256": "57da4dd89caffdddd8d66a5cb9ad79c96e23030d74ed9844529135f61055932c",
+      "size": 24654092,
+      "updated_at": "2026-12-28T08:53:25Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-eqos-run52260531137.evidence.json",
+      "name": "doanduy-custom-viettel_nr3053-eqos-run52260531137.evidence.json",
+      "sha256": "64a422bfccca518aa50306d6687433bee62dd624777671fb708a4221d32c195f",
+      "size": 1149,
+      "updated_at": "2026-12-28T08:53:23Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-eqos-run52260531137.manifest",
+      "name": "doanduy-custom-viettel_nr3053-eqos-run52260531137.manifest",
+      "sha256": "a129b300d851c7f839c7922de22d140a468621f48fabf1e6555ac13ffe7c434e",
+      "size": 15211,
+      "updated_at": "2026-12-28T08:53:23Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-eqos-run52260531137.sha256sums",
+      "name": "doanduy-custom-viettel_nr3053-eqos-run52260531137.sha256sums",
+      "sha256": "3e6ade9a6e78238e86b4cec2b2a8930126424d98d66e67cfffd8565116b80718",
+      "size": 131,
+      "updated_at": "2026-12-28T08:53:23Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
       "name": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
       "sha256": "f66c62bf7b7e4ac0cb040c41fa8b6aa008730ecf6f20e6b483be4e6300ee618e",
@@ -1572,6 +1600,27 @@
         "verify_s": 0.04
       }
     },
+    "doanduy-custom-viettel_nr3053-eqos-run52260531137": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
+      "image": "doanduy-custom-viettel_nr3053-eqos-run52260531137-sysupgrade.itb",
+      "image_sha256": "57da4dd89caffdddd8d66a5cb9ad79c96e23030d74ed9844529135f61055932c",
+      "profile": "viettel_nr3053",
+      "requested": [
+        "luci-app-eqos"
+      ],
+      "run_id": "52260531137",
+      "source_commit": "fecb771fe959a7034e3b63ec18af9365da52b3e7",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 2.89,
+        "make_image_s": 23.62,
+        "make_info_s": 0.2,
+        "total_s": 26.99,
+        "verify_s": 0.03
+      }
+    },
     "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1826,5 +1875,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-28T04:18:12Z"
+  "updated_at": "2026-12-28T08:53:25Z"
 }
