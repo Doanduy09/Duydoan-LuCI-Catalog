@@ -1071,6 +1071,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-custom-8dev_habanero-dvk-openclash-sysupgrade.bin",
       "image_sha256": "7e4908205a83afba8f5aa8a090ba5dbef4fafe636c559a1631954c16a5132128",
+      "imagebuilder_sha256": "3e1f1d47e2cc4544052d6e5ef682ab4be9d6e61d19b7728b24acac50ecebad26",
       "profile": "8dev_habanero-dvk",
       "requested": [
         "luci-app-openclash"
@@ -1088,9 +1089,15 @@
     "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha-squashfs-factory.bin"
+        }
+      ],
       "ib_tag": "ib-Duydoan-Master-Ramips-MT7621",
       "image": "doanduy-custom-asus_4g-ax56-statistics-nlbwmon-theme-alpha-sysupgrade.bin",
       "image_sha256": "f05dd2f71ffdefdd5cdcdf0ccef7103d402d633373663c88bc2f735fad7a2e06",
+      "imagebuilder_sha256": "a01d84b7db8af8d7489fb3d22d169337ee3d1021fe2e65a39d96016c18429b14",
       "profile": "asus_4g-ax56",
       "requested": [
         "luci-app-statistics",
@@ -1113,6 +1120,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-custom-asus_tuf-ax6000-adguardhome-sysupgrade.bin",
       "image_sha256": "13b30574f83378eaf80638ebc0fa2125f9d721858387e201a7896dccfc343e89",
+      "imagebuilder_sha256": "dbf1123bfc2d9c2b572645d11c75b6708f50d7ca7f031aa73b73db4b92c6cffc",
       "profile": "asus_tuf-ax6000",
       "requested": [
         "luci-app-adguardhome"
@@ -1133,6 +1141,7 @@
       "ib_tag": "ib-Duydoan-Master-MediaTek-Filogic-All",
       "image": "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha-sysupgrade.bin",
       "image_sha256": "e6d51b80145eaf9d8f1706b21b23a9cbc89b15da37c7c796992dd8ce89f69664",
+      "imagebuilder_sha256": "e3dea221c52632981300f004f279dd807076b8d6103bbefde403f81369e5913a",
       "profile": "asus_tuf-ax6000",
       "requested": [
         "luci-app-mosdns",
@@ -1155,6 +1164,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-custom-asus_tuf-ax6000-nikki-sysupgrade.bin",
       "image_sha256": "870f20660f576953758ce81cdeb3af68d587667ce967a7226a28f57e17571c2d",
+      "imagebuilder_sha256": "dbf1123bfc2d9c2b572645d11c75b6708f50d7ca7f031aa73b73db4b92c6cffc",
       "profile": "asus_tuf-ax6000",
       "requested": [
         "luci-app-nikki"
@@ -1175,6 +1185,7 @@
       "ib_tag": "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED",
       "image": "doanduy-custom-asus_tuf-ax6000-ramfree-sysupgrade.bin",
       "image_sha256": "ad22e81bd5247cd9e8a28a54435b2ac44a217f7307a6e9c6fced53ee477bd2db",
+      "imagebuilder_sha256": "a72cfd45b693b12247fc0a250373cd008a9383d291bacb48892da782e230b214",
       "profile": "asus_tuf-ax6000",
       "requested": [
         "luci-app-ramfree"
@@ -1195,6 +1206,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-custom-asus_tuf-ax6000-ssr-plus-fchomo-sysupgrade.bin",
       "image_sha256": "b768767d5cf652c4992baad529f1c369081038125a7b75133a26155df9377854",
+      "imagebuilder_sha256": "c8c2ffe081686d9171a2884f5df735eb2bf0cbbc4242709bf9f34d7b80f0ef81",
       "profile": "asus_tuf-ax6000",
       "requested": [
         "luci-app-ssr-plus",
@@ -1216,6 +1228,7 @@
       "ib_tag": "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED",
       "image": "doanduy-custom-asus_tuf-ax6000-theme-material-sysupgrade.bin",
       "image_sha256": "9d26654ac532e3280e94cd98f247979a81b04ac44c88baf602a0558a4243cbe8",
+      "imagebuilder_sha256": "8e40aba39f7e32b752e76a0c27339a60fd6f15f2cff768688ac0cce3dbf96042",
       "profile": "asus_tuf-ax6000",
       "requested": [
         "luci-theme-material"
@@ -1237,6 +1250,7 @@
       "ib_tag": "ib-Duydoan-Master-Ramips-MT7621",
       "image": "doanduy-custom-d-team_newifi-d2-custom-11pkgs-615778b41f-run51608180093-sysupgrade.bin",
       "image_sha256": "1afb8528c3c531e026777cf27b48b715f3e8f9c2b1cba9831748db611928b467",
+      "imagebuilder_sha256": "a01d84b7db8af8d7489fb3d22d169337ee3d1021fe2e65a39d96016c18429b14",
       "profile": "d-team_newifi-d2",
       "requested": [
         "luci-app-ddns",
@@ -1268,6 +1282,7 @@
       "ib_tag": "ib-Duydoan-Master-Ramips-MT7621",
       "image": "doanduy-custom-d-team_newifi-d2-custom-13pkgs-0468cf187f-run51697519580-sysupgrade.bin",
       "image_sha256": "2b580ac8a16f28dbf24df52d0c77d67159c636050088917a621f2a089079c4cf",
+      "imagebuilder_sha256": "4c559eb882863a69dee6164feb5ebbc03c423591502d4e772e0c424d4cad90c5",
       "profile": "d-team_newifi-d2",
       "requested": [
         "luci-app-statistics",
@@ -1300,6 +1315,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-custom-friendlyarm_nanopi-r4s-custom-5pkgs-36778dd633-sysupgrade.img.gz",
       "image_sha256": "90c3fc6fc9ac10b62207f2c76be2e0bbb1b07f141670722ba07ae924fd3e1aa4",
+      "imagebuilder_sha256": "1f911c25ae1a6bdcf6a33dace4552c59a5d3c2d0d22032feef86fbc3ec62ef4d",
       "profile": "friendlyarm_nanopi-r4s",
       "requested": [
         "luci-app-statistics",
@@ -1321,9 +1337,15 @@
     "doanduy-custom-fzs_5gcpe-p3-adguardhome": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-fzs_5gcpe-p3-adguardhome-squashfs-factory.bin"
+        }
+      ],
       "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
       "image": "doanduy-custom-fzs_5gcpe-p3-adguardhome-sysupgrade.bin",
       "image_sha256": "cef9bd0d275d99643504ff2032c46a78b61233d0ebd3517dec523687c3797a90",
+      "imagebuilder_sha256": "0ba59415ce13d4fd9205974659e5699d67baf223a12f18c34b02919124209ff5",
       "profile": "fzs_5gcpe-p3",
       "requested": [
         "luci-app-adguardhome"
@@ -1344,6 +1366,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-custom-generic-custom-5pkgs-36778dd633-combined-efi.img.gz",
       "image_sha256": "5e2cfdb7b90c17eb8cbd17a2359a97b13beb4a3df102c0797953cbb5090d8b2b",
+      "imagebuilder_sha256": "02d7855e383a6fa1cb984f6118a6f67b0daf09ca81210889ce0e1500e824c798",
       "profile": "generic",
       "requested": [
         "luci-app-statistics",
@@ -1365,8 +1388,17 @@
     "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-squashfs-factory.bin"
+        },
+        {
+          "name": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-squashfs-factory.ubi"
+        }
+      ],
       "image": "doanduy-custom-glinet_gl-be6500-custom-8pkgs-35b6728c4f-sysupgrade.bin",
       "image_sha256": "0aac40634309de2d79be8f1125598bf7f1cdc7d70d712ee965fa448ad8b29d1a",
+      "imagebuilder_sha256": "fa9c0989db0723b4e64cd8e742697254688b7b630b6f087a158a152a694e39a5",
       "profile": "glinet_gl-be6500",
       "requested": [
         "luci-app-mosdns",
@@ -1393,6 +1425,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-custom-glinet_gl-mt3000-sqm-nlbwmon-statistics-ddns-ttyd-sysupgrade.bin",
       "image_sha256": "f10ece06b8c85da6b9a5d5e1035be52195781dbeaebae9efa74f931f2c17e333",
+      "imagebuilder_sha256": "b333efca44c0d8c0c45a4a960493e728383e6b694763dd576a0932740e58025d",
       "profile": "glinet_gl-mt3000",
       "requested": [
         "luci-app-sqm",
@@ -1414,8 +1447,14 @@
     "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37-squashfs-factory.bin"
+        }
+      ],
       "image": "doanduy-custom-jdcloud_re-cs-02-custom-5pkgs-318b373b37-sysupgrade.bin",
       "image_sha256": "0568659bba38a00dd86b3cfadda7dd7b21bdc8b1f41dbf6a1533ff22f5cdf803",
+      "imagebuilder_sha256": "cee14490d338b98dd337170aa3466364ecb8bcd8964682a052b140a3e82994f2",
       "profile": "jdcloud_re-cs-02",
       "requested": [
         "luci-app-mosdns",
@@ -1437,9 +1476,15 @@
     "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007-squashfs-factory.bin"
+        }
+      ],
       "ib_tag": "ib-Duydoan-6.12-FullNSS-IPQ60xx",
       "image": "doanduy-custom-jdcloud_re-cs-02-sqm-run52114141007-sysupgrade.bin",
       "image_sha256": "ec3cf9fcf12f7c9708b062f3111bf544ce733db6f9a8110e324c52b06699f440",
+      "imagebuilder_sha256": "9b92d52eb80ae2c1b88159f97eac556e8278d8498cbee1ff5879f02506e9d665",
       "profile": "jdcloud_re-cs-02",
       "requested": [
         "luci-app-sqm"
@@ -1458,9 +1503,15 @@
     "doanduy-custom-jdcloud_re-cs-02-sqm-run52222572557": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-jdcloud_re-cs-02-sqm-run52222572557-squashfs-factory.bin"
+        }
+      ],
       "ib_tag": "ib-Duydoan-6.12-FullNSS-IPQ60xx",
       "image": "doanduy-custom-jdcloud_re-cs-02-sqm-run52222572557-sysupgrade.bin",
       "image_sha256": "5351ad3c1041e5157f7dfb38a41ba79fc8fbb4c73fe89bcd6cf793f71423889b",
+      "imagebuilder_sha256": "9ad79e81ee311650538d37311a0696673ae48706cf820b1d14c561aa4f8109eb",
       "profile": "jdcloud_re-cs-02",
       "requested": [
         "luci-app-sqm"
@@ -1479,9 +1530,15 @@
     "doanduy-custom-jdcloud_re-cs-02-sqm-run52223009934": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-jdcloud_re-cs-02-sqm-run52223009934-squashfs-factory.bin"
+        }
+      ],
       "ib_tag": "ib-Duydoan-6.12-FullNSS-IPQ60xx",
       "image": "doanduy-custom-jdcloud_re-cs-02-sqm-run52223009934-sysupgrade.bin",
       "image_sha256": "6c956a76e4332e36c70a3afd366acb112b8f72ddafb817c0fcced129a4367191",
+      "imagebuilder_sha256": "9ad79e81ee311650538d37311a0696673ae48706cf820b1d14c561aa4f8109eb",
       "profile": "jdcloud_re-cs-02",
       "requested": [
         "luci-app-sqm"
@@ -1500,8 +1557,14 @@
     "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-squashfs-factory.bin"
+        }
+      ],
       "image": "doanduy-custom-linksys_mr8300-sqm-nlbwmon-statistics-ddns-ttyd-sysupgrade.bin",
       "image_sha256": "6a250f79dcac925db893cdde3e4c5b51287566182146fb937fb267238c1afb68",
+      "imagebuilder_sha256": "3208fcf9692ecd5bf8ba6bb13b7275c8d3a561408cebdc1f85869c90f1a04c13",
       "profile": "linksys_mr8300",
       "requested": [
         "luci-app-sqm",
@@ -1526,6 +1589,7 @@
       "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
       "image": "doanduy-custom-sdmc_mt3053-custom-6pkgs-9afec74c75-run51588929432-sysupgrade.bin",
       "image_sha256": "34d7bd943fc60945a5d85a9070a8e268fadc6e886f7fa32038b2e6f3095435c6",
+      "imagebuilder_sha256": "0ba59415ce13d4fd9205974659e5699d67baf223a12f18c34b02919124209ff5",
       "profile": "sdmc_mt3053",
       "requested": [
         "luci-app-statistics",
@@ -1552,6 +1616,7 @@
       "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
       "image": "doanduy-custom-sdmc_mt3053-custom-8pkgs-0691b9e41b-run51802785751-sysupgrade.bin",
       "image_sha256": "fed391f0c0847a718a81e0c5227660ef56b441baf78731d76163e566c90a7356",
+      "imagebuilder_sha256": "226c5ed7f167c190e5d192ea498e887b9e8d9148c0dc259c1d83986c3e89adfe",
       "profile": "sdmc_mt3053",
       "requested": [
         "luci-app-adguardhome",
@@ -1580,6 +1645,7 @@
       "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
       "image": "doanduy-custom-viettel_nr3053-custom-6pkgs-3af8ed91fc-run51811502385-sysupgrade.itb",
       "image_sha256": "ba07b206e886ea726ab74051eb0b730948d9881331a6ff2b9a73cae460275c30",
+      "imagebuilder_sha256": "226c5ed7f167c190e5d192ea498e887b9e8d9148c0dc259c1d83986c3e89adfe",
       "profile": "viettel_nr3053",
       "requested": [
         "luci-app-adguardhome",
@@ -1606,6 +1672,7 @@
       "ib_tag": "ib-Duydoan-6.12-Filogic-MT7981-HNAT-WED",
       "image": "doanduy-custom-viettel_nr3053-eqos-run52260531137-sysupgrade.itb",
       "image_sha256": "57da4dd89caffdddd8d66a5cb9ad79c96e23030d74ed9844529135f61055932c",
+      "imagebuilder_sha256": "b6e9148b5d7638819d4544ff15274cad949120ce45b80e77d17c8abecfef87bf",
       "profile": "viettel_nr3053",
       "requested": [
         "luci-app-eqos"
@@ -1627,6 +1694,7 @@
       "ib_tag": "ib-Duydoan-Master-MediaTek-Filogic-All",
       "image": "doanduy-custom-viettel_nr3053-iperf3-server-ddns-run51690842796-sysupgrade.itb",
       "image_sha256": "f66c62bf7b7e4ac0cb040c41fa8b6aa008730ecf6f20e6b483be4e6300ee618e",
+      "imagebuilder_sha256": "4b52e8150ca5fc9e94efa0a52db5d8ba6699aabe628ce6ce1aaeb9fd78cce589",
       "profile": "viettel_nr3053",
       "requested": [
         "luci-app-iperf3-server",
@@ -1646,8 +1714,14 @@
     "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633": {
       "custom_hostname": false,
       "custom_lan_ip": false,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-squashfs-factory.ubi"
+        }
+      ],
       "image": "doanduy-custom-xiaomi_be10000-custom-5pkgs-36778dd633-sysupgrade.bin",
       "image_sha256": "c4b15e90355476583cadfbf9cbe75f10144524319d21ecc5502d3091ba3d8124",
+      "imagebuilder_sha256": "8f021cfde3f365a431aedba2d08d2c6ba89c022ea65f7ebd079cf3fc6b863b46",
       "profile": "xiaomi_be10000",
       "requested": [
         "luci-app-statistics",
@@ -1669,9 +1743,15 @@
     "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746": {
       "custom_hostname": false,
       "custom_lan_ip": true,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746-squashfs-factory.ubi"
+        }
+      ],
       "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
       "image": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51777688746-sysupgrade.bin",
       "image_sha256": "829ba5eb8be1afd216c58ef53ffc60bb45c6da42c8f2058e67f3d9be70b12ed2",
+      "imagebuilder_sha256": "473061490d0939da925372fa01bce78058d6b14067b975ca4c0a3145db752cd4",
       "profile": "xiaomi_cr8806",
       "requested": [
         "luci-app-adguardhome",
@@ -1695,9 +1775,15 @@
     "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51783771843": {
       "custom_hostname": false,
       "custom_lan_ip": true,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51783771843-squashfs-factory.ubi"
+        }
+      ],
       "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
       "image": "doanduy-custom-xiaomi_cr8806-custom-6pkgs-5f400cfc69-run51783771843-sysupgrade.bin",
       "image_sha256": "829ba5eb8be1afd216c58ef53ffc60bb45c6da42c8f2058e67f3d9be70b12ed2",
+      "imagebuilder_sha256": "473061490d0939da925372fa01bce78058d6b14067b975ca4c0a3145db752cd4",
       "profile": "xiaomi_cr8806",
       "requested": [
         "luci-app-adguardhome",
@@ -1721,9 +1807,15 @@
     "doanduy-custom-xiaomi_cr8806-custom-7pkgs-2529479bfa-run51775961946": {
       "custom_hostname": false,
       "custom_lan_ip": true,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-xiaomi_cr8806-custom-7pkgs-2529479bfa-run51775961946-squashfs-factory.ubi"
+        }
+      ],
       "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
       "image": "doanduy-custom-xiaomi_cr8806-custom-7pkgs-2529479bfa-run51775961946-sysupgrade.bin",
       "image_sha256": "1318fa3d4b514e13aad11a36433ad1bf7151ba0ba9bd3d73913fbeb01048dca4",
+      "imagebuilder_sha256": "473061490d0939da925372fa01bce78058d6b14067b975ca4c0a3145db752cd4",
       "profile": "xiaomi_cr8806",
       "requested": [
         "luci-app-adguardhome",
@@ -1748,9 +1840,15 @@
     "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453": {
       "custom_hostname": false,
       "custom_lan_ip": true,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453-squashfs-factory.ubi"
+        }
+      ],
       "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
       "image": "doanduy-custom-xiaomi_cr8806-custom-8pkgs-86918e9faa-run51776012453-sysupgrade.bin",
       "image_sha256": "06b991485eabf2fad5434efce8012e046b55dd0daa672a40beb6f62905613fc8",
+      "imagebuilder_sha256": "473061490d0939da925372fa01bce78058d6b14067b975ca4c0a3145db752cd4",
       "profile": "xiaomi_cr8806",
       "requested": [
         "luci-app-adguardhome",
@@ -1776,9 +1874,15 @@
     "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776": {
       "custom_hostname": false,
       "custom_lan_ip": true,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776-squashfs-factory.ubi"
+        }
+      ],
       "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
       "image": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781604776-sysupgrade.bin",
       "image_sha256": "d89ade0c03f99c96ffaf89e90e3b940b410fb409660a2b4260ebb9224bfd5e0a",
+      "imagebuilder_sha256": "473061490d0939da925372fa01bce78058d6b14067b975ca4c0a3145db752cd4",
       "profile": "xiaomi_redmi-ax3000-ubootmod",
       "requested": [
         "luci-app-adguardhome",
@@ -1802,9 +1906,15 @@
     "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646": {
       "custom_hostname": false,
       "custom_lan_ip": true,
+      "extra_images": [
+        {
+          "name": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646-squashfs-factory.ubi"
+        }
+      ],
       "ib_tag": "ib-Duydoan-Master-Qualcommax-IPQ50xx",
       "image": "doanduy-custom-xiaomi_redmi-ax3000-ubootmod-custom-6pkgs-5f400cfc69-run51781727646-sysupgrade.bin",
       "image_sha256": "d89ade0c03f99c96ffaf89e90e3b940b410fb409660a2b4260ebb9224bfd5e0a",
+      "imagebuilder_sha256": "473061490d0939da925372fa01bce78058d6b14067b975ca4c0a3145db752cd4",
       "profile": "xiaomi_redmi-ax3000-ubootmod",
       "requested": [
         "luci-app-adguardhome",
@@ -1830,6 +1940,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-custom-xiaomi_redmi-router-ax6s-mosdns-lucky-theme-alpha-sysupgrade.itb",
       "image_sha256": "e29415732d809de3584ef7aa7952945dcc5f97c0621fb1d370b7bccf24115488",
+      "imagebuilder_sha256": "505cc5707897b97fb71f95657e4141823a44d32c18235cc9ab58dedeea6815e1",
       "profile": "xiaomi_redmi-router-ax6s",
       "requested": [
         "luci-app-mosdns",
@@ -1851,6 +1962,7 @@
       "custom_lan_ip": false,
       "image": "doanduy-zx7981pd-custom-9pkgs-743fd80672-sysupgrade.bin",
       "image_sha256": "7e6c44ac2ce861c6865a1a80c49018e0c235c7686d37b386ea904fd7a085d94d",
+      "imagebuilder_sha256": "cf50251970046af816277a95a51e9b74a0d8f3d318f67d3b3d72e79d38682f85",
       "profile": "wirelesstag_zx7981pd",
       "requested": [
         "luci-app-statistics",
