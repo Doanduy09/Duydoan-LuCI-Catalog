@@ -72,6 +72,7 @@ permissions:
 concurrency:
   group: custom-ib-${{ inputs.ib_tag }}-${{ inputs.profile }}
   cancel-in-progress: false
+  queue: max
 
 env:
   IB_REPO: Doanduy09/Duydoan-IPQ-MDT
@@ -92,6 +93,7 @@ jobs:
           IB_TAG: ${{ inputs.ib_tag }}
           TARGET: ${{ inputs.target }}
           PROFILE: ${{ inputs.profile }}
+          BOARD: ${{ inputs.board }}
           PACKAGES_SPEC: ${{ inputs.packages }}
           LAN_IP: ${{ inputs.lan_ip }}
           CUSTOM_HOSTNAME: ${{ inputs.hostname }}
@@ -149,15 +151,24 @@ jobs:
               raise SystemExit(f"Release {ib_tag} is missing imagebuilder archive (or parts) or SHA256SUMS")
           ib_ver = hashlib.sha256("|".join(f"{n}:{assets[n]}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
 
+          board = os.environ.get("BOARD", "").strip()
+          board_hash = hashlib.sha256(board.encode("utf-8")).hexdigest()[:8] if board else "noboard"
+          has_custom_net = bool(lan_ip or hostname)
+          cat_h = hashlib.sha256()
+          for rel_p in ("catalog/batch1-selection.json", "jdc_image.py"):
+              cat_h.update(Path(rel_p).read_bytes())
+              cat_h.update(b"\0")
+          cat_sha = cat_h.hexdigest()[:10]
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"pkg_spec={','.join(pkgs)}\n")
-              cat_sha = subprocess.check_output(["git", "rev-parse", "--short=10", "HEAD"], text=True).strip()
-              fh.write(f"cache_key=custom-ib-v3-{ib_tag}-{ib_ver}-{cat_sha}-{profile}-{pkg_hash}\n")
+              fh.write(f"has_custom_net={'true' if has_custom_net else 'false'}\n")
+              fh.write(f"cache_key=custom-ib-v4-{ib_tag}-{ib_ver}-{cat_sha}-{profile}-{board_hash}-{pkg_hash}\n")
               fh.write(f"ib_ver={ib_ver}\n")
           PYEOF
 
       - name: Check output hash cache (instant hit)
         id: out-cache
+        if: steps.meta.outputs.has_custom_net != 'true'
         uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ${{ runner.temp }}/custom-ib-output
@@ -176,6 +187,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           IB_TAG: ${{ inputs.ib_tag }}
+          EXPECTED_IB_VER: ${{ steps.meta.outputs.ib_ver }}
         run: |
           set -euo pipefail
           T0=$(date +%s)
@@ -206,6 +218,14 @@ jobs:
                   shutil.rmtree(base)
               base.mkdir(parents=True, exist_ok=True)
               rel = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{tag}"], text=True))
+              assets_ver = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel.get("assets") or []}
+              ib_assets = sorted(n for n in assets_ver if n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
+              if not ib_assets or "SHA256SUMS" not in assets_ver:
+                  raise SystemExit(f"Release {tag} is missing imagebuilder archive (or parts) or SHA256SUMS")
+              dl_ib_ver = hashlib.sha256("|".join(f"{n}:{assets_ver[n]}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
+              exp_ib_ver = os.environ.get("EXPECTED_IB_VER", "").strip()
+              if exp_ib_ver and dl_ib_ver != exp_ib_ver:
+                  raise SystemExit(f"ImageBuilder generation changed mid-run for {tag}: expected={exp_ib_ver} got={dl_ib_ver}")
               url_by_name = {
                   str(a["name"]): str(a["browser_download_url"])
                   for a in (rel.get("assets") or [])
@@ -371,7 +391,7 @@ jobs:
             --profiles-baseline --skip-base-sha256 $EXTRA_ARGS
 
       - name: Save output hash cache
-        if: steps.out-cache.outputs.cache-hit != 'true'
+        if: steps.meta.outputs.has_custom_net != 'true' && steps.out-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: ${{ runner.temp }}/custom-ib-output
@@ -444,35 +464,17 @@ jobs:
                   raise SystemExit(f"Uploaded asset verification failed on {tag}: {[(Path(f).name, remote.get(Path(f).name), Path(f).stat().st_size) for f in upload_files]}")
               time.sleep(2 * v_try + random.uniform(0.3, 1.5))
           print(f">> [REL] Verified & published {len(upload_files)} asset(s) to {tag}: {[Path(f).name for f in upload_files]}")
-
-          # Auto-prune custom-roms (TTL 14d or >200 assets), never deleting the just-uploaded set
-          import datetime
-          now = datetime.datetime.now(datetime.timezone.utc)
-          all_assets = sorted(info.get("assets", []), key=lambda x: x.get("updatedAt", ""), reverse=True)
-          pruned = 0
-          for idx, a in enumerate(all_assets):
-              nm = a.get("name", "")
-              if nm in want:
-                  continue
-              ts_str = (a.get("updatedAt") or "").replace("Z", "+00:00")
-              too_old = False
-              if ts_str:
-                  try:
-                      too_old = (now - datetime.datetime.fromisoformat(ts_str)).days > 14
-                  except ValueError:
-                      pass
-              if too_old or idx >= 200:
-                  subprocess.run(["gh", "release", "delete-asset", tag, nm, "--repo", repo, "--yes"], check=False)
-                  pruned += 1
-          if pruned:
-              print(f">> [REL] Auto-pruned {pruned} old asset(s) from {tag} (kept <=200 / <=14d).")
           PYEOF
 
       - name: Clean profile-specific fallback manifest before Tier-2 IB cache
         if: success() && steps.out-cache.outputs.cache-hit != 'true' && steps.ib-cache.outputs.cache-hit != 'true'
         run: |
-          if [ -d "$RUNNER_TEMP/custom-ib-base/_mf_dl" ]; then
+          if [ -d "$RUNNER_TEMP/custom-ib-base/_mf_dl" ] || [ -f "$RUNNER_TEMP/custom-ib-base/baseline.manifest" ]; then
             rm -rf "$RUNNER_TEMP/custom-ib-base/_mf_dl" "$RUNNER_TEMP/custom-ib-base/baseline.manifest"
+            if [ -f "$RUNNER_TEMP/custom-ib-base/SHA256SUMS" ]; then
+              grep -vE '[[:space:]](\./)?baseline\.manifest$' "$RUNNER_TEMP/custom-ib-base/SHA256SUMS" > "$RUNNER_TEMP/custom-ib-base/SHA256SUMS.clean" || true
+              mv "$RUNNER_TEMP/custom-ib-base/SHA256SUMS.clean" "$RUNNER_TEMP/custom-ib-base/SHA256SUMS"
+            fi
           fi
 
       - name: Save ImageBuilder base cache (Tier-2)
@@ -484,11 +486,12 @@ jobs:
           key: ib-base-v1-${{ inputs.ib_tag }}-${{ steps.meta.outputs.ib_ver }}
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: failure()
         with:
           name: custom-${{ inputs.profile }}-${{ github.run_id }}
           path: ${{ runner.temp }}/custom-ib-output
-          retention-days: 7
-          if-no-files-found: error
+          retention-days: 1
+          if-no-files-found: ignore
 
       - name: Notify requesting GitHub Issue with direct .bin download links
         if: always() && inputs.issue_number != ''

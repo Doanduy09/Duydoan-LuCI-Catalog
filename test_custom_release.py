@@ -1,3 +1,5 @@
+import base64
+from datetime import datetime, timedelta, timezone
 import json
 import subprocess
 import tempfile
@@ -7,6 +9,29 @@ from unittest.mock import patch
 
 import custom_index
 import jdc_image as image
+
+
+def _ev_asset(stem, aid, sha, updated_at, state="uploaded"):
+    return {
+        "id": aid,
+        "name": f"{stem}.evidence.json",
+        "state": state,
+        "size": 100,
+        "updated_at": updated_at,
+        "browser_download_url": f"https://example.test/{stem}.evidence.json",
+        "digest": f"sha256:{sha}" if sha else None,
+    }
+
+
+def _file_asset(name, aid, updated_at, state="uploaded", size=1024):
+    return {
+        "id": aid,
+        "name": name,
+        "state": state,
+        "size": size,
+        "updated_at": updated_at,
+        "browser_download_url": f"https://example.test/{name}",
+    }
 
 
 class ReleaseTests(unittest.TestCase):
@@ -42,11 +67,194 @@ class ReleaseTests(unittest.TestCase):
     def test_public_fields(self):
         a = dict(name="doanduy-custom-test.evidence.json", state="uploaded", size=1,
                  updated_at="2026-01-01", browser_download_url="https://example.test")
-        for data in ({"lan_ip": "10.0.0.1", "hostname": "hidden", "run_id": "9"}, {"custom_lan_ip": True}):
+        for data in ({"lan_ip": "10.0.0.1", "hostname": "hidden", "run_id": "9", "wifi_key": "pw123456",
+                      "imagebuilder_sha256": "abc123", "extra_images": [{"name": "doanduy-custom-test-factory.bin", "secret": "x"}]},
+                     {"custom_lan_ip": True}):
             idx = custom_index.make_index([a], lambda _: data)
             self.assertNotIn("10.0.0.1", str(idx))
             self.assertNotIn("hidden", str(idx))
+            self.assertNotIn("pw123456", str(idx))
+            self.assertNotIn("secret", str(idx))
             self.assertTrue(idx["evidence"]["doanduy-custom-test"]["custom_lan_ip"])
+
+    def test_evidence_reuse_and_sanitization(self):
+        sha_same = "a" * 64
+        sha_changed = "b" * 64
+        stem = "doanduy-custom-r1-sqm-run100"
+        ev_a = _ev_asset(stem, 10, sha_same, "2026-12-20T00:00:00Z")
+        prev_index = {
+            "schema": 2,
+            "assets": [{"name": ev_a["name"], "sha256": sha_same}],
+            "evidence": {
+                stem: {
+                    "profile": "r1",
+                    "image": f"{stem}-sysupgrade.bin",
+                    "imagebuilder_sha256": "d" * 64,
+                    "lan_ip": "10.0.0.9",
+                    "hostname": "leak-me",
+                    "wifi_key": "topsecret",
+                    "extra_images": [{"name": f"{stem}-factory.bin", "token": "bad"}],
+                }
+            },
+        }
+        calls = []
+
+        def read_fn(asset):
+            calls.append(asset["name"])
+            return {"profile": "r1", "imagebuilder_sha256": "e" * 64}
+
+        # 1. Matching digest + imagebuilder_sha256 -> 0 reads, re-sanitized!
+        idx = custom_index.make_index([ev_a], read_fn, prev_index=prev_index)
+        self.assertEqual(calls, [])
+        entry = idx["evidence"][stem]
+        self.assertEqual(entry["imagebuilder_sha256"], "d" * 64)
+        self.assertTrue(entry["custom_lan_ip"] and entry["custom_hostname"])
+        self.assertNotIn("leak-me", str(idx))
+        self.assertNotIn("topsecret", str(idx))
+        self.assertNotIn("token", str(idx))
+        self.assertEqual(entry["extra_images"], [{"name": f"{stem}-factory.bin"}])
+
+        # 2. Missing imagebuilder_sha256 in cached entry -> forces fresh read!
+        prev_no_ib = json.loads(json.dumps(prev_index))
+        del prev_no_ib["evidence"][stem]["imagebuilder_sha256"]
+        idx2 = custom_index.make_index([ev_a], read_fn, prev_index=prev_no_ib)
+        self.assertEqual(calls, [ev_a["name"]])
+        self.assertEqual(idx2["evidence"][stem]["imagebuilder_sha256"], "e" * 64)
+
+        # 3. Changed digest, missing digest, wrong schema, malformed prev_index -> forces fresh read!
+        for bad_prev, asset in (
+            (prev_index, _ev_asset(stem, 10, sha_changed, "2026-12-20T00:00:00Z")),
+            (prev_index, _ev_asset(stem, 10, "", "2026-12-20T00:00:00Z")),
+            ({**prev_index, "schema": 1}, ev_a),
+            (None, ev_a),
+        ):
+            calls.clear()
+            custom_index.make_index([asset], read_fn, prev_index=bad_prev)
+            self.assertEqual(calls, [asset["name"]])
+
+    def test_prune_legacy_img_gz_and_protections(self):
+        now = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
+        old_ts = (now - timedelta(days=14, seconds=1)).isoformat().replace("+00:00", "Z")
+        keep_ts = (now - timedelta(days=14)).isoformat().replace("+00:00", "Z")
+        recent_ts = (now - timedelta(minutes=5)).isoformat().replace("+00:00", "Z")
+
+        leg1 = "doanduy-custom-x86-sysupgrade"
+        leg2 = "doanduy-custom-x86-combined-efi"
+        rec_stem = "doanduy-custom-r2-sqm-run999"
+        inc_stem = "doanduy-custom-r3-sqm-run888"
+
+        assets = [
+            _ev_asset(leg1, 1, "1" * 64, old_ts),
+            _file_asset(f"{leg1}.img.gz", 2, old_ts),
+            _file_asset(f"{leg1}.manifest", 3, old_ts),
+            _file_asset(f"{leg1}.sha256sums", 4, old_ts),
+            _ev_asset(leg2, 5, "2" * 64, keep_ts),
+            _file_asset(f"{leg2}.img.gz", 6, keep_ts),
+            _file_asset(f"{leg2}.manifest", 7, keep_ts),
+            _file_asset(f"{leg2}.sha256sums", 8, keep_ts),
+            # Recent (<15m) group must be protected even if old check ran
+            _ev_asset(rec_stem, 9, "3" * 64, recent_ts),
+            _file_asset(f"{rec_stem}-sysupgrade.bin", 10, recent_ts),
+            # Incomplete group (missing primary firmware) must be protected
+            _ev_asset(inc_stem, 11, "4" * 64, old_ts),
+            # Starter / unknown assets must be protected
+            _file_asset("doanduy-custom-starter.bin", 12, old_ts, state="starter"),
+            _file_asset("random-keep.txt", 13, old_ts),
+        ]
+        ev_map = {
+            leg1: {"image": f"{leg1}.img.gz"},
+            leg2: {"image": f"{leg2}.img.gz"},
+            rec_stem: {"image": f"{rec_stem}-sysupgrade.bin"},
+            inc_stem: {"image": f"{inc_stem}-sysupgrade.bin"},
+        }
+        deleted = []
+        rem = custom_index.prune_release_groups(assets, ev_map, lambda a: deleted.append(a["id"]), now=now)
+        self.assertEqual(sorted(deleted), [1, 2, 3, 4])
+        rem_ids = {a["id"] for a in rem}
+        self.assertEqual(rem_ids, {5, 6, 7, 8, 9, 10, 11, 12, 13})
+
+    def test_prune_group_asset_limits_and_failed_delete(self):
+        now = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
+        assets = []
+        ev_map = {}
+        aid = 1
+        # Build 145 complete groups of 6 assets each -> 140 max groups AND 750 max total assets (125*6=750)
+        for i in range(145):
+            ts = (now - timedelta(hours=1, minutes=i)).isoformat().replace("+00:00", "Z")
+            stem = f"doanduy-custom-dev-p-run{1000 + i}"
+            ev_map[stem] = {"image": f"{stem}-sysupgrade.bin"}
+            assets.append(_ev_asset(stem, aid, "a" * 64, ts)); aid += 1
+            assets.append(_file_asset(f"{stem}-sysupgrade.bin", aid, ts)); aid += 1
+            assets.append(_file_asset(f"{stem}-factory.bin", aid, ts)); aid += 1
+            assets.append(_file_asset(f"{stem}.manifest", aid, ts)); aid += 1
+            assets.append(_file_asset(f"{stem}.sha256sums", aid, ts)); aid += 1
+            assets.append(_file_asset(f"{stem}-extra.bin", aid, ts)); aid += 1
+        # Add 10 unknown protected assets -> available=740 -> floor(740/6)=123 kept groups
+        for j in range(10):
+            ts = (now - timedelta(days=30)).isoformat().replace("+00:00", "Z")
+            assets.append(_file_asset(f"unknown-{j}.txt", aid, ts)); aid += 1
+
+        fail_id = assets[-11]["id"]
+        deleted = []
+
+        def del_fn(a):
+            if a["id"] == fail_id:
+                raise RuntimeError("delete failed")
+            deleted.append(a["id"])
+
+        rem = custom_index.prune_release_groups(assets, ev_map, del_fn, now=now)
+        self.assertEqual(len(rem), 123 * 6 + 10 + 1)
+        self.assertIn(fail_id, {a["id"] for a in rem})
+
+        # Verify max_groups=140 caps even when total assets < 750
+        small_assets = []
+        small_ev = {}
+        aid = 1
+        for i in range(142):
+            ts = (now - timedelta(hours=1, minutes=i)).isoformat().replace("+00:00", "Z")
+            stem = f"doanduy-custom-dev-s-run{2000 + i}"
+            small_ev[stem] = {"image": f"{stem}-sysupgrade.bin"}
+            small_assets.append(_ev_asset(stem, aid, "c" * 64, ts)); aid += 1
+            small_assets.append(_file_asset(f"{stem}-sysupgrade.bin", aid, ts)); aid += 1
+        rem_small = custom_index.prune_release_groups(small_assets, small_ev, lambda a: None, now=now)
+        self.assertEqual(len(rem_small), 140 * 2)
+
+    @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
+    @patch("custom_index.Path.exists", return_value=True)
+    @patch("custom_index.time.sleep")
+    @patch("custom_index.gh")
+    def test_large_blob_fallback_and_noop_put(self, api, sleep, exists):
+        sha_ev = "f" * 64
+        stem = "doanduy-custom-r9-sqm-run77"
+        ev_asset = _ev_asset(stem, 99, sha_ev, "2026-12-28T00:00:00Z")
+        prev_obj = {
+            "schema": 2,
+            "updated_at": "2026-12-28T00:00:00Z",
+            "assets": [{
+                "name": ev_asset["name"],
+                "browser_download_url": ev_asset["browser_download_url"],
+                "updated_at": ev_asset["updated_at"],
+                "size": ev_asset["size"],
+                "sha256": sha_ev,
+            }],
+            "evidence": {
+                stem: {
+                    "custom_hostname": False,
+                    "custom_lan_ip": False,
+                    "imagebuilder_sha256": "9" * 64,
+                }
+            },
+        }
+        prev_raw = (json.dumps(prev_obj, sort_keys=True, indent=2) + "\n").encode()
+        api.side_effect = [
+            json.dumps({"sha": "blob123", "content": "", "encoding": "none", "size": 1200000}).encode(),
+            json.dumps({"content": base64.b64encode(prev_raw).decode()}).encode(),
+            b'{"id":1}',
+            json.dumps([[ev_asset]]).encode(),
+        ]
+        custom_index.refresh()
+        # Calls: contents GET, blob GET, release GET, assets GET. Zero evidence read, zero PUT!
+        self.assertEqual(api.call_count, 4)
 
     @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
     @patch("custom_index.Path.exists", return_value=True)
