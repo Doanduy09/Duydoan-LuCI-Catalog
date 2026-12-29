@@ -20,7 +20,36 @@ DEFAULT_PREFIX = "doanduy-jdc"
 SELECTION_PATH = Path(__file__).resolve().parent / "catalog" / "luci-selection.json"
 RAMDISK_MIN_FREE_BYTES = 3_500_000_000
 PKG_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9+._-]*$")
+SUPPORTED_FW_EXTS = (".bin", ".itb", ".ubi", ".ubin", ".img.gz", ".img", ".trx", ".tar")
 SUPPORTED_FS_RE = re.compile(r"^(?:squashfs|ext4|initramfs|ubifs|erofs|f2fs|jffs2(?:-[a-z0-9]+)?|vfat)$", re.I)
+
+
+def validated_firmware_ext(filename):
+    low = str(filename or "").lower()
+    if low.endswith(".img.gz"):
+        return ".img.gz"
+    suf = Path(filename).suffix.lower()
+    if suf in (".bin", ".itb", ".ubi", ".ubin", ".img", ".trx", ".tar"):
+        return suf
+    raise ValueError(f"Unsupported firmware image extension in {filename!r}; expected one of {SUPPORTED_FW_EXTS}")
+
+
+def format_output_image_name(prefix, profile, label, image_entry, profiles_baseline=True, is_primary=False):
+    iname = image_entry.get("name") or ""
+    ext = validated_firmware_ext(iname)
+    if is_primary:
+        primary_type = image_entry.get("type") or "sysupgrade"
+        return (
+            f"{prefix}-{profile}-{label}-{primary_type}{ext}"
+            if profiles_baseline
+            else f"{prefix}-{label}-sysupgrade.bin"
+        )
+    itype = image_entry.get("type") or ""
+    raw_fs = (image_entry.get("filesystem") or "").strip().lower()
+    if raw_fs and not SUPPORTED_FS_RE.fullmatch(raw_fs):
+        raise ValueError(f"Unsupported image filesystem {raw_fs!r} for {iname!r}")
+    suffix = "-".join(p for p in (raw_fs, itype) if p)
+    return f"{prefix}-{profile}-{label}-{suffix}{ext}"
 LEGACY_PRESETS = {
     "statistics": ["luci-app-statistics"],
     "nlbwmon": ["luci-app-nlbwmon"],
@@ -452,7 +481,7 @@ def sysupgrade_entry(path, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board
 
 def verify_firmware_output(out):
     images = sorted(p for p in out.iterdir() if p.is_file() and
-                    p.name.endswith((".bin", ".itb", ".ubi", ".img.gz")))
+                    p.name.lower().endswith(SUPPORTED_FW_EXTS))
     if not images or any(not image.stat().st_size for image in images):
         raise ValueError("Missing or empty firmware image")
     sums = out / "SHA256SUMS"
@@ -841,10 +870,9 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             if missing_base:
                 raise ValueError(f"Packages missing from built manifest: {sorted(missing_base)[:30]} (total {len(missing_base)})")
         out.mkdir(parents=True, exist_ok=True)
-        ext = ".img.gz" if entry["name"].endswith(".img.gz") else (".itb" if entry["name"].endswith(".itb") else (".ubi" if entry["name"].endswith(".ubi") else ".bin"))
-        primary_type = entry.get("type") or "sysupgrade"
-        firmware_name = (f"{prefix}-{profile}-{label}-{primary_type}{ext}" if profiles_baseline
-                         else f"{prefix}-{label}-sysupgrade.bin")
+        firmware_name = format_output_image_name(
+            prefix, profile, label, entry, profiles_baseline=profiles_baseline, is_primary=True
+        )
         shutil.copyfile(image, out / firmware_name)
         extra_images = []
         if profiles_baseline:
@@ -855,15 +883,15 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
                 if not iname or iname == entry["name"] or Path(iname).name != iname:
                     continue
                 if itype in ("factory", "initramfs", "kernel", "recovery") and (target_dir / iname).is_file():
-                    if digest(target_dir / iname) != im.get("sha256"):
+                    src_sha = digest(target_dir / iname)
+                    if src_sha != im.get("sha256"):
                         raise ValueError(f"Digest mismatch for extra image {iname}")
-                    raw_fs = (im.get("filesystem") or "").strip().lower()
-                    fs_tok = raw_fs if SUPPORTED_FS_RE.fullmatch(raw_fs) else ""
-                    suffix = "-".join(p for p in (fs_tok, itype) if p)
-                    raw_suf = Path(iname).suffix.lower()
-                    iext = ".img.gz" if iname.lower().endswith(".img.gz") else (raw_suf if raw_suf in (".bin", ".itb", ".ubi") else ".bin")
-                    dst_name = f"{prefix}-{profile}-{label}-{suffix}{iext}"
+                    dst_name = format_output_image_name(
+                        prefix, profile, label, im, profiles_baseline=True, is_primary=False
+                    )
                     if (out / dst_name).exists():
+                        if digest(out / dst_name) != src_sha:
+                            raise ValueError(f"Destination filename collision for {dst_name!r} with distinct source image {iname!r}")
                         continue
                     shutil.copyfile(target_dir / iname, out / dst_name)
                     extra_images.append({"name": dst_name, "type": itype, "filesystem": im.get("filesystem") or "", "sha256": im["sha256"]})

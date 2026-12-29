@@ -16,10 +16,10 @@ SHA256_DIGEST_RE = re.compile(r"sha256:([0-9a-f]{64})")
 RUN_STEM_RE = re.compile(r"-run(\d+)$")
 FS_PREFIX = r"(?:(?:squashfs|ext4|initramfs|ubifs|erofs|f2fs|jffs2(?:-[a-z0-9]+)?|vfat)-)?"
 IMG_TYPES = r"(?:sysupgrade|factory|combined-efi|combined|initramfs(?:-kernel)?|kernel|recovery)"
-FW_EXTS = (".bin", ".itb", ".ubi", ".img.gz")
+FW_EXTS = (".bin", ".itb", ".ubi", ".ubin", ".img.gz", ".img", ".trx", ".tar")
 META_SUFFIXES = (".evidence.json", ".manifest", ".sha256sums")
 FW_SUFFIX_RE = re.compile(rf"-{FS_PREFIX}{IMG_TYPES}$", re.I)
-FW_TAIL_RE = re.compile(rf"(-{FS_PREFIX}{IMG_TYPES})(\.(?:bin|itb|ubi|img\.gz))$", re.I)
+FW_TAIL_RE = re.compile(rf"(-{FS_PREFIX}{IMG_TYPES})(\.(?:bin|itb|ubi|ubin|img\.gz|img|trx|tar))$", re.I)
 ALLOWED_TIMING_KEYS = frozenset(("extract_s", "make_info_s", "make_image_s", "verify_s", "total_s"))
 MAX_TIMING_VALUE = 1_000_000
 SCALAR_EVIDENCE_FIELDS = (
@@ -382,10 +382,22 @@ def plan_prune_groups(
     pending_asset_ids = set()
     for stem, rec in prior_pending.items():
         rids = _pending_record_ids(rec)
+        # R4-3: If replacement asset IDs appeared under this stem, suspend the old deletion plan
+        # so the replacement group re-enters normal ownership & age protection.
+        current_stem_ids = {
+            a["id"]
+            for a in assets
+            if a.get("state") == "uploaded"
+            and isinstance(a.get("id"), int)
+            and not isinstance(a.get("id"), bool)
+            and _belongs_to_stem(a.get("name") or "", stem)
+        }
+        if current_stem_ids - rids:
+            continue
         if rids & present_ids:
             active_pending[stem] = dict(rec)
             pending_asset_ids.update(rids & present_ids)
-        elif rec.get("final_removal") and not all_uploaded_keys and not has_non_uploaded:
+        elif (rec.get("final_removal") or not all_uploaded_keys) and not all_uploaded_keys and not has_non_uploaded:
             reconciled_final_empty = True
 
     protected_keys = set()
@@ -393,7 +405,7 @@ def plan_prune_groups(
     for a in assets:
         aid = a.get("id")
         if isinstance(aid, int) and not isinstance(aid, bool) and aid in pending_asset_ids:
-            protected_keys.add(asset_key(a))
+            # R4-5: Pending-deletion assets are already scheduled for removal; do not penalize capacity headroom.
             continue
         nm = a.get("name") or ""
         if a.get("state") == "uploaded" and ASSET_NAME_RE.fullmatch(nm):
@@ -454,6 +466,9 @@ def plan_prune_groups(
                 g["assets"].append(a)
 
     for a in assets:
+        aid = a.get("id")
+        if isinstance(aid, int) and not isinstance(aid, bool) and aid in pending_asset_ids:
+            continue
         k = asset_key(a)
         if k not in claimed_keys:
             protected_keys.add(k)
@@ -530,28 +545,35 @@ def plan_prune_groups(
             "final_removal": False,
         }
 
-    planned_keys = set()
-    for rec in list(active_pending.values()) + list(candidate_records.values()):
-        for aid in _pending_record_ids(rec):
-            planned_keys.add(("id", aid))
+    combined = {**active_pending, **candidate_records}
+    combined_keys = {("id", aid) for rec in combined.values() for aid in _pending_record_ids(rec)}
+    kept_after_combined = len(all_uploaded_keys - combined_keys)
+
+    defer_execution = False
+    if has_non_uploaded and kept_after_combined == 0:
+        # Defer both new candidate removals and existing pending final removals while starter assets exist.
+        candidate_records = {}
+        active_only_keys = {("id", aid) for rec in active_pending.values() for aid in _pending_record_ids(rec)}
+        if active_pending and len(all_uploaded_keys - active_only_keys) == 0:
+            defer_execution = True
+    else:
+        active_pending.update(candidate_records)
+
+    planned_keys = {("id", aid) for rec in active_pending.values() for aid in _pending_record_ids(rec)}
     kept_uploaded_count = len(all_uploaded_keys - planned_keys)
+    # R4-1: Recompute final_removal across ALL active pending records (including previously pending ones).
+    if active_pending:
+        is_final = (kept_uploaded_count == 0) and (not has_non_uploaded)
+        for rec in active_pending.values():
+            rec["final_removal"] = is_final
 
-    newly_planned = False
-    if candidate_records:
-        # Defer final-group pruning while non-uploaded/starter assets prevent empty publication.
-        if has_non_uploaded and kept_uploaded_count == 0:
-            candidate_records = {}
-        else:
-            is_final = (kept_uploaded_count == 0 and not has_non_uploaded)
-            for stem, rec in candidate_records.items():
-                rec["final_removal"] = is_final
-                active_pending[stem] = rec
-            newly_planned = True
-
+    executable_pending = {} if defer_execution else active_pending
     return {
         "active_pending": active_pending,
+        "executable_pending": executable_pending,
+        "defer_execution": defer_execution,
         "serialized_pending": _serialize_pending_deletes(active_pending),
-        "newly_planned": newly_planned,
+        "newly_planned": bool(candidate_records),
         "reconciled_final_empty": reconciled_final_empty,
         "has_non_uploaded": has_non_uploaded,
     }
@@ -559,6 +581,9 @@ def plan_prune_groups(
 
 def execute_prune_plan(assets, plan, delete_asset):
     """Execute staged deletion (optional -> primary -> evidence) using immutable IDs."""
+    if plan.get("defer_execution"):
+        return list(assets), dict(plan.get("active_pending") or {}), False
+
     def asset_key(a):
         return ("id", a["id"]) if "id" in a and a["id"] is not None else ("obj", id(a))
 
@@ -569,7 +594,8 @@ def execute_prune_plan(assets, plan, delete_asset):
     still_pending = {}
     did_empty_final = False
 
-    for stem, rec in sorted((plan.get("active_pending") or {}).items()):
+    for stem, rec in sorted((plan.get("executable_pending") or {}).items()):
+        rec_ids = _pending_record_ids(rec)
         group_ok = True
         for oid in rec.get("optional_ids") or []:
             a = by_id.get(oid)
@@ -599,6 +625,18 @@ def execute_prune_plan(assets, plan, delete_asset):
                 break
         if not group_ok:
             still_pending[stem] = dict(rec)
+            continue
+
+        # Belt-and-suspenders R4-3 check: never delete evidence if replacement asset appeared under stem.
+        has_replacement = any(
+            a.get("state") == "uploaded"
+            and isinstance(a.get("id"), int)
+            and not isinstance(a.get("id"), bool)
+            and a["id"] not in rec_ids
+            and _belongs_to_stem(a.get("name") or "", stem)
+            for a in assets
+        )
+        if has_replacement:
             continue
 
         ev_id = rec.get("evidence_id")
@@ -669,8 +707,9 @@ def _decode_current_content(repo, current):
     if sha and (current.get("encoding") == "none" or int(current.get("size") or 0) > 0):
         blob = json.loads(gh(f"{repo}/git/blobs/{sha}"))
         blob_b64 = blob.get("content") or ""
-        if blob_b64:
-            return base64.b64decode(blob_b64)
+        if not blob_b64:
+            raise RuntimeError(f"Missing content in git blob {sha}")
+        return base64.b64decode(blob_b64)
     return None
 
 
@@ -694,11 +733,16 @@ def refresh():
         if current:
             try:
                 prev_bytes = _decode_current_content(repo, current)
-                if prev_bytes:
+                if prev_bytes is not None:
                     prev_index = json.loads(prev_bytes.decode("utf-8"))
-            except Exception as exc:
-                print(f">> [INDEX] Ignoring unreadable previous index (will refresh evidence): {exc}", flush=True)
-                prev_index = None
+                    if not isinstance(prev_index, dict):
+                        raise ValueError("Previous index root must be a JSON object")
+            except Exception:
+                # R4-2: Never discard operational recovery state on transient read/decode failure.
+                if attempt == 2:
+                    raise
+                time.sleep(2 ** attempt)
+                continue
 
         prev_pending = _normalize_pending_deletes(
             prev_index.get("pending_deletes") if isinstance(prev_index, dict) else None
@@ -719,14 +763,16 @@ def refresh():
         evidence_map = _collect_evidence(all_assets, read, prev_index=prev_index)
         plan = plan_prune_groups(all_assets, evidence_map, pending_deletes=merged_pending)
 
-        # Persist deletion intent durably BEFORE any irreversible DELETE call.
-        if plan["newly_planned"] and plan["serialized_pending"] != _serialize_pending_deletes(prev_pending):
+        prev_ser = _serialize_pending_deletes(prev_pending)
+        # R4-1: Persist ANY change to executable pending records (including upgraded final_removal) BEFORE DELETEs.
+        if plan["serialized_pending"] != prev_ser and plan["executable_pending"]:
+            ckpt_has_uploaded = any(a.get("state") == "uploaded" and ASSET_NAME_RE.fullmatch(a.get("name") or "") for a in all_assets)
             ckpt_index = make_index(
                 all_assets,
                 read,
                 prev_index=prev_index,
                 evidence_map=evidence_map,
-                allow_empty=False,
+                allow_empty=bool(plan["serialized_pending"] or not ckpt_has_uploaded),
                 pending_deletes=plan["serialized_pending"],
             )
             ckpt_payload = (json.dumps(ckpt_index, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
@@ -765,6 +811,8 @@ def refresh():
             and prev_index.get("schema") == 2
             and prev_index.get("assets") == []
         )
+        if plan["defer_execution"] and isinstance(prev_index, dict) and prev_index.get("assets"):
+            return
         allow_empty = (not plan["has_non_uploaded"]) and (
             did_empty_final
             or plan["reconciled_final_empty"]

@@ -258,6 +258,38 @@ other:
         ]:
             with self.assertRaises(ValueError):
                 jdc_image.validate_custom_wifi(bad_s, bad_k)
+
+    def test_image_variant_validation_and_extension_contract(self):
+        # Valid extensions and filesystems match live baseline-profiles.json inventory.
+        for name, fs, itype, expected in [
+            ("fw-sysupgrade.img.gz", "ext4", "sysupgrade", "doanduy-dev-sqm-sysupgrade.img.gz"),
+            ("fw-factory.ubi", "squashfs", "factory", "doanduy-dev-sqm-squashfs-factory.ubi"),
+            ("fw-factory.ubin", "", "factory", "doanduy-dev-sqm-factory.ubin"),
+            ("fw-factory.trx", "", "factory", "doanduy-dev-sqm-factory.trx"),
+            ("fw-factory.img", "ext4", "factory", "doanduy-dev-sqm-ext4-factory.img"),
+            ("fw-factory.tar", "", "factory", "doanduy-dev-sqm-factory.tar"),
+        ]:
+            got = jdc_image.format_output_image_name(
+                "doanduy", "dev", "sqm",
+                {"name": name, "filesystem": fs, "type": itype},
+                profiles_baseline=True,
+                is_primary=(itype == "sysupgrade"),
+            )
+            self.assertEqual(got, expected)
+        # Unsupported filesystem or extension MUST raise rather than collapse silently to -factory.bin!
+        with self.assertRaises(ValueError):
+            jdc_image.format_output_image_name(
+                "doanduy", "dev", "sqm",
+                {"name": "a.bin", "filesystem": "vendor-a", "type": "factory"},
+                profiles_baseline=True, is_primary=False,
+            )
+        for bad_name in ("c.fip", "d.gz"):
+            with self.assertRaises(ValueError):
+                jdc_image.format_output_image_name(
+                    "doanduy", "dev", "sqm",
+                    {"name": bad_name, "filesystem": "", "type": "factory"},
+                    profiles_baseline=True, is_primary=False,
+                )
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp)
             ov = out / "ov"

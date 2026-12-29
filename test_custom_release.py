@@ -285,17 +285,38 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(len(rem), 124 * 6 + 10)
         self.assertIn(fail_id, {a["id"] for a in rem})
 
-        # Pass 2 with transient error cleared: pending group 144 counts against 750-asset headroom
-        # during planning (16 protected -> 122 kept groups), so group 144 + 1 more capped group are deleted (12 assets).
+        # Pass 2 with transient error cleared: pending group 144 does NOT penalize capacity headroom,
+        # so only group 144 (6 assets) is deleted and 123 groups + 10 unknown remain (748 assets <= 750).
         deleted2 = []
         rem2 = custom_index.prune_release_groups(rem, ev_map, lambda a: deleted2.append(a["id"]), now=now)
-        self.assertEqual(len(deleted2), 12)
-        self.assertEqual(len(rem2), 122 * 6 + 10)
+        self.assertEqual(len(deleted2), 6)
+        self.assertEqual(len(rem2), 123 * 6 + 10)
         self.assertLessEqual(len(rem2), custom_index.MAX_TOTAL_ASSETS)
         deleted3 = []
         rem3 = custom_index.prune_release_groups(rem2, ev_map, lambda a: deleted3.append(a["id"]), now=now)
         self.assertEqual(deleted3, [])
         self.assertEqual(len(rem3), len(rem2))
+
+        # R4-5: 3 complete 2-asset groups with max_total_assets=4 -> Pass 2 deletes ONLY oldest 2 assets!
+        custom_index._PENDING_DELETES.clear()
+        g_assets = []
+        g_ev = {}
+        for i, age_h in enumerate((10, 2, 1)):
+            ts = (now - timedelta(hours=age_h)).isoformat().replace("+00:00", "Z")
+            st = f"doanduy-custom-cap-p-run{3000 + i}"
+            g_ev[st] = {"image": f"{st}-sysupgrade.bin"}
+            g_assets.append(_ev_asset(st, 100 + i * 2, "d" * 64, ts))
+            g_assets.append(_file_asset(f"{st}-sysupgrade.bin", 101 + i * 2, ts))
+        rem_cap1 = custom_index.prune_release_groups(
+            g_assets, g_ev, lambda a: (_ for _ in ()).throw(RuntimeError("fail")), now=now, max_total_assets=4
+        )
+        self.assertEqual(len(rem_cap1), 6)
+        del_cap2 = []
+        rem_cap2 = custom_index.prune_release_groups(
+            rem_cap1, g_ev, lambda a: del_cap2.append(a["id"]), now=now, max_total_assets=4
+        )
+        self.assertEqual(len(del_cap2), 2)
+        self.assertEqual(len(rem_cap2), 4)
 
         # Verify max_groups=140 caps even when total assets < 750
         small_assets = []
@@ -555,3 +576,91 @@ class ReleaseTests(unittest.TestCase):
         final_obj = json.loads(base64.b64decode(final_put.kwargs["body"]["content"]).decode())
         self.assertEqual(final_obj["assets"], [])
         self.assertNotIn("pending_deletes", final_obj)
+
+    @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
+    @patch("custom_index.Path.exists", return_value=True)
+    @patch("custom_index.time.sleep")
+    @patch("custom_index.gh")
+    def test_r4_mixed_groups_blob_error_replacement_and_pending_starter_deferral(self, api, sleep, exists):
+        old_ts = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fresh_ts = (datetime.now(timezone.utc) - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sa = "doanduy-custom-ga-sqm-run10"
+        sb = "doanduy-custom-gb-sqm-run20"
+        ev_a = _ev_asset(sa, 1, "a" * 64, old_ts)
+        fw_a = _file_asset(f"{sa}-sysupgrade.bin", 2, old_ts)
+        ev_b = _ev_asset(sb, 3, "b" * 64, fresh_ts)
+        fw_b = _file_asset(f"{sb}-sysupgrade.bin", 4, fresh_ts)
+        ev_a_data = json.dumps({"profile": "ga", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64}).encode()
+        ev_b_data = json.dumps({"profile": "gb", "image": fw_b["name"], "imagebuilder_sha256": "b" * 64}).encode()
+
+        # R4-1: Staggered expiration — A fails while B is fresh, then B expires & deletes while A fails again,
+        # then A deletes on Refresh 3 and publishes empty index cleanly!
+        state = {"index_obj": {"schema": 2, "updated_at": old_ts, "assets": [{"name": fw_a["name"], "browser_download_url": fw_a["browser_download_url"], "updated_at": old_ts, "size": 1024}, {"name": fw_b["name"], "browser_download_url": fw_b["browser_download_url"], "updated_at": fresh_ts, "size": 1024}], "evidence": {}}, "assets": [ev_a, fw_a, ev_b, fw_b], "fail_id": 2}
+        def sim_gh(route, *args, body=None):
+            if route.endswith("/contents/" + custom_index.INDEX) and "--method" not in args:
+                raw = json.dumps(state["index_obj"]).encode()
+                return json.dumps({"sha": "sha1", "content": base64.b64encode(raw).decode()}).encode()
+            if route.endswith("/contents/" + custom_index.INDEX) and "PUT" in args:
+                state["index_obj"] = json.loads(base64.b64decode(body["content"]).decode())
+                return b'{"content":{"sha":"sha2"}}'
+            if route.endswith("/releases/tags/custom-roms"):
+                return b'{"id":1}'
+            if "/assets?per_page=100" in route:
+                return json.dumps([state["assets"]]).encode()
+            if "/releases/assets/" in route and "--method" not in args:
+                aid = int(route.rsplit("/", 1)[-1])
+                return ev_a_data if aid == 1 else ev_b_data
+            if "/releases/assets/" in route and "DELETE" in args:
+                aid = int(route.rsplit("/", 1)[-1])
+                if aid == state["fail_id"]:
+                    raise RuntimeError("transient primary delete failure")
+                state["assets"] = [a for a in state["assets"] if a["id"] != aid]
+                return b''
+            raise AssertionError(f"Unexpected call: {route} {args}")
+        api.side_effect = sim_gh
+        custom_index.refresh()  # R1: A fails (non-final), B kept
+        self.assertEqual([a["id"] for a in state["assets"]], [1, 2, 3, 4])
+        self.assertFalse(state["index_obj"]["pending_deletes"][0]["final_removal"])
+        # Expire B and keep failing A -> B deleted, A upgraded to final_removal=True!
+        state["assets"][2] = _ev_asset(sb, 3, "b" * 64, old_ts)
+        state["assets"][3] = _file_asset(f"{sb}-sysupgrade.bin", 4, old_ts)
+        custom_index.refresh()
+        self.assertEqual([a["id"] for a in state["assets"]], [1, 2])
+        self.assertTrue(state["index_obj"]["pending_deletes"][0]["final_removal"])
+        # R4-6: Starter asset appears while A is pending final -> defer ALL DELETEs!
+        state["assets"].append(_file_asset("doanduy-custom-starter.bin", 5, old_ts, state="starter"))
+        state["fail_id"] = None
+        custom_index.refresh()
+        self.assertEqual(sorted(a["id"] for a in state["assets"]), [1, 2, 5])
+        # Starter resolves -> A deletes & empty index publishes!
+        state["assets"] = [a for a in state["assets"] if a["id"] != 5]
+        custom_index.refresh()
+        self.assertEqual(state["assets"], [])
+        self.assertEqual(state["index_obj"]["assets"], [])
+        self.assertNotIn("pending_deletes", state["index_obj"])
+
+        # R4-2: Unreadable previous index blob MUST abort refresh() before any DELETE or PUT!
+        api.reset_mock()
+        api.side_effect = [
+            json.dumps({"sha": "b1", "content": "", "encoding": "none", "size": 2000000}).encode(),
+            subprocess.CalledProcessError(1, "gh"),
+            json.dumps({"sha": "b1", "content": "", "encoding": "none", "size": 2000000}).encode(),
+            subprocess.CalledProcessError(1, "gh"),
+            json.dumps({"sha": "b1", "content": "", "encoding": "none", "size": 2000000}).encode(),
+            subprocess.CalledProcessError(1, "gh"),
+        ]
+        with self.assertRaises(subprocess.CalledProcessError):
+            custom_index.refresh()
+        self.assertFalse(any("DELETE" in c.args or "PUT" in c.args for c in api.call_args_list))
+
+        # R4-3: Replacement firmware ID uploaded under same stem suspends old pending deletion & preserves evidence!
+        pending = {sa: {"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": True}}
+        repl_fw = _file_asset(f"{sa}-sysupgrade.bin", 55, fresh_ts)
+        rem_repl = custom_index.prune_release_groups(
+            [ev_a, repl_fw],
+            {sa: {"image": fw_a["name"]}},
+            lambda a: (_ for _ in ()).throw(AssertionError(f"Must not delete replacement group asset {a}")),
+            pending_deletes=pending,
+        )
+        self.assertEqual({a["id"] for a in rem_repl}, {1, 55})
+        self.assertEqual(pending, {})
