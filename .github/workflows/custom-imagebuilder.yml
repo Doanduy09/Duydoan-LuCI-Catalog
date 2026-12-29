@@ -1,5 +1,5 @@
 name: Custom LuCI ImageBuilder (25.12 Fast Pack)
-run-name: "Custom LuCI ${{ inputs.profile }} | ${{ inputs.ib_tag }}"
+run-name: "Custom LuCI ${{ inputs.profile }} | ${{ inputs.ib_tag }}${{ inputs.correlation_id != '' && format(' [cid:{0}]', inputs.correlation_id) || '' }}"
 
 on:
   workflow_dispatch:
@@ -64,6 +64,10 @@ on:
         description: Optional custom hostname (empty = keep ROM default)
         type: string
         default: ""
+      correlation_id:
+        description: Optional opaque relay dispatch correlation token
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -98,6 +102,7 @@ jobs:
           PACKAGES_SPEC: ${{ inputs.packages }}
           LAN_IP: ${{ inputs.lan_ip }}
           CUSTOM_HOSTNAME: ${{ inputs.hostname }}
+          CORRELATION_ID: ${{ inputs.correlation_id }}
         run: |
           python3 - <<'PYEOF'
           import hashlib, json, os, re, subprocess
@@ -107,6 +112,9 @@ jobs:
           ib_tag = os.environ["IB_TAG"].strip()
           target = os.environ["TARGET"].strip()
           profile = os.environ["PROFILE"].strip()
+          cid = os.environ.get("CORRELATION_ID", "").strip()
+          if cid and not re.fullmatch(r"[0-9a-f]{16,40}", cid):
+              raise SystemExit(f"Invalid correlation_id: {cid!r}")
           if not re.fullmatch(r"ib-Duydoan-[A-Za-z0-9._-]+", ib_tag):
               raise SystemExit(f"Invalid ib_tag: {ib_tag!r}")
           if not re.fullmatch(r"[a-zA-Z0-9._-]+", profile):
@@ -146,16 +154,59 @@ jobs:
               ["gh", "api", f"repos/{os.environ['IB_REPO']}/releases/tags/{ib_tag}"],
               text=True,
           ))
-          assets = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel.get("assets") or []}
+          by_name = {
+              str(a["name"]): a
+              for a in (rel.get("assets") or [])
+              if a.get("state") == "uploaded" and a.get("name") and isinstance(a.get("id"), int)
+          }
           def is_ib_meta_asset(n: str) -> bool:
               return (
-                  n in ("imagebuilder.tar.zst", "SHA256SUMS", "manifests.tar", "baseline-profiles.json", "source-commit.txt", "imagebuilder.sha256")
+                  n in ("imagebuilder.tar.zst", "SHA256SUMS", "manifests.tar", "baseline.manifest", "baseline-profiles.json", "source-commit.txt", "imagebuilder.sha256")
                   or bool(re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
               )
-          ib_assets = sorted(n for n in assets if is_ib_meta_asset(n))
-          if not any(n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n) for n in ib_assets) or "SHA256SUMS" not in assets:
+          def asset_token(a: dict) -> str:
+              dg = str(a.get("digest") or "")
+              return dg if dg.startswith("sha256:") else f"id:{int(a['id'])}:{int(a.get('size') or 0)}:{a.get('updated_at') or ''}"
+          ib_assets = sorted(n for n in by_name if is_ib_meta_asset(n))
+          if not any(n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n) for n in ib_assets) or "SHA256SUMS" not in by_name:
               raise SystemExit(f"Release {ib_tag} is missing imagebuilder archive (or parts) or SHA256SUMS")
-          ib_ver = hashlib.sha256("|".join(f"{n}:{assets[n]}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
+          ib_ver = hashlib.sha256("|".join(f"{n}:{asset_token(by_name[n])}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
+          ib_assets_json = json.dumps(
+              {n: {"id": int(a["id"]), "size": int(a.get("size") or 0), "digest": str(a.get("digest") or "")} for n, a in by_name.items()},
+              separators=(",", ":"),
+          )
+
+          # Resolve fallback baseline manifest BEFORE output-cache lookup so newer baselines bust cache cleanly.
+          if "manifests.tar" in by_name or "baseline.manifest" in by_name:
+              fb_ver = "native"
+              fb_asset_json = ""
+          else:
+              prefix = ib_tag.removeprefix("ib-")
+              rels = json.loads(subprocess.check_output(
+                  ["gh", "release", "list", "--repo", os.environ["IB_REPO"], "--limit", "50", "--json", "tagName,isDraft,isPrerelease"],
+                  text=True,
+              ))
+              pat = re.compile(rf"^{re.escape(prefix)}-\d{{4}}\.\d{{2}}\.\d{{2}}-\d{{4}}(?:-r\d+-a\d+)?$")
+              cand = next((r["tagName"] for r in rels if not r["isDraft"] and not r["isPrerelease"] and pat.fullmatch(r["tagName"])), None)
+              if not cand:
+                  raise SystemExit(f"No published release found for prefix {prefix} to supply baseline.manifest for {profile}")
+              rel_meta = json.loads(subprocess.check_output(["gh", "api", f"repos/{os.environ['IB_REPO']}/releases/tags/{cand}"], text=True))
+              all_mfs = [
+                  a for a in (rel_meta.get("assets") or [])
+                  if a.get("state") == "uploaded" and str(a.get("name") or "").endswith(".manifest") and isinstance(a.get("id"), int)
+              ]
+              all_mfs.sort(key=lambda a: str(a["name"]))
+              matched = [a for a in all_mfs if str(a["name"]) == f"{profile}.manifest" or str(a["name"]).endswith(f"-{profile}.manifest")]
+              if not matched and len(all_mfs) == 1:
+                  matched = all_mfs
+              if len(matched) != 1:
+                  raise SystemExit(f"Expected 1 exact manifest for {profile} in {cand}, found {[a['name'] for a in matched]!r} (total={len(all_mfs)})")
+              fba = matched[0]
+              fb_ver = hashlib.sha256(f"{cand}/{fba['name']}:{asset_token(fba)}".encode("utf-8")).hexdigest()[:10]
+              fb_asset_json = json.dumps(
+                  {"tag": cand, "name": str(fba["name"]), "id": int(fba["id"]), "size": int(fba.get("size") or 0), "digest": str(fba.get("digest") or "")},
+                  separators=(",", ":"),
+              )
 
           board = os.environ.get("BOARD", "").strip()
           board_hash = hashlib.sha256(board.encode("utf-8")).hexdigest()[:8] if board else "noboard"
@@ -168,8 +219,10 @@ jobs:
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"pkg_spec={','.join(pkgs)}\n")
               fh.write(f"has_custom_net={'true' if has_custom_net else 'false'}\n")
-              fh.write(f"cache_key=custom-ib-v4-{ib_tag}-{ib_ver}-{cat_sha}-{profile}-{board_hash}-{pkg_hash}\n")
+              fh.write(f"cache_key=custom-ib-v5-{ib_tag}-{ib_ver}-{fb_ver}-{cat_sha}-{profile}-{board_hash}-{pkg_hash}\n")
               fh.write(f"ib_ver={ib_ver}\n")
+              fh.write(f"ib_assets_json={ib_assets_json}\n")
+              fh.write(f"fb_asset_json={fb_asset_json}\n")
           PYEOF
 
       - name: Check output hash cache (instant hit)
@@ -194,6 +247,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           IB_TAG: ${{ inputs.ib_tag }}
           EXPECTED_IB_VER: ${{ steps.meta.outputs.ib_ver }}
+          PINNED_IB_ASSETS: ${{ steps.meta.outputs.ib_assets_json }}
         run: |
           set -euo pipefail
           T0=$(date +%s)
@@ -202,20 +256,42 @@ jobs:
           AVAIL_KB=$(df -Pk "$RUNNER_TEMP" | awk 'NR==2 {print $4}')
           echo ">> [DISK] Available before IB download: $((AVAIL_KB / 1024)) MiB"
           python3 - <<'PYEOF'
-          import concurrent.futures, hashlib, json, os, random, re, shutil, subprocess, time, urllib.request
+          import concurrent.futures, hashlib, json, os, random, re, shutil, subprocess, time, urllib.error, urllib.parse, urllib.request
           from pathlib import Path
 
           repo = os.environ["IB_REPO"]
           tag = os.environ["IB_TAG"]
           gh_tok = os.environ.get("GH_TOKEN", "").strip()
           base = Path(os.environ["RUNNER_TEMP"]) / "custom-ib-base"
+          pinned = json.loads(os.environ["PINNED_IB_ASSETS"])
+          if "SHA256SUMS" not in pinned:
+              raise SystemExit(f"Pinned metadata for {tag} is missing SHA256SUMS")
 
-          def stream_url(url: str, dst: Path):
-              headers = {"User-Agent": "Duydoan-Custom-IB/2"}
-              if gh_tok and url.startswith("https://github.com/"):
+          class _StripAuthRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  new_req = super().redirect_request(req, fp, code, msg, headers, newurl)
+                  if new_req is not None and urllib.parse.urlparse(newurl).hostname != "api.github.com":
+                      for hk in list(new_req.headers.keys()):
+                          if hk.lower() == "authorization":
+                              del new_req.headers[hk]
+                      for hk in list(new_req.unredirected_hdrs.keys()):
+                          if hk.lower() == "authorization":
+                              del new_req.unredirected_hdrs[hk]
+                  return new_req
+
+          opener = urllib.request.build_opener(_StripAuthRedirect())
+
+          def download_asset_by_id(asset_id: int, dst: Path):
+              api_url = f"https://api.github.com/repos/{repo}/releases/assets/{int(asset_id)}"
+              headers = {
+                  "User-Agent": "Duydoan-Custom-IB/2",
+                  "Accept": "application/octet-stream",
+                  "X-GitHub-Api-Version": "2026-03-10",
+              }
+              if gh_tok:
                   headers["Authorization"] = f"Bearer {gh_tok}"
-              req = urllib.request.Request(url, headers=headers)
-              with urllib.request.urlopen(req, timeout=180) as resp, dst.open("wb") as fh:
+              req = urllib.request.Request(api_url, headers=headers)
+              with opener.open(req, timeout=180) as resp, dst.open("wb") as fh:
                   while chunk := resp.read(4 * 1024 * 1024):
                       fh.write(chunk)
 
@@ -223,29 +299,43 @@ jobs:
               if base.exists():
                   shutil.rmtree(base)
               base.mkdir(parents=True, exist_ok=True)
-              rel = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{tag}"], text=True))
-              assets_ver = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel.get("assets") or []}
-              def is_ib_meta_asset(n: str) -> bool:
-                  return (
-                      n in ("imagebuilder.tar.zst", "SHA256SUMS", "manifests.tar", "baseline-profiles.json", "source-commit.txt", "imagebuilder.sha256")
-                      or bool(re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
-                  )
-              ib_assets = sorted(n for n in assets_ver if is_ib_meta_asset(n))
-              if not any(n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n) for n in ib_assets) or "SHA256SUMS" not in assets_ver:
-                  raise SystemExit(f"Release {tag} is missing imagebuilder archive (or parts) or SHA256SUMS")
-              dl_ib_ver = hashlib.sha256("|".join(f"{n}:{assets_ver[n]}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
-              exp_ib_ver = os.environ.get("EXPECTED_IB_VER", "").strip()
-              if exp_ib_ver and dl_ib_ver != exp_ib_ver:
-                  raise SystemExit(f"ImageBuilder generation changed mid-run for {tag}: expected={exp_ib_ver} got={dl_ib_ver}")
-              url_by_name = {
-                  str(a["name"]): str(a["browser_download_url"])
-                  for a in (rel.get("assets") or [])
-                  if a.get("name") and a.get("browser_download_url")
-              }
-              if "SHA256SUMS" in url_by_name:
-                  stream_url(url_by_name["SHA256SUMS"], base / "SHA256SUMS")
-              else:
-                  subprocess.run(["gh", "release", "download", tag, "--repo", repo, "--pattern", "SHA256SUMS", "--dir", str(base), "--clobber"], check=True)
+              if not any(n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n) for n in pinned):
+                  raise SystemExit(f"Release {tag} is missing imagebuilder archive (or parts)")
+
+              def dl_one(name):
+                  info = pinned.get(name)
+                  if not isinstance(info, dict) or not isinstance(info.get("id"), int):
+                      raise SystemExit(f"Missing immutable asset ID for {name} in {tag}")
+                  aid = int(info["id"])
+                  exp_size = int(info.get("size") or 0)
+                  dst = base / name
+                  for attempt in range(1, 4):
+                      try:
+                          if attempt <= 2:
+                              download_asset_by_id(aid, dst)
+                              if dst.is_file() and (exp_size <= 0 or dst.stat().st_size == exp_size):
+                                  return
+                      except urllib.error.HTTPError as exc:
+                          if exc.code == 404:
+                              raise SystemExit(f"Pinned asset {name} (id={aid}) vanished from {tag} (generation replaced)")
+                      except Exception:
+                          pass
+                      with dst.open("wb") as fh:
+                          res = subprocess.run(
+                              ["gh", "api", f"repos/{repo}/releases/assets/{aid}", "-H", "Accept: application/octet-stream"],
+                              stdout=fh,
+                              stderr=subprocess.PIPE,
+                          )
+                      if res.returncode == 0 and (exp_size <= 0 or dst.stat().st_size == exp_size):
+                          return
+                      err_txt = (res.stderr or b"").decode("utf-8", "replace")
+                      if "HTTP 404" in err_txt or "Not Found" in err_txt:
+                          raise SystemExit(f"Pinned asset {name} (id={aid}) vanished from {tag} (generation replaced)")
+                      if attempt == 3:
+                          raise RuntimeError(f"Failed downloading {name} (id={aid}): {err_txt[:240]}")
+                      time.sleep(2 * attempt + random.uniform(0.3, 1.5))
+
+              dl_one("SHA256SUMS")
               sum_lines = [l.strip() for l in (base / "SHA256SUMS").read_text(encoding="utf-8").splitlines() if l.strip()]
               entries = []
               seen = set()
@@ -256,53 +346,31 @@ jobs:
                   name = parts[1].lstrip("./")
                   if not re.fullmatch(r"[A-Za-z0-9._-]+", name) or name in ("", ".", "..") or name in seen:
                       raise SystemExit(f"Unsafe or duplicate asset name in SHA256SUMS: {name!r}")
+                  if name not in pinned:
+                      raise SystemExit(f"Asset {name!r} in SHA256SUMS is missing from pinned snapshot for {tag}")
                   seen.add(name)
                   entries.append((parts[0], name))
               names = [n for _, n in entries]
               part_names = [n for n in names if re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n)]
-
-              def dl_one(name):
-                  url = url_by_name.get(name, "")
-                  dst = base / name
-                  for attempt in range(1, 4):
-                      try:
-                          if url and attempt <= 2:
-                              stream_url(url, dst)
-                              if dst.is_file() and dst.stat().st_size > 0:
-                                  return
-                      except Exception:
-                          pass
-                      res = subprocess.run(["gh", "release", "download", tag, "--repo", repo, "--pattern", name, "--dir", str(base), "--clobber"], capture_output=True, text=True)
-                      if res.returncode == 0:
-                          return
-                      if attempt == 3:
-                          raise RuntimeError(f"Failed downloading {name}: {res.stderr or res.stdout}")
-                      time.sleep(2 * attempt + random.uniform(0.3, 1.5))
 
               with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
                   list(ex.map(dl_one, names))
 
               chk = subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base)
               if chk.returncode != 0:
-                  raise RuntimeError("SHA256SUMS check failed (possible concurrent generation swap)")
-              missing_digest = False
+                  raise SystemExit("SHA256SUMS check failed for pinned immutable assets")
               for name in ["SHA256SUMS", *names]:
-                  exp_digest = str(assets_ver.get(name) or "")
+                  info = pinned[name]
+                  fp = base / name
+                  exp_size = int(info.get("size") or 0)
+                  if exp_size > 0 and fp.stat().st_size != exp_size:
+                      raise SystemExit(f"Asset size mismatch for {name}: expected={exp_size} got={fp.stat().st_size}")
+                  exp_digest = str(info.get("digest") or "")
                   if exp_digest.startswith("sha256:"):
-                      fp = base / name
                       with fp.open("rb") as fh:
                           got_digest = "sha256:" + hashlib.file_digest(fh, "sha256").hexdigest()
                       if got_digest != exp_digest:
-                          raise RuntimeError(f"Asset digest mismatch for {name}: expected={exp_digest} got={got_digest} (concurrent release swap)")
-                  else:
-                      missing_digest = True
-              if missing_digest:
-                  rel_after = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{tag}"], text=True))
-                  assets_ver_after = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel_after.get("assets") or []}
-                  ib_assets_after = sorted(n for n in assets_ver_after if is_ib_meta_asset(n))
-                  post_ib_ver = hashlib.sha256("|".join(f"{n}:{assets_ver_after[n]}" for n in ib_assets_after).encode("utf-8")).hexdigest()[:12]
-                  if post_ib_ver != dl_ib_ver:
-                      raise SystemExit(f"ImageBuilder generation changed during download for {tag}: before={dl_ib_ver} after={post_ib_ver}")
+                          raise SystemExit(f"Asset digest mismatch for {name}: expected={exp_digest} got={got_digest}")
               return sum_lines, part_names
 
           for gen_try in (1, 2):
@@ -312,7 +380,7 @@ jobs:
               except RuntimeError as exc:
                   if gen_try == 2:
                       raise SystemExit(str(exc))
-                  print(f">> [IB] Generation retry ({gen_try}/2): {exc}")
+                  print(f">> [IB] Download retry ({gen_try}/2): {exc}")
                   time.sleep(5 + random.uniform(0.5, 2.0))
 
           if part_names:
@@ -360,6 +428,7 @@ jobs:
           PACKAGES_SPEC: ${{ steps.meta.outputs.pkg_spec }}
           LAN_IP: ${{ inputs.lan_ip }}
           CUSTOM_HOSTNAME: ${{ inputs.hostname }}
+          FB_ASSET_JSON: ${{ steps.meta.outputs.fb_asset_json }}
         run: |
           set -euo pipefail
           for tool in gawk rsync unzip zstd; do
@@ -371,41 +440,44 @@ jobs:
           fi
           EXTRA_ARGS=""
           if [ ! -f "$RUNNER_TEMP/custom-ib-base/manifests.tar" ] && [ ! -f "$RUNNER_TEMP/custom-ib-base/baseline.manifest" ]; then
-            echo ">> [BASELINE] manifests.tar absent in $IB_TAG; fetching exact ${PROFILE}.manifest from latest published release..."
+            echo ">> [BASELINE] manifests.tar absent in $IB_TAG; fetching pinned ${PROFILE}.manifest..."
             python3 - <<'PYEOF'
-          import json, os, re, subprocess
+          import hashlib, json, os, subprocess
           from pathlib import Path
 
           repo = os.environ["IB_REPO"]
-          ib_tag = os.environ["IB_TAG"]
-          profile = os.environ["PROFILE"]
-          prefix = ib_tag.removeprefix("ib-")
-          rels = json.loads(subprocess.check_output(
-              ["gh", "release", "list", "--repo", repo, "--limit", "50", "--json", "tagName,isDraft,isPrerelease"],
-              text=True,
-          ))
-          pat = re.compile(rf"^{re.escape(prefix)}-\d{{4}}\.\d{{2}}\.\d{{2}}-\d{{4}}(?:-r\d+-a\d+)?$")
-          cand = next((r["tagName"] for r in rels if not r["isDraft"] and not r["isPrerelease"] and pat.fullmatch(r["tagName"])), None)
-          if not cand:
-              raise SystemExit(f"No published release found for prefix {prefix} to supply baseline.manifest for {profile}")
+          raw_fb = os.environ.get("FB_ASSET_JSON", "").strip()
+          if not raw_fb:
+              raise SystemExit("Missing pinned fallback baseline manifest metadata")
+          fb = json.loads(raw_fb)
           base_dir = Path(os.environ["RUNNER_TEMP"]) / "custom-ib-base"
-          dl_dir = base_dir / "_mf_dl"
-          dl_dir.mkdir(parents=True, exist_ok=True)
-          rel_meta = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{cand}"], text=True))
-          all_mf_names = sorted(a["name"] for a in (rel_meta.get("assets") or []) if str(a.get("name", "")).endswith(".manifest"))
-          matched = [n for n in all_mf_names if n == f"{profile}.manifest" or n.endswith(f"-{profile}.manifest")]
-          if not matched and len(all_mf_names) == 1:
-              matched = all_mf_names
-          if len(matched) != 1:
-              raise SystemExit(f"Expected 1 exact manifest for {profile} in {cand}, found {matched!r} (total={len(all_mf_names)})")
-          subprocess.run(["gh", "release", "download", cand, "--repo", repo, "-p", matched[0], "-D", str(dl_dir)], check=True)
-          mfs = [dl_dir / matched[0]]
           mf_target = base_dir / "baseline.manifest"
-          mf_target.write_bytes(mfs[0].read_bytes())
+          marker = base_dir / ".fallback_baseline_marker"
+          with mf_target.open("wb") as fh:
+              res = subprocess.run(
+                  ["gh", "api", f"repos/{repo}/releases/assets/{int(fb['id'])}", "-H", "Accept: application/octet-stream"],
+                  stdout=fh,
+                  stderr=subprocess.PIPE,
+              )
+          if res.returncode != 0:
+              mf_target.unlink(missing_ok=True)
+              raise SystemExit(f"Failed downloading pinned baseline manifest {fb['name']} (id={fb['id']}): {(res.stderr or b'').decode('utf-8', 'replace')[:240]}")
+          exp_size = int(fb.get("size") or 0)
+          if exp_size > 0 and mf_target.stat().st_size != exp_size:
+              mf_target.unlink(missing_ok=True)
+              raise SystemExit(f"Baseline manifest size mismatch: expected={exp_size} got={mf_target.stat().st_size}")
+          exp_digest = str(fb.get("digest") or "")
+          if exp_digest.startswith("sha256:"):
+              with mf_target.open("rb") as fh:
+                  got_digest = "sha256:" + hashlib.file_digest(fh, "sha256").hexdigest()
+              if got_digest != exp_digest:
+                  mf_target.unlink(missing_ok=True)
+                  raise SystemExit(f"Baseline manifest digest mismatch: expected={exp_digest} got={got_digest}")
+          marker.write_text(f"{fb['tag']}/{fb['name']}:{fb['id']}\n", encoding="utf-8")
           h = subprocess.check_output(["sha256sum", "baseline.manifest"], cwd=base_dir, text=True).strip()
           with (base_dir / "SHA256SUMS").open("a", encoding="utf-8") as fh:
               fh.write(h + "\n")
-          print(f">> [BASELINE] Loaded full native baseline ({len(mf_target.read_text().splitlines())} pkgs) from {cand}/{mfs[0].name}")
+          print(f">> [BASELINE] Loaded pinned baseline ({len(mf_target.read_text().splitlines())} pkgs) from {fb['tag']}/{fb['name']}")
           PYEOF
             EXTRA_ARGS="--relaxed-baseline-versions"
           fi
@@ -498,8 +570,8 @@ jobs:
       - name: Clean profile-specific fallback manifest before Tier-2 IB cache
         if: success() && steps.out-cache.outputs.cache-hit != 'true' && steps.ib-cache.outputs.cache-hit != 'true'
         run: |
-          if [ -d "$RUNNER_TEMP/custom-ib-base/_mf_dl" ] || [ -f "$RUNNER_TEMP/custom-ib-base/baseline.manifest" ]; then
-            rm -rf "$RUNNER_TEMP/custom-ib-base/_mf_dl" "$RUNNER_TEMP/custom-ib-base/baseline.manifest"
+          if [ -f "$RUNNER_TEMP/custom-ib-base/.fallback_baseline_marker" ]; then
+            rm -rf "$RUNNER_TEMP/custom-ib-base/.fallback_baseline_marker" "$RUNNER_TEMP/custom-ib-base/_mf_dl" "$RUNNER_TEMP/custom-ib-base/baseline.manifest"
             python3 - <<'PYEOF'
           import os, re
           from pathlib import Path

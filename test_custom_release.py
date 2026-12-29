@@ -35,6 +35,9 @@ def _file_asset(name, aid, updated_at, state="uploaded", size=1024):
 
 
 class ReleaseTests(unittest.TestCase):
+    def setUp(self):
+        custom_index._PENDING_DELETE_IDS.clear()
+
     def test_network(self):
         self.assertEqual(image.issue_network("legacy"), ("", ""))
         self.assertEqual(image.issue_network('abc\nCustom-Net: {"hostname":"Test-1","lan_ip":"10.0.1.0"}'),
@@ -273,8 +276,15 @@ class ReleaseTests(unittest.TestCase):
 
         rem = custom_index.prune_release_groups(assets, ev_map, del_fn, now=now)
         self.assertEqual(failed, [fail_id])
-        self.assertEqual(len(rem), 123 * 6 + 10 + 1)
+        # Group 144 aborted on optional companion failure -> all 6 assets of group 144 survive intact (no orphan!).
+        self.assertEqual(len(rem), 124 * 6 + 10)
         self.assertIn(fail_id, {a["id"] for a in rem})
+
+        # Pass 2 with transient error cleared -> deletes all 6 assets of group 144 cleanly.
+        deleted2 = []
+        rem2 = custom_index.prune_release_groups(rem, ev_map, lambda a: deleted2.append(a["id"]), now=now)
+        self.assertEqual(len(deleted2), 6)
+        self.assertEqual(len(rem2), 123 * 6 + 10)
 
         # Verify max_groups=140 caps even when total assets < 750
         small_assets = []
@@ -336,3 +346,119 @@ class ReleaseTests(unittest.TestCase):
                            b'{"sha":"2","content":""}', b'{"id":1}', page, b'{}']
         custom_index.refresh()
         self.assertEqual(api.call_args.kwargs["body"]["sha"], "2")
+
+    def test_prune_two_pass_recovery_every_member(self):
+        now = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
+        old_ts = (now - timedelta(days=20)).isoformat().replace("+00:00", "Z")
+        stem = "doanduy-custom-rec-sqm-run555"
+        inc_stem = "doanduy-custom-inc-sqm-run556"
+        for fail_target in (f"{stem}.manifest", f"{stem}-sysupgrade.bin", f"{stem}.evidence.json"):
+            with self.subTest(fail_target=fail_target):
+                custom_index._PENDING_DELETE_IDS.clear()
+                assets = [
+                    _ev_asset(stem, 1, "a" * 64, old_ts),
+                    _file_asset(f"{stem}-sysupgrade.bin", 2, old_ts),
+                    _file_asset(f"{stem}.manifest", 3, old_ts),
+                    # Genuine incomplete group must remain protected
+                    _ev_asset(inc_stem, 4, "b" * 64, old_ts),
+                ]
+                ev_map = {
+                    stem: {"image": f"{stem}-sysupgrade.bin"},
+                    inc_stem: {"image": f"{inc_stem}-sysupgrade.bin"},
+                }
+                p1_attempts = []
+                def del_p1(a):
+                    p1_attempts.append(a["name"])
+                    if a["name"] == fail_target:
+                        raise RuntimeError("transient delete error")
+                rem1 = custom_index.prune_release_groups(assets, ev_map, del_p1, now=now)
+                if fail_target == f"{stem}.manifest":
+                    self.assertEqual(p1_attempts, [fail_target])
+                    self.assertEqual({a["id"] for a in rem1}, {1, 2, 3, 4})
+                elif fail_target == f"{stem}-sysupgrade.bin":
+                    self.assertEqual(p1_attempts, [f"{stem}.manifest", fail_target])
+                    self.assertEqual({a["id"] for a in rem1}, {1, 2, 4})
+                else:
+                    self.assertEqual(p1_attempts, [f"{stem}.manifest", f"{stem}-sysupgrade.bin", fail_target])
+                    self.assertEqual({a["id"] for a in rem1}, {1, 4})
+
+                p2_attempts = []
+                rem2 = custom_index.prune_release_groups(rem1, ev_map, lambda a: p2_attempts.append(a["name"]), now=now)
+                self.assertIn(fail_target, p2_attempts)
+                self.assertEqual({a["id"] for a in rem2}, {4})
+                self.assertEqual(custom_index._PENDING_DELETE_IDS, set())
+
+    def test_prune_full_stem_ownership_and_ext4_suffixes(self):
+        now = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
+        old_ts = (now - timedelta(days=20)).isoformat().replace("+00:00", "Z")
+        fresh_ts = (now - timedelta(hours=1)).isoformat().replace("+00:00", "Z")
+        s1 = "doanduy-custom-router1-sqm-run12345"
+        s2 = "doanduy-custom-r2-sqm-run12345"
+        assets = [
+            _ev_asset(s1, 1, "1" * 64, old_ts),
+            _file_asset(f"{s1}-sysupgrade.bin", 2, old_ts),
+            _file_asset(f"{s1}-ext4-kernel.bin", 3, old_ts),
+            _file_asset(f"{s1}-ext4-recovery.bin", 4, old_ts),
+            _file_asset(f"{s1}-extra.bin", 5, old_ts),  # unknown suffix -> protected!
+            _file_asset("doanduy-other-run12345", 6, old_ts),  # extensionless -> protected!
+            _ev_asset(s2, 7, "2" * 64, fresh_ts),
+            _file_asset(f"{s2}-sysupgrade.bin", 8, fresh_ts),
+        ]
+        ev_map = {
+            s1: {"image": f"{s1}-sysupgrade.bin", "extra_images": [{"name": f"{s2}-sysupgrade.bin"}]},
+            s2: {"image": f"{s2}-sysupgrade.bin"},
+        }
+        deleted = []
+        rem = custom_index.prune_release_groups(assets, ev_map, lambda a: deleted.append(a["id"]), now=now)
+        self.assertEqual(set(deleted), {1, 2, 3, 4})
+        self.assertEqual({a["id"] for a in rem}, {5, 6, 7, 8})
+
+    def test_strict_sanitizer_curated_and_finite_timings(self):
+        a = dict(name="doanduy-custom-test.evidence.json", state="uploaded", size=1,
+                 updated_at="2026-01-01", browser_download_url="https://example.test")
+        bad = {
+            "requested": ["luci-app-sqm", "10.0.0.1", "router-7", "fake-pkg-123"],
+            "timings": {"total_s": 12.5, "extract_s": float("inf"), "verify_s": -1.0, "wifi_key": 12345678},
+            "imagebuilder_sha256": "a" * 64,
+        }
+        idx = custom_index.make_index([a], lambda _: bad)
+        ev = idx["evidence"]["doanduy-custom-test"]
+        self.assertEqual(ev["requested"], ["luci-app-sqm"])
+        self.assertEqual(ev["timings"], {"total_s": 12.5})
+        serialized = json.dumps(idx, allow_nan=False)
+        self.assertNotIn("10.0.0.1", serialized)
+        self.assertNotIn("router-7", serialized)
+        self.assertNotIn("wifi_key", serialized)
+
+    @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
+    @patch("custom_index.Path.exists", return_value=True)
+    @patch("custom_index.time.sleep")
+    @patch("custom_index.gh")
+    def test_empty_index_guard_and_idempotent_timestamp(self, api, sleep, exists):
+        populated_prev = {
+            "schema": 2,
+            "updated_at": "2026-12-28T00:00:00Z",
+            "assets": [{"name": "doanduy-custom-r1-run1-sysupgrade.bin", "browser_download_url": "u", "updated_at": "2026-12-28T00:00:00Z", "size": 100}],
+            "evidence": {},
+        }
+        pop_bytes = base64.b64encode(json.dumps(populated_prev).encode()).decode()
+        starter = [_file_asset("doanduy-custom-starter.bin", 99, "2026-12-29T00:00:00Z", state="starter")]
+        api.side_effect = [
+            json.dumps({"sha": "s1", "content": pop_bytes}).encode(),
+            b'{"id":1}',
+            json.dumps([starter]).encode(),
+        ]
+        with self.assertRaises(ValueError):
+            custom_index.refresh()
+
+        empty_prev = {"schema": 2, "updated_at": "2026-12-28T00:00:00Z", "assets": [], "evidence": {}}
+        empty_raw = (json.dumps(empty_prev, sort_keys=True, indent=2) + "\n").encode()
+        api.reset_mock()
+        api.side_effect = [
+            json.dumps({"sha": "s2", "content": base64.b64encode(empty_raw).decode()}).encode(),
+            b'{"id":1}',
+            b'[[]]',
+        ]
+        custom_index.refresh()
+        # Only GET contents, GET release, GET assets — zero PUT because timestamp is preserved!
+        self.assertEqual(api.call_count, 3)
