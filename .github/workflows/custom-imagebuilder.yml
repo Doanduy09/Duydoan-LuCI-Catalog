@@ -1,4 +1,5 @@
 name: Custom LuCI ImageBuilder (25.12 Fast Pack)
+run-name: "Custom LuCI ${{ inputs.profile }} | ${{ inputs.ib_tag }}"
 
 on:
   workflow_dispatch:
@@ -146,8 +147,13 @@ jobs:
               text=True,
           ))
           assets = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel.get("assets") or []}
-          ib_assets = sorted(n for n in assets if n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
-          if not ib_assets or "SHA256SUMS" not in assets:
+          def is_ib_meta_asset(n: str) -> bool:
+              return (
+                  n in ("imagebuilder.tar.zst", "SHA256SUMS", "manifests.tar", "baseline-profiles.json", "source-commit.txt", "imagebuilder.sha256")
+                  or bool(re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
+              )
+          ib_assets = sorted(n for n in assets if is_ib_meta_asset(n))
+          if not any(n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n) for n in ib_assets) or "SHA256SUMS" not in assets:
               raise SystemExit(f"Release {ib_tag} is missing imagebuilder archive (or parts) or SHA256SUMS")
           ib_ver = hashlib.sha256("|".join(f"{n}:{assets[n]}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
 
@@ -219,8 +225,13 @@ jobs:
               base.mkdir(parents=True, exist_ok=True)
               rel = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{tag}"], text=True))
               assets_ver = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel.get("assets") or []}
-              ib_assets = sorted(n for n in assets_ver if n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
-              if not ib_assets or "SHA256SUMS" not in assets_ver:
+              def is_ib_meta_asset(n: str) -> bool:
+                  return (
+                      n in ("imagebuilder.tar.zst", "SHA256SUMS", "manifests.tar", "baseline-profiles.json", "source-commit.txt", "imagebuilder.sha256")
+                      or bool(re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
+                  )
+              ib_assets = sorted(n for n in assets_ver if is_ib_meta_asset(n))
+              if not any(n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n) for n in ib_assets) or "SHA256SUMS" not in assets_ver:
                   raise SystemExit(f"Release {tag} is missing imagebuilder archive (or parts) or SHA256SUMS")
               dl_ib_ver = hashlib.sha256("|".join(f"{n}:{assets_ver[n]}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
               exp_ib_ver = os.environ.get("EXPECTED_IB_VER", "").strip()
@@ -274,6 +285,24 @@ jobs:
               chk = subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base)
               if chk.returncode != 0:
                   raise RuntimeError("SHA256SUMS check failed (possible concurrent generation swap)")
+              missing_digest = False
+              for name in ["SHA256SUMS", *names]:
+                  exp_digest = str(assets_ver.get(name) or "")
+                  if exp_digest.startswith("sha256:"):
+                      fp = base / name
+                      with fp.open("rb") as fh:
+                          got_digest = "sha256:" + hashlib.file_digest(fh, "sha256").hexdigest()
+                      if got_digest != exp_digest:
+                          raise RuntimeError(f"Asset digest mismatch for {name}: expected={exp_digest} got={got_digest} (concurrent release swap)")
+                  else:
+                      missing_digest = True
+              if missing_digest:
+                  rel_after = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/releases/tags/{tag}"], text=True))
+                  assets_ver_after = {a["name"]: a.get("digest") or str(a["updated_at"]) for a in rel_after.get("assets") or []}
+                  ib_assets_after = sorted(n for n in assets_ver_after if is_ib_meta_asset(n))
+                  post_ib_ver = hashlib.sha256("|".join(f"{n}:{assets_ver_after[n]}" for n in ib_assets_after).encode("utf-8")).hexdigest()[:12]
+                  if post_ib_ver != dl_ib_ver:
+                      raise SystemExit(f"ImageBuilder generation changed during download for {tag}: before={dl_ib_ver} after={post_ib_ver}")
               return sum_lines, part_names
 
           for gen_try in (1, 2):
@@ -471,10 +500,18 @@ jobs:
         run: |
           if [ -d "$RUNNER_TEMP/custom-ib-base/_mf_dl" ] || [ -f "$RUNNER_TEMP/custom-ib-base/baseline.manifest" ]; then
             rm -rf "$RUNNER_TEMP/custom-ib-base/_mf_dl" "$RUNNER_TEMP/custom-ib-base/baseline.manifest"
-            if [ -f "$RUNNER_TEMP/custom-ib-base/SHA256SUMS" ]; then
-              grep -vE '[[:space:]](\./)?baseline\.manifest$' "$RUNNER_TEMP/custom-ib-base/SHA256SUMS" > "$RUNNER_TEMP/custom-ib-base/SHA256SUMS.clean" || true
-              mv "$RUNNER_TEMP/custom-ib-base/SHA256SUMS.clean" "$RUNNER_TEMP/custom-ib-base/SHA256SUMS"
-            fi
+            python3 - <<'PYEOF'
+          import os, re
+          from pathlib import Path
+
+          sums = Path(os.environ["RUNNER_TEMP"]) / "custom-ib-base" / "SHA256SUMS"
+          if sums.is_file():
+              lines = sums.read_text(encoding="utf-8").splitlines()
+              kept = [ln for ln in lines if not re.search(r"\s(?:\./)?baseline\.manifest$", ln)]
+              tmp = sums.with_suffix(".clean")
+              tmp.write_text(("\n".join(kept) + "\n") if kept else "", encoding="utf-8")
+              os.replace(tmp, sums)
+          PYEOF
           fi
 
       - name: Save ImageBuilder base cache (Tier-2)

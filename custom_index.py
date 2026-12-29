@@ -13,12 +13,18 @@ ASSET_NAME_RE = re.compile(r"doanduy-[A-Za-z0-9_.+-]+")
 SHA256_HEX_RE = re.compile(r"[0-9a-f]{64}")
 SHA256_DIGEST_RE = re.compile(r"sha256:([0-9a-f]{64})")
 RUN_STEM_RE = re.compile(r"-run(\d+)$")
+PKG_NAME_RE = re.compile(r"[a-z0-9][a-z0-9+._-]{0,80}")
+TIMING_KEY_RE = re.compile(r"[a-z0-9_]{1,40}")
 FW_EXTS = (".bin", ".itb", ".ubi", ".img.gz")
+FW_SUFFIX_RE = re.compile(
+    r"-(?:squashfs-)?(?:sysupgrade|factory|combined-efi|combined|initramfs(?:-kernel)?|kernel|recovery)$",
+    re.I,
+)
 LEGACY_COMPANION_RE = re.compile(
     r"^(?:\.(?:evidence\.json|manifest|sha256sums|bin|itb|ubi|img\.gz)"
-    r"|-(?:squashfs-)?(?:sysupgrade|factory|combined-efi|combined|initramfs(?:-kernel)?)\.(?:bin|itb|ubi|img\.gz))$"
+    r"|-(?:squashfs-)?(?:sysupgrade|factory|combined-efi|combined|initramfs(?:-kernel)?|kernel|recovery)\.(?:bin|itb|ubi|img\.gz))$"
 )
-PUBLIC_EVIDENCE_FIELDS = (
+SCALAR_EVIDENCE_FIELDS = (
     "profile",
     "target",
     "ib_tag",
@@ -26,9 +32,7 @@ PUBLIC_EVIDENCE_FIELDS = (
     "image",
     "image_sha256",
     "imagebuilder_sha256",
-    "requested",
     "source_commit",
-    "timings",
 )
 MAX_GROUPS = 140
 MAX_TOTAL_ASSETS = 750
@@ -60,10 +64,55 @@ def _extract_sha256(asset):
     return m.group(1) if m else ""
 
 
+def _asset_build_stem(name):
+    s = str(name or "")
+    for suf in (".evidence.json", ".manifest", ".sha256sums"):
+        if s.lower().endswith(suf):
+            return s[: -len(suf)]
+    low = s.lower()
+    for ext in FW_EXTS:
+        if low.endswith(ext):
+            s = s[: -len(ext)]
+            break
+    return FW_SUFFIX_RE.sub("", s)
+
+
+def _extract_run_id(stem):
+    m = RUN_STEM_RE.search(str(stem or ""))
+    return m.group(1) if m else ""
+
+
+def _belongs_to_stem(asset_name, ev_stem):
+    if not isinstance(asset_name, str) or not ASSET_NAME_RE.fullmatch(asset_name):
+        return False
+    run_id = _extract_run_id(ev_stem)
+    if run_id:
+        return _extract_run_id(_asset_build_stem(asset_name)) == run_id
+    return asset_name.startswith(ev_stem) and bool(LEGACY_COMPANION_RE.fullmatch(asset_name[len(ev_stem):]))
+
+
 def sanitize_evidence_entry(source):
     if not isinstance(source, dict):
         return {"custom_lan_ip": False, "custom_hostname": False}
-    entry = {k: source[k] for k in PUBLIC_EVIDENCE_FIELDS if k in source}
+    entry = {}
+    for k in SCALAR_EVIDENCE_FIELDS:
+        if k in source:
+            v = source[k]
+            if isinstance(v, str) or (k == "run_id" and isinstance(v, int) and not isinstance(v, bool)):
+                entry[k] = v
+    raw_req = source.get("requested")
+    if isinstance(raw_req, list):
+        entry["requested"] = [x for x in raw_req if isinstance(x, str) and PKG_NAME_RE.fullmatch(x)]
+    raw_timings = source.get("timings")
+    if isinstance(raw_timings, dict):
+        entry["timings"] = {
+            k: v
+            for k, v in raw_timings.items()
+            if isinstance(k, str)
+            and TIMING_KEY_RE.fullmatch(k)
+            and isinstance(v, (int, float))
+            and not isinstance(v, bool)
+        }
     raw_extra = source.get("extra_images")
     if isinstance(raw_extra, list):
         safe_extra = []
@@ -126,7 +175,7 @@ def _collect_evidence(assets, read, prev_index=None):
     return evidence
 
 
-def make_index(assets, read, prev_index=None, evidence_map=None):
+def make_index(assets, read, prev_index=None, evidence_map=None, allow_empty=False, now=None):
     prev_sha, prev_ev = ({}, {}) if evidence_map is not None else _build_prev_evidence_cache(prev_index)
     files, evidence = [], {}
     for asset in assets:
@@ -155,6 +204,9 @@ def make_index(assets, read, prev_index=None, evidence_map=None):
             source = read(asset)
         evidence[stem] = sanitize_evidence_entry(source)
     if not files:
+        if allow_empty:
+            ts = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            return {"schema": 2, "updated_at": ts, "assets": [], "evidence": {}}
         raise ValueError("No published custom ROM assets")
     return {"schema": 2, "updated_at": max(a["updated_at"] for a in files),
             "assets": files, "evidence": evidence}
@@ -209,11 +261,11 @@ def prune_release_groups(
             if exact_nm in uploaded_by_name:
                 g_names.append(exact_nm)
         primary_img = ev.get("image") if isinstance(ev.get("image"), str) else ""
-        if primary_img and primary_img in uploaded_by_name:
+        if primary_img and primary_img in uploaded_by_name and _belongs_to_stem(primary_img, stem):
             g_names.append(primary_img)
         for item in ev.get("extra_images") or []:
             ex_nm = item.get("name") if isinstance(item, dict) else item
-            if isinstance(ex_nm, str) and ex_nm in uploaded_by_name:
+            if isinstance(ex_nm, str) and ex_nm in uploaded_by_name and _belongs_to_stem(ex_nm, stem):
                 g_names.append(ex_nm)
         group_assets = []
         seen_k = set()
@@ -226,28 +278,16 @@ def prune_release_groups(
                 group_assets.append(a)
         groups[stem] = {"stem": stem, "ev": ev, "assets": group_assets}
 
-    # Claim remaining companion assets belonging to run-tagged or legacy stems (longest stem first).
+    # Claim remaining companion assets belonging strictly to this group's run ID or legacy stem.
     for stem in ev_stems:
         g = groups[stem]
-        m_run = RUN_STEM_RE.search(stem)
-        if m_run:
-            run_tok = f"-run{m_run.group(1)}"
-            for nm, a in uploaded_by_name.items():
-                k = asset_key(a)
-                if k in claimed_keys:
-                    continue
-                if f"{run_tok}-" in nm or f"{run_tok}." in nm:
-                    claimed_keys.add(k)
-                    g["assets"].append(a)
-        else:
-            prefix = stem
-            for nm, a in uploaded_by_name.items():
-                k = asset_key(a)
-                if k in claimed_keys:
-                    continue
-                if nm.startswith(prefix) and LEGACY_COMPANION_RE.fullmatch(nm[len(prefix):]):
-                    claimed_keys.add(k)
-                    g["assets"].append(a)
+        for nm, a in uploaded_by_name.items():
+            k = asset_key(a)
+            if k in claimed_keys:
+                continue
+            if _belongs_to_stem(nm, stem):
+                claimed_keys.add(k)
+                g["assets"].append(a)
 
     for a in assets:
         k = asset_key(a)
@@ -294,7 +334,8 @@ def prune_release_groups(
         ):
             kept_assets += len(g_assets)
         else:
-            to_delete.extend(g_assets)
+            # Delete companions first and .evidence.json last so partial failure stays recoverable.
+            to_delete.extend(sorted(g_assets, key=lambda a: (1 if (a.get("name") or "").endswith(".evidence.json") else 0, a.get("name") or "")))
 
     deleted_keys = set()
     for a in to_delete:
@@ -351,7 +392,7 @@ def refresh():
 
         evidence_map = _collect_evidence(all_assets, read, prev_index=prev_index)
         remaining_assets = prune_release_groups(all_assets, evidence_map, delete_asset)
-        index = make_index(remaining_assets, read, evidence_map=evidence_map)
+        index = make_index(remaining_assets, read, evidence_map=evidence_map, allow_empty=True)
         payload = (json.dumps(index, sort_keys=True, indent=2) + "\n").encode()
         if prev_bytes is not None and prev_bytes == payload:
             return

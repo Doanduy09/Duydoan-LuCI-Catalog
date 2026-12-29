@@ -68,14 +68,81 @@ class ReleaseTests(unittest.TestCase):
         a = dict(name="doanduy-custom-test.evidence.json", state="uploaded", size=1,
                  updated_at="2026-01-01", browser_download_url="https://example.test")
         for data in ({"lan_ip": "10.0.0.1", "hostname": "hidden", "run_id": "9", "wifi_key": "pw123456",
-                      "imagebuilder_sha256": "abc123", "extra_images": [{"name": "doanduy-custom-test-factory.bin", "secret": "x"}]},
+                      "imagebuilder_sha256": "abc123",
+                      "requested": ["luci-app-sqm", {"hostname": "nested-leak"}, "BAD PKG"],
+                      "timings": {"total_s": 12.5, "secret": "leak-val", "flag": True},
+                      "extra_images": [{"name": "doanduy-custom-test-factory.bin", "secret": "x"}]},
                      {"custom_lan_ip": True}):
             idx = custom_index.make_index([a], lambda _: data)
             self.assertNotIn("10.0.0.1", str(idx))
             self.assertNotIn("hidden", str(idx))
             self.assertNotIn("pw123456", str(idx))
             self.assertNotIn("secret", str(idx))
+            self.assertNotIn("nested-leak", str(idx))
+            self.assertNotIn("leak-val", str(idx))
             self.assertTrue(idx["evidence"]["doanduy-custom-test"]["custom_lan_ip"])
+            if "requested" in idx["evidence"]["doanduy-custom-test"]:
+                self.assertEqual(idx["evidence"]["doanduy-custom-test"]["requested"], ["luci-app-sqm"])
+                self.assertEqual(idx["evidence"]["doanduy-custom-test"]["timings"], {"total_s": 12.5})
+
+    def test_prune_blocks_cross_group_claim_and_deletes_evidence_last(self):
+        now = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
+        old_ts = (now - timedelta(days=20)).isoformat().replace("+00:00", "Z")
+        fresh_ts = (now - timedelta(hours=2)).isoformat().replace("+00:00", "Z")
+
+        old_stem = "doanduy-custom-r1-sqm-run100"
+        other_stem = "doanduy-custom-r1-sqm-run200"
+        nested_stem = "doanduy-custom-r1-run100-extra-run999"
+
+        assets = [
+            _ev_asset(old_stem, 1, "1" * 64, old_ts),
+            _file_asset(f"{old_stem}-sysupgrade.bin", 2, old_ts),
+            _file_asset(f"{old_stem}.manifest", 3, old_ts),
+            # Another run's firmware must NOT be stolen via malicious/buggy evidence or substring match!
+            _ev_asset(other_stem, 4, "2" * 64, fresh_ts),
+            _file_asset(f"{other_stem}-sysupgrade.bin", 5, fresh_ts),
+            _ev_asset(nested_stem, 6, "3" * 64, fresh_ts),
+            _file_asset(f"{nested_stem}-sysupgrade.bin", 7, fresh_ts),
+        ]
+        ev_map = {
+            old_stem: {"image": f"{old_stem}-sysupgrade.bin", "extra_images": [{"name": f"{other_stem}-sysupgrade.bin"}]},
+            other_stem: {"image": f"{other_stem}-sysupgrade.bin"},
+            nested_stem: {"image": f"{nested_stem}-sysupgrade.bin"},
+        }
+        del_order = []
+        rem = custom_index.prune_release_groups(assets, ev_map, lambda a: del_order.append(a["name"]), now=now)
+        # Only old_stem's own assets deleted, with .evidence.json strictly LAST!
+        self.assertEqual(del_order[-1], f"{old_stem}.evidence.json")
+        self.assertEqual(set(del_order), {f"{old_stem}-sysupgrade.bin", f"{old_stem}.manifest", f"{old_stem}.evidence.json"})
+        self.assertEqual({a["id"] for a in rem}, {4, 5, 6, 7})
+
+    def test_prune_all_expired_updates_empty_index(self):
+        old_ts = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        stem = "doanduy-custom-old-sqm-run11"
+        assets = [
+            _ev_asset(stem, 1, "a" * 64, old_ts),
+            _file_asset(f"{stem}-sysupgrade.bin", 2, old_ts),
+        ]
+        ev_data = json.dumps({"profile": "old", "image": f"{stem}-sysupgrade.bin", "imagebuilder_sha256": "b" * 64}).encode()
+        with patch.dict("os.environ", GITHUB_REPOSITORY="example/test"), \
+                patch("custom_index.Path.exists", return_value=True), \
+                patch("custom_index.time.sleep"), \
+                patch("custom_index.gh") as api:
+            api.side_effect = [
+                b'{"sha":"oldsha","content":""}',
+                b'{"id":1}',
+                json.dumps([assets]).encode(),
+                ev_data,
+                b'',  # DELETE firmware
+                b'',  # DELETE evidence
+                b'{}',  # PUT empty index
+            ]
+            custom_index.refresh()
+            put_call = api.call_args
+            self.assertEqual(put_call.kwargs["body"]["sha"], "oldsha")
+            written = json.loads(base64.b64decode(put_call.kwargs["body"]["content"]).decode())
+            self.assertEqual(written["assets"], [])
+            self.assertEqual(written["evidence"], {})
 
     def test_evidence_reuse_and_sanitization(self):
         sha_same = "a" * 64
@@ -188,7 +255,7 @@ class ReleaseTests(unittest.TestCase):
             assets.append(_file_asset(f"{stem}-factory.bin", aid, ts)); aid += 1
             assets.append(_file_asset(f"{stem}.manifest", aid, ts)); aid += 1
             assets.append(_file_asset(f"{stem}.sha256sums", aid, ts)); aid += 1
-            assets.append(_file_asset(f"{stem}-extra.bin", aid, ts)); aid += 1
+            assets.append(_file_asset(f"{stem}-combined.bin", aid, ts)); aid += 1
         # Add 10 unknown protected assets -> available=740 -> floor(740/6)=123 kept groups
         for j in range(10):
             ts = (now - timedelta(days=30)).isoformat().replace("+00:00", "Z")
@@ -196,13 +263,16 @@ class ReleaseTests(unittest.TestCase):
 
         fail_id = assets[-11]["id"]
         deleted = []
+        failed = []
 
         def del_fn(a):
             if a["id"] == fail_id:
+                failed.append(a["id"])
                 raise RuntimeError("delete failed")
             deleted.append(a["id"])
 
         rem = custom_index.prune_release_groups(assets, ev_map, del_fn, now=now)
+        self.assertEqual(failed, [fail_id])
         self.assertEqual(len(rem), 123 * 6 + 10 + 1)
         self.assertIn(fail_id, {a["id"] for a in rem})
 
