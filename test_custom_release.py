@@ -356,6 +356,7 @@ class ReleaseTests(unittest.TestCase):
                 stem: {
                     "custom_hostname": False,
                     "custom_lan_ip": False,
+                    "image": f"{stem}-sysupgrade.bin",
                     "imagebuilder_sha256": "9" * 64,
                 }
             },
@@ -1137,3 +1138,62 @@ class ReleaseTests(unittest.TestCase):
                 self.assertTrue(saved["pending_deletes"][0]["suspended"])
             else:
                 self.assertFalse(any("PUT" in c.args for c in api.call_args_list))
+
+    @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
+    @patch("custom_index.Path.exists", return_value=True)
+    @patch("custom_index.time.sleep")
+    @patch("custom_index.gh")
+    def test_r9_merge_gates_malformed_primary_types_and_companion_ids(self, api, sleep, exists):
+        old_ts = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sa = "doanduy-custom-ga-sqm-run10"
+        ev_a = _ev_asset(sa, 1, "a" * 64, old_ts)
+        fw_a = _file_asset(f"{sa}-sysupgrade.bin", 2, old_ts)
+        mf_a = _file_asset(f"{sa}.manifest", 6, old_ts)
+
+        # Gate 5 (R7-2 Ext A): Non-string/empty/null primary declarations MUST stay protected across full refresh()!
+        for bad_image in ([mf_a["name"]], 42, {}, False, None, ""):
+            with self.subTest(bad_image=bad_image):
+                st = {"index_obj": {"schema": 2, "updated_at": old_ts, "assets": [], "evidence": {}}}
+                raw_ev = json.dumps({"profile": "ga", "image": bad_image, "imagebuilder_sha256": "a" * 64}).encode()
+                def sim_gh(route, *args, body=None, _raw=raw_ev):
+                    if route.endswith("/contents/" + custom_index.INDEX) and "--method" not in args:
+                        return json.dumps({"sha": "s1", "content": base64.b64encode(json.dumps(st["index_obj"]).encode()).decode()}).encode()
+                    if route.endswith("/contents/" + custom_index.INDEX) and "PUT" in args:
+                        st["index_obj"] = json.loads(base64.b64decode(body["content"]).decode())
+                        return b'{"content":{"sha":"s2"}}'
+                    if route.endswith("/releases/tags/custom-roms"):
+                        return b'{"id":1}'
+                    if "/assets?per_page=100" in route:
+                        return json.dumps([[ev_a, fw_a, mf_a]]).encode()
+                    if "/releases/assets/1" in route and "--method" not in args:
+                        return _raw
+                    raise AssertionError(f"Must not DELETE on malformed image={bad_image!r}: {route} {args}")
+                api.side_effect = sim_gh
+                custom_index.refresh()
+                custom_index.refresh()
+                self.assertEqual(len(st["index_obj"]["assets"]), 3)
+                self.assertNotIn("_invalid_image", st["index_obj"]["evidence"][sa])
+
+        # Gate 6 (R7-2 Ext B): Malformed companion IDs (None or "6") protect entire group with 0 PUTs & 0 DELETEs!
+        for bad_cid in (None, "6"):
+            with self.subTest(bad_companion_id=bad_cid):
+                bad_mf = _file_asset(f"{sa}.manifest", bad_cid, old_ts)
+                raw_good_ev = json.dumps({"profile": "ga", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64}).encode()
+                p = custom_index.plan_prune_groups([ev_a, fw_a, bad_mf], {sa: {"image": fw_a["name"]}})
+                self.assertEqual(p["executable_pending"], {})
+                self.assertEqual(p["active_pending"], {})
+                idx_prev = {"schema": 2, "updated_at": old_ts, "assets": [], "evidence": {}}
+                api.reset_mock()
+                api.side_effect = [
+                    json.dumps({"sha": "s1", "content": base64.b64encode(json.dumps(idx_prev).encode()).decode()}).encode(),
+                    b'{"id":1}',
+                    json.dumps([[ev_a, fw_a, bad_mf]]).encode(),
+                    raw_good_ev,
+                    b'{"content":{"sha":"s2"}}',
+                ]
+                custom_index.refresh()
+                self.assertFalse(any("DELETE" in c.args for c in api.call_args_list))
+                for c in api.call_args_list:
+                    if "PUT" in c.args:
+                        saved = json.loads(base64.b64decode(c.kwargs["body"]["content"]).decode())
+                        self.assertNotIn("pending_deletes", saved)

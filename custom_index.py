@@ -205,6 +205,26 @@ def _build_prev_evidence_cache(prev_index):
     return prev_sha, prev_ev
 
 
+def _is_valid_asset_id(val):
+    return isinstance(val, int) and not isinstance(val, bool) and val > 0
+
+
+def _has_malformed_image_field(raw_ev):
+    if not isinstance(raw_ev, dict):
+        return True
+    if "image" not in raw_ev:
+        return False
+    v = raw_ev["image"]
+    return not (isinstance(v, str) and bool(v.strip()))
+
+
+def _collect_planner_evidence_entry(source):
+    entry = sanitize_evidence_entry(source)
+    if _has_malformed_image_field(source) or (isinstance(source, dict) and source.get("_invalid_image")):
+        entry["_invalid_image"] = True
+    return entry
+
+
 def _collect_evidence(assets, read, prev_index=None):
     prev_sha, prev_ev = _build_prev_evidence_cache(prev_index)
     evidence = {}
@@ -221,11 +241,12 @@ def _collect_evidence(assets, read, prev_index=None):
             isinstance(cached, dict)
             and isinstance(cached.get("imagebuilder_sha256"), str)
             and cached["imagebuilder_sha256"].strip()
+            and _is_valid_declared_primary_name(stem, cached.get("image"))
         ):
             source = cached
         else:
             source = read(asset)
-        evidence[stem] = sanitize_evidence_entry(source)
+        evidence[stem] = _collect_planner_evidence_entry(source)
     return evidence
 
 
@@ -354,9 +375,13 @@ def _is_valid_declared_primary_name(stem, primary_img):
 def _has_declared_primary(stem, up_by_name, ev_entry):
     if f"{stem}.evidence.json" not in up_by_name:
         return False
+    if ev_entry is not None and not isinstance(ev_entry, dict):
+        return False
     ev = ev_entry if isinstance(ev_entry, dict) else {}
-    raw_img = ev.get("image")
-    if raw_img is not None and raw_img != "":
+    if ev.get("_invalid_image"):
+        return False
+    if "image" in ev:
+        raw_img = ev["image"]
         return _is_valid_declared_primary_name(stem, raw_img) and (raw_img in up_by_name)
     return any(n.lower().endswith(FW_EXTS) for n in up_by_name)
 
@@ -628,12 +653,13 @@ def plan_prune_groups(
     claimed_keys = set()
     groups = {}
     for stem in ev_stems:
-        ev = evidence_by_stem.get(stem) or {}
+        raw_ev = evidence_by_stem.get(stem)
+        ev = raw_ev if isinstance(raw_ev, dict) else {}
         g_names = []
         for exact_nm in (f"{stem}.evidence.json", f"{stem}.manifest", f"{stem}.sha256sums"):
             if exact_nm in uploaded_by_name and owners_by_name.get(exact_nm) == [stem]:
                 g_names.append(exact_nm)
-        raw_img = ev.get("image")
+        raw_img = ev.get("image") if not ev.get("_invalid_image") else ""
         primary_img = raw_img if _is_valid_declared_primary_name(stem, raw_img) else ""
         if primary_img and primary_img in uploaded_by_name and owners_by_name.get(primary_img) == [stem]:
             g_names.append(primary_img)
@@ -650,7 +676,7 @@ def plan_prune_groups(
                 seen_k.add(k)
                 claimed_keys.add(k)
                 group_assets.append(a)
-        groups[stem] = {"stem": stem, "ev": ev, "assets": group_assets}
+        groups[stem] = {"stem": stem, "ev": raw_ev, "assets": group_assets}
 
     for stem in ev_stems:
         g = groups[stem]
@@ -675,22 +701,35 @@ def plan_prune_groups(
     for stem, g in groups.items():
         g_assets = g["assets"]
         names_in_group = {a.get("name") or "" for a in g_assets}
-        ev = g["ev"]
-        raw_img = ev.get("image")
-        if raw_img is not None and raw_img != "":
-            if _is_valid_declared_primary_name(stem, raw_img):
-                primary_img = raw_img
-                has_primary = primary_img in names_in_group
-            else:
+        raw_ev = g["ev"]
+        if raw_ev is not None and not isinstance(raw_ev, dict):
+            primary_img = ""
+            has_primary = False
+        else:
+            ev = raw_ev if isinstance(raw_ev, dict) else {}
+            if ev.get("_invalid_image"):
                 primary_img = ""
                 has_primary = False
-        else:
-            primary_img = ""
-            has_primary = any(n.lower().endswith(FW_EXTS) for n in names_in_group)
+            elif "image" in ev:
+                raw_img = ev["image"]
+                if _is_valid_declared_primary_name(stem, raw_img):
+                    primary_img = raw_img
+                    has_primary = primary_img in names_in_group
+                else:
+                    primary_img = ""
+                    has_primary = False
+            else:
+                primary_img = ""
+                has_primary = any(n.lower().endswith(FW_EXTS) for n in names_in_group)
         timestamps = [_parse_ts(a.get("updated_at")) for a in g_assets]
+        valid_ids = (
+            all(_is_valid_asset_id(a.get("id")) for a in g_assets)
+            and len({a["id"] for a in g_assets}) == len(g_assets)
+        )
         if (
             stem in ambiguous_stems
             or not has_primary
+            or not valid_ids
             or f"{stem}.evidence.json" not in names_in_group
             or not timestamps
             or any(t is None for t in timestamps)
@@ -738,10 +777,20 @@ def plan_prune_groups(
             (a for a in g_assets if a is not ev_asset and asset_key(a) not in primary_keys),
             key=lambda a: a.get("name") or "",
         )
-        opt_ids = [int(a["id"]) for a in optional_assets if isinstance(a.get("id"), int) and not isinstance(a.get("id"), bool)]
-        pri_ids = [int(a["id"]) for a in primary_assets if isinstance(a.get("id"), int) and not isinstance(a.get("id"), bool)]
+        opt_ids = [int(a["id"]) for a in optional_assets if _is_valid_asset_id(a.get("id"))]
+        pri_ids = [int(a["id"]) for a in primary_assets if _is_valid_asset_id(a.get("id"))]
         ev_id = ev_asset.get("id")
-        ev_id = int(ev_id) if isinstance(ev_id, int) and not isinstance(ev_id, bool) else None
+        ev_id = int(ev_id) if _is_valid_asset_id(ev_id) else None
+        if (
+            len(opt_ids) != len(optional_assets)
+            or len(pri_ids) != len(primary_assets)
+            or not pri_ids
+            or ev_id is None
+            or len(set(opt_ids) | set(pri_ids) | {ev_id}) != len(g_assets)
+        ):
+            for a in g_assets:
+                protected_keys.add(asset_key(a))
+            continue
         candidate_records[stem] = {
             "stem": stem,
             "optional_ids": opt_ids,
@@ -928,7 +977,7 @@ def execute_prune_plan(assets, plan, delete_asset, fetch_assets=None, read_evide
                             evidence_map.pop(stem, None)
                         if read_evidence is not None:
                             try:
-                                live_ev_entry = sanitize_evidence_entry(read_evidence(live_ev_asset))
+                                live_ev_entry = _collect_planner_evidence_entry(read_evidence(live_ev_asset))
                                 if isinstance(evidence_map, dict):
                                     evidence_map[stem] = live_ev_entry
                             except Exception as exc:
