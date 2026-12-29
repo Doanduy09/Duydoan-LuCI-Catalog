@@ -721,6 +721,29 @@ def accelerate_imagebuilder(builder: Path) -> list[str]:
             if rmk_new != rmk_txt:
                 rootfs_mk.write_text(rmk_new, encoding="utf-8")
                 applied.append("batch-tar-delete")
+
+    # Speedup 3: Rewrite libdeflate-gzip brute-force -12 to -6 (~20x faster on x86/64 512MB images, still beats gzip -9)
+    ld_gz = builder / "staging_dir" / "host" / "bin" / "libdeflate-gzip"
+    ld_gz_real = builder / "staging_dir" / "host" / "bin" / "libdeflate-gzip.real"
+    if ld_gz.is_file() and not ld_gz.is_symlink() and os.access(ld_gz, os.X_OK) and not ld_gz_real.exists():
+        ld_gz.rename(ld_gz_real)
+        ld_gz.write_text(
+            "#!/bin/sh\n"
+            "n=$#\n"
+            "i=0\n"
+            'while [ "$i" -lt "$n" ]; do\n'
+            "  a=$1\n"
+            "  shift\n"
+            '  [ "$a" = "-12" ] && a="-6"\n'
+            '  set -- "$@" "$a"\n'
+            "  i=$((i + 1))\n"
+            "done\n"
+            'exec "${0}.real" "$@"\n',
+            encoding="utf-8",
+            newline="\n",
+        )
+        ld_gz.chmod(0o755)
+        applied.append("fast-libdeflate-l6")
     return applied
 
 
@@ -882,7 +905,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
                 itype = im.get("type") or ""
                 if not iname or iname == entry["name"] or Path(iname).name != iname:
                     continue
-                if itype in ("factory", "initramfs", "kernel", "recovery") and (target_dir / iname).is_file():
+                if itype in ("factory", "initramfs", "kernel", "recovery", "combined", "combined-efi") and (target_dir / iname).is_file():
                     src_sha = digest(target_dir / iname)
                     if src_sha != im.get("sha256"):
                         raise ValueError(f"Digest mismatch for extra image {iname}")

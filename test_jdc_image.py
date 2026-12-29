@@ -1,5 +1,8 @@
 import json
+import os
 from pathlib import Path
+import shutil
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -385,6 +388,83 @@ other:
         # Distinct content colliding on same destination filename MUST raise ValueError.
         with self.assertRaisesRegex(ValueError, "Destination filename collision"):
             run_case(b"factory-two")
+
+    def test_fast_libdeflate_wrapper_and_x86_combined_extra_images(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bdir = root / "ib"
+            bindir = bdir / "staging_dir/host/bin"
+            bindir.mkdir(parents=True)
+            real_bin = bindir / "libdeflate-gzip"
+            real_bin.write_text("#!/usr/bin/env python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
+            real_bin.chmod(0o755)
+            applied = jdc_image.accelerate_imagebuilder(bdir)
+            self.assertIn("fast-libdeflate-l6", applied)
+            self.assertTrue((bindir / "libdeflate-gzip.real").is_file())
+            if os.name == "posix":
+                out = subprocess.check_output(
+                    [str(bindir / "libdeflate-gzip"), "-f", "-12", "-k", "-S", ".new", "file with space.img"],
+                    text=True,
+                )
+                self.assertEqual(json.loads(out), ["-f", "-6", "-k", "-S", ".new", "file with space.img"])
+                out_dec = subprocess.check_output([str(bindir / "libdeflate-gzip"), "-d", "x.gz"], text=True)
+                self.assertEqual(json.loads(out_dec), ["-d", "x.gz"])
+            # Idempotent second call
+            self.assertNotIn("fast-libdeflate-l6", jdc_image.accelerate_imagebuilder(bdir))
+
+            # Verify x86/64 combined & ext4-combined-efi extra images are all harvested with unique names
+            base = root / "base"
+            base.mkdir()
+            commit = "a" * 40
+            (base / "source-commit.txt").write_text(commit + "\n", encoding="utf-8")
+            (base / "baseline.manifest").write_text("base-files - 1\n", encoding="utf-8")
+            (base / "imagebuilder.tar.zst").write_bytes(b"archive")
+            sel = root / "sel.json"
+            sel.write_text(json.dumps({"targets": ["x86/64"], "profiles": ["*"], "packages": [{"name": "luci-app-sqm", "source": "feed"}]}), encoding="utf-8")
+            ib = root / "ib2"
+            tdir = ib / "bin/targets/x86/64"
+            tdir.mkdir(parents=True)
+            imgs_meta = []
+            for nm, fs, itype, payload in (
+                ("fw-sq-efi.img.gz", "squashfs", "combined-efi", b"sq-efi"),
+                ("fw-ext4-efi.img.gz", "ext4", "combined-efi", b"ext4-efi"),
+                ("fw-sq-bios.img.gz", "squashfs", "combined", b"sq-bios"),
+                ("fw-ext4-bios.img.gz", "ext4", "combined", b"ext4-bios"),
+            ):
+                p = tdir / nm
+                p.write_bytes(payload)
+                imgs_meta.append({"name": nm, "filesystem": fs, "type": itype, "sha256": jdc_image.digest(p)})
+            prof_json = {"target": "x86/64", "profiles": {"generic": {"images": imgs_meta}}}
+            (base / "baseline-profiles.json").write_text(json.dumps(prof_json), encoding="utf-8")
+            (tdir / "profiles.json").write_text(json.dumps(prof_json), encoding="utf-8")
+            (tdir / "openwrt-generic.manifest").write_text("base-files - 1\nluci-app-sqm - 2\n", encoding="utf-8")
+            (ib / "Makefile").write_text("", encoding="utf-8")
+            out_dir = root / "out"
+            def fake_extract(_arch, dst):
+                ib_dst = Path(dst) / "ib"
+                shutil.copytree(ib, ib_dst)
+                return "mock"
+            with patch.object(jdc_image, "extract_archive", side_effect=fake_extract), \
+                    patch.object(jdc_image, "accelerate_imagebuilder", return_value=["fast-libdeflate-l6"]), \
+                    patch.object(jdc_image, "scan_available_packages", return_value=({"luci-app-sqm"}, True)), \
+                    patch.object(jdc_image, "pick_temp_root", return_value=(str(root), False)), \
+                    patch.object(jdc_image.subprocess, "check_output", return_value="Default Packages: base-files\nAvailable Profiles:\ngeneric:\n    Packages: base-files\n"), \
+                    patch.object(jdc_image.subprocess, "run", return_value=Mock(returncode=0)):
+                jdc_image.build(
+                    base, out_dir, commit, "luci-app-sqm", selection_path=sel,
+                    target="x86/64", profile="generic", board="", prefix="doanduy-custom",
+                    profiles_baseline=True, skip_base_sha256=True,
+                )
+            ev = json.loads((out_dir / "evidence.json").read_text(encoding="utf-8"))
+            self.assertEqual(ev["image"], "doanduy-custom-generic-sqm-combined-efi.img.gz")
+            self.assertEqual(
+                sorted(x["name"] for x in ev["extra_images"]),
+                [
+                    "doanduy-custom-generic-sqm-ext4-combined-efi.img.gz",
+                    "doanduy-custom-generic-sqm-ext4-combined.img.gz",
+                    "doanduy-custom-generic-sqm-squashfs-combined.img.gz",
+                ],
+            )
 
 
 if __name__ == "__main__":
