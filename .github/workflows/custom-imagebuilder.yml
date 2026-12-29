@@ -657,8 +657,8 @@ jobs:
               ev_file = out / "evidence.json"
               ev = json.loads(ev_file.read_text(encoding="utf-8")) if ev_file.is_file() else {}
               base_dl = f"https://github.com/{repo}/releases/download/custom-roms/"
-              fw_exts = (".bin", ".itb", ".ubi", ".img.gz")
-              fw_files = sorted(p.name for p in out.iterdir() if p.is_file() and p.name.endswith(fw_exts)) if out.is_dir() else []
+              from jdc_image import SUPPORTED_FW_EXTS
+              fw_files = sorted(p.name for p in out.iterdir() if p.is_file() and p.name.lower().endswith(SUPPORTED_FW_EXTS)) if out.is_dir() else []
               lines = [
                   f"### ✅ Build thành công cho **`{profile}`**!",
                   f"- **ImageBuilder**: `{os.environ['IB_TAG']}`",

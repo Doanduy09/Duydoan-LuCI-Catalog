@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import jdc_image
 
@@ -258,6 +258,27 @@ other:
         ]:
             with self.assertRaises(ValueError):
                 jdc_image.validate_custom_wifi(bad_s, bad_k)
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            ov = out / "ov"
+            jdc_image._write_custom_wifi_overlay(ov, "TestSSID", "StrongPass!1")
+            det = (ov / "etc/uci-defaults/00-doanduy-custom-wifi-detect").read_text(encoding="utf-8")
+            scr = (ov / "etc/uci-defaults/zzzz-doanduy-custom-wifi").read_text(encoding="utf-8")
+            dat = ov / "etc/uci-defaults/.doanduy-custom-wifi.dat"
+            self.assertIn("doanduy_branding_init", det)
+            self.assertIn("preserved_upgrade", det)
+            self.assertIn("dd_cwifi", scr)
+            self.assertIn("doanduy_custom_wifi_failed", scr)
+            self.assertNotIn("DOANDUY*|", scr)
+            self.assertEqual(dat.read_text(encoding="utf-8"), "TestSSID\nStrongPass!1\n")
+            img = out / "doanduy-custom-test-sqm-sysupgrade.bin"
+            img.write_bytes(b"fw")
+            (out / "SHA256SUMS").write_text(f"{jdc_image.digest(img)}  {img.name}\n", encoding="utf-8")
+            (out / "evidence.json").write_text(json.dumps({
+                "profile": "test", "preset": "sqm", "image": img.name, "private_wifi": True
+            }), encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                jdc_image.prepare_release(out, "ib-test", "12345")
 
     def test_image_variant_validation_and_extension_contract(self):
         # Valid extensions and filesystems match live baseline-profiles.json inventory.
@@ -290,27 +311,80 @@ other:
                     {"name": bad_name, "filesystem": "", "type": "factory"},
                     profiles_baseline=True, is_primary=False,
                 )
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp)
-            ov = out / "ov"
-            jdc_image._write_custom_wifi_overlay(ov, "TestSSID", "StrongPass!1")
-            det = (ov / "etc/uci-defaults/00-doanduy-custom-wifi-detect").read_text(encoding="utf-8")
-            scr = (ov / "etc/uci-defaults/zzzz-doanduy-custom-wifi").read_text(encoding="utf-8")
-            dat = ov / "etc/uci-defaults/.doanduy-custom-wifi.dat"
-            self.assertIn("doanduy_branding_init", det)
-            self.assertIn("preserved_upgrade", det)
-            self.assertIn("dd_cwifi", scr)
-            self.assertIn("doanduy_custom_wifi_failed", scr)
-            self.assertNotIn("DOANDUY*|", scr)
-            self.assertEqual(dat.read_text(encoding="utf-8"), "TestSSID\nStrongPass!1\n")
-            img = out / "doanduy-custom-test-sqm-sysupgrade.bin"
-            img.write_bytes(b"fw")
-            (out / "SHA256SUMS").write_text(f"{jdc_image.digest(img)}  {img.name}\n", encoding="utf-8")
-            (out / "evidence.json").write_text(json.dumps({
-                "profile": "test", "preset": "sqm", "image": img.name, "private_wifi": True
-            }), encoding="utf-8")
-            with self.assertRaises(RuntimeError):
-                jdc_image.prepare_release(out, "ib-test", "12345")
+
+    def test_build_extra_image_collision_dedup_and_rejection(self):
+        def run_case(dup_bytes):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                base = root / "base"
+                base.mkdir()
+                out = root / "out"
+                sel = root / "selection.json"
+                commit = "a" * 40
+                (base / "source-commit.txt").write_text(commit + "\n", encoding="utf-8")
+                (base / "baseline.manifest").write_text("base-files - 1\n", encoding="utf-8")
+                (base / "imagebuilder.tar.zst").write_bytes(b"fake-ib")
+                prof_base = {
+                    "target": "mediatek/filogic",
+                    "profiles": {
+                        "dev": {
+                            "supported_devices": ["dev"],
+                            "images": [{"name": "sys.bin", "type": "sysupgrade", "filesystem": "squashfs", "sha256": "0" * 64}],
+                        }
+                    },
+                }
+                (base / "baseline-profiles.json").write_text(json.dumps(prof_base), encoding="utf-8")
+                sel.write_text(json.dumps({
+                    "target": "mediatek/filogic",
+                    "profile": "dev",
+                    "packages": [{"name": "luci-app-sqm", "source": "feeds"}],
+                }), encoding="utf-8")
+
+                def fake_extract(archive, dest):
+                    bdir = Path(dest) / "ib"
+                    bdir.mkdir()
+                    (bdir / "Makefile").write_text("all:\n", encoding="utf-8")
+                    tdir = bdir / "bin/targets/mediatek/filogic"
+                    tdir.mkdir(parents=True)
+                    (tdir / "sys.bin").write_bytes(b"sysupgrade-data")
+                    (tdir / "f1.bin").write_bytes(b"factory-one")
+                    (tdir / "f2.bin").write_bytes(dup_bytes)
+                    (tdir / "openwrt-mediatek-filogic-dev.manifest").write_text("base-files - 1\nluci-app-sqm - 1\n", encoding="utf-8")
+                    pjson = {
+                        "target": "mediatek/filogic",
+                        "profiles": {
+                            "dev": {
+                                "supported_devices": ["dev"],
+                                "images": [
+                                    {"name": "sys.bin", "type": "sysupgrade", "filesystem": "squashfs", "sha256": jdc_image.digest(tdir / "sys.bin")},
+                                    {"name": "f1.bin", "type": "factory", "filesystem": "", "sha256": jdc_image.digest(tdir / "f1.bin")},
+                                    {"name": "f2.bin", "type": "factory", "filesystem": "", "sha256": jdc_image.digest(tdir / "f2.bin")},
+                                ],
+                            }
+                        },
+                    }
+                    (tdir / "profiles.json").write_text(json.dumps(pjson), encoding="utf-8")
+                    return "mock"
+
+                with patch.object(jdc_image, "extract_archive", side_effect=fake_extract), \
+                        patch.object(jdc_image, "accelerate_imagebuilder", return_value=[]), \
+                        patch.object(jdc_image, "scan_available_packages", return_value=({"luci-app-sqm"}, True)), \
+                        patch.object(jdc_image, "pick_temp_root", return_value=(str(root), False)), \
+                        patch.object(jdc_image.subprocess, "check_output", return_value="Default Packages: base-files\nAvailable Profiles:\ndev:\n    Packages: base-files\n"), \
+                        patch.object(jdc_image.subprocess, "run", return_value=Mock(returncode=0)):
+                    jdc_image.build(
+                        base, out, commit, "luci-app-sqm", selection_path=sel,
+                        target="mediatek/filogic", profile="dev", board="dev", prefix="doanduy",
+                        profiles_baseline=True, skip_base_sha256=True,
+                    )
+                    return json.loads((out / "evidence.json").read_text(encoding="utf-8"))
+
+        # Identical content deduplicates cleanly to one extra image.
+        ev = run_case(b"factory-one")
+        self.assertEqual([x["name"] for x in ev["extra_images"]], ["doanduy-dev-sqm-factory.bin"])
+        # Distinct content colliding on same destination filename MUST raise ValueError.
+        with self.assertRaisesRegex(ValueError, "Destination filename collision"):
+            run_case(b"factory-two")
 
 
 if __name__ == "__main__":

@@ -127,17 +127,20 @@ class ReleaseTests(unittest.TestCase):
             _file_asset(f"{stem}-sysupgrade.bin", 2, old_ts),
         ]
         ev_data = json.dumps({"profile": "old", "image": f"{stem}-sysupgrade.bin", "imagebuilder_sha256": "b" * 64}).encode()
+        prev_obj = {"schema": 2, "updated_at": old_ts, "assets": [{"name": f"{stem}-sysupgrade.bin", "browser_download_url": f"https://example.test/{stem}-sysupgrade.bin", "updated_at": old_ts, "size": 1024}], "evidence": {}}
+        prev_b64 = base64.b64encode(json.dumps(prev_obj).encode()).decode()
         with patch.dict("os.environ", GITHUB_REPOSITORY="example/test"), \
                 patch("custom_index.Path.exists", return_value=True), \
                 patch("custom_index.time.sleep"), \
                 patch("custom_index.gh") as api:
             api.side_effect = [
-                b'{"sha":"oldsha","content":""}',
+                json.dumps({"sha": "oldsha", "content": prev_b64}).encode(),
                 b'{"id":1}',
                 json.dumps([assets]).encode(),
                 ev_data,
                 b'{"content":{"sha":"ckptsha"}}',  # pre-delete durable checkpoint PUT
                 b'',  # DELETE firmware
+                json.dumps([[{"id": 1, "name": f"{stem}.evidence.json", "state": "uploaded", "size": 100, "updated_at": old_ts, "browser_download_url": f"https://example.test/{stem}.evidence.json"}]]).encode(),  # live Stage-C check
                 b'',  # DELETE evidence
                 b'{}',  # PUT empty index
             ]
@@ -374,8 +377,9 @@ class ReleaseTests(unittest.TestCase):
     @patch("custom_index.gh")
     def test_retry(self, api, sleep, exists):
         page = b'[[{"name":"doanduy-example.bin","browser_download_url":"url","state":"uploaded","size":4,"updated_at":"now"}]]'
-        api.side_effect = [b'{"sha":"1","content":""}', b'{"id":1}', page, subprocess.CalledProcessError(1, "gh"),
-                           b'{"sha":"2","content":""}', b'{"id":1}', page, b'{}']
+        prev_b64 = base64.b64encode(json.dumps({"schema": 2, "updated_at": "2026-12-28T00:00:00Z", "assets": [], "evidence": {}}).encode()).decode()
+        api.side_effect = [json.dumps({"sha": "1", "content": prev_b64}).encode(), b'{"id":1}', page, subprocess.CalledProcessError(1, "gh"),
+                           json.dumps({"sha": "2", "content": prev_b64}).encode(), b'{"id":1}', page, b'{}']
         custom_index.refresh()
         self.assertEqual(api.call_args.kwargs["body"]["sha"], "2")
 
@@ -550,6 +554,7 @@ class ReleaseTests(unittest.TestCase):
             ev_data,
             "CKPT_PUT",
             b'',  # DELETE fw
+            json.dumps([[ev_a]]).encode(),  # live Stage-C check
             b'',  # DELETE ev
             subprocess.CalledProcessError(1, "gh"),  # Final PUT fails on attempt 0
             # Attempt 1 reads checkpoint with pending_deletes + empty release -> recovers & publishes empty index!
@@ -664,3 +669,136 @@ class ReleaseTests(unittest.TestCase):
         )
         self.assertEqual({a["id"] for a in rem_repl}, {1, 55})
         self.assertEqual(pending, {})
+
+    @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
+    @patch("custom_index.Path.exists", return_value=True)
+    @patch("custom_index.time.sleep")
+    @patch("custom_index.gh")
+    def test_r5_non_final_empty_checkpoint_decode_and_starter_deferral(self, api, sleep, exists):
+        old_ts = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sa = "doanduy-custom-ga-sqm-run10"
+        sb = "doanduy-custom-gb-sqm-run20"
+        fw_a = _file_asset(f"{sa}-sysupgrade.bin", 2, old_ts)
+        fw_b = _file_asset(f"{sb}-sysupgrade.bin", 4, old_ts)
+        ev_a = _ev_asset(sa, 1, "a" * 64, old_ts)
+        # R5-1: Non-final checkpoint encountering unexplained empty release MUST abort with 0 PUTs/DELETEs!
+        non_final_idx = {
+            "schema": 2,
+            "updated_at": old_ts,
+            "assets": [
+                {"name": fw_a["name"], "browser_download_url": fw_a["browser_download_url"], "updated_at": old_ts, "size": 1024},
+                {"name": fw_b["name"], "browser_download_url": fw_b["browser_download_url"], "updated_at": old_ts, "size": 1024},
+            ],
+            "evidence": {},
+            "pending_deletes": [{"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": False}],
+        }
+        api.side_effect = [
+            json.dumps({"sha": "nf1", "content": base64.b64encode(json.dumps(non_final_idx).encode()).decode()}).encode(),
+            b'{"id":1}',
+            b'[[]]',
+        ]
+        with self.assertRaises(ValueError):
+            custom_index.refresh()
+        self.assertFalse(any("PUT" in c.args or "DELETE" in c.args for c in api.call_args_list))
+
+        # R4-2: Empty content with size 0, missing content/size, and malformed pending_deletes all retry 3x & abort!
+        for bad_resp in (
+            {"sha": "e1", "content": "", "size": 0},
+            {"sha": "e2"},
+            {"sha": "e3", "content": base64.b64encode(json.dumps({
+                "schema": 2, "updated_at": old_ts, "assets": [], "evidence": {},
+                "pending_deletes": [{"stem": sa, "optional_ids": [], "primary_ids": ["bad"], "evidence_id": 1, "final_removal": True}],
+            }).encode()).decode()},
+        ):
+            api.reset_mock()
+            api.side_effect = [json.dumps(bad_resp).encode()] * 3
+            with self.assertRaises(ValueError):
+                custom_index.refresh()
+            self.assertFalse(any("PUT" in c.args or "DELETE" in c.args for c in api.call_args_list))
+
+        # R4-6 / N5: Hidden evidence with prev assets=[] AND disappeared pending members both defer cleanly with starter!
+        starter = _file_asset("doanduy-custom-starter.bin", 99, old_ts, state="starter")
+        hidden_idx = {
+            "schema": 2, "updated_at": old_ts, "assets": [], "evidence": {},
+            "pending_deletes": [{"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": True}],
+        }
+        hidden_b64 = base64.b64encode(json.dumps(hidden_idx).encode()).decode()
+        for rel_assets in ([ev_a, starter], [starter]):
+            api.reset_mock()
+            seq = [
+                json.dumps({"sha": "h1", "content": hidden_b64}).encode(),
+                b'{"id":1}',
+                json.dumps([rel_assets]).encode(),
+            ]
+            if ev_a in rel_assets:
+                seq.append(json.dumps({"profile": "ga", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64}).encode())
+            api.side_effect = seq
+            custom_index.refresh()
+            self.assertFalse(any("PUT" in c.args or "DELETE" in c.args for c in api.call_args_list))
+
+    def test_r4_3_and_r5_3_starter_live_revalidation_and_suspended_incomplete_replacements(self):
+        now = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
+        old_ts = (now - timedelta(days=30)).isoformat().replace("+00:00", "Z")
+        fresh_ts = (now - timedelta(minutes=2)).isoformat().replace("+00:00", "Z")
+        sa = "doanduy-custom-ga-sqm-run10"
+        sb = "doanduy-custom-gb-sqm-run20"
+        ev_a = _ev_asset(sa, 1, "a" * 64, old_ts)
+        fw_a = _file_asset(f"{sa}-sysupgrade.bin", 2, old_ts)
+        ev_b = _ev_asset(sb, 3, "b" * 64, fresh_ts)
+        fw_b = _file_asset(f"{sb}-sysupgrade.bin", 4, fresh_ts)
+
+        # 1. Starter replacement firmware ID 5 while retained [3, 4] exist -> 0 DELETEs, suspended & hidden!
+        pending = {sa: {"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": False}}
+        repl_starter = _file_asset(f"{sa}-sysupgrade.bin", 5, fresh_ts, state="starter")
+        plan = custom_index.plan_prune_groups([ev_a, repl_starter, ev_b, fw_b], {}, now=now, pending_deletes=pending)
+        self.assertEqual(plan["executable_pending"], {})
+        self.assertTrue(plan["active_pending"][sa]["suspended"])
+        idx = custom_index.make_index([ev_a, repl_starter, ev_b, fw_b], lambda a: {"imagebuilder_sha256": "b" * 64}, pending_deletes=plan["serialized_pending"])
+        self.assertEqual({r["name"] for r in idx["assets"]}, {ev_b["name"], fw_b["name"]})
+        # Once ID 5 becomes uploaded, pending clears and [1, 5, 3, 4] all survive!
+        repl_up = _file_asset(f"{sa}-sysupgrade.bin", 5, fresh_ts, state="uploaded")
+        plan2 = custom_index.plan_prune_groups([ev_a, repl_up, ev_b, fw_b], {sa: {"image": fw_a["name"]}, sb: {"image": fw_b["name"]}}, now=now, pending_deletes=plan["serialized_pending"])
+        self.assertEqual(plan2["active_pending"], {})
+
+        # 2. Live replacement appearing mid-execute_prune_plan after primary ID 2 deleted aborts Stage C!
+        plan_exec = custom_index.plan_prune_groups([ev_a, fw_a, ev_b, fw_b], {sa: {"image": fw_a["name"]}, sb: {"image": fw_b["name"]}}, now=now, pending_deletes=pending)
+        deleted = []
+        rem, still_p, _ = custom_index.execute_prune_plan(
+            [ev_a, fw_a, ev_b, fw_b], plan_exec,
+            lambda a: deleted.append(a["id"]),
+            fetch_assets=lambda: [ev_a, _file_asset(f"{sa}-sysupgrade.bin", 5, fresh_ts, state="starter"), ev_b, fw_b],
+        )
+        self.assertEqual(deleted, [2])
+        self.assertIn(1, {a["id"] for a in rem})
+        self.assertIn(5, {a["id"] for a in rem})
+        self.assertTrue(still_p[sa]["suspended"])
+
+        # 3. R5-3: Independent replacement of manifest, sha256sums, and evidence while primary is absent!
+        for rep_name in (f"{sa}.manifest", f"{sa}.sha256sums", f"{sa}.evidence.json"):
+            with self.subTest(rep_name=rep_name):
+                p_fresh = custom_index.plan_prune_groups(
+                    [ev_a, _file_asset(rep_name, 7, fresh_ts), ev_b, fw_b],
+                    {sa: {"image": fw_a["name"]}, sb: {"image": fw_b["name"]}},
+                    now=now, pending_deletes=pending,
+                )
+                self.assertTrue(p_fresh["active_pending"][sa]["suspended"])
+                self.assertEqual(p_fresh["executable_pending"], {})
+                idx_s = custom_index.make_index(
+                    [ev_a, _file_asset(rep_name, 7, fresh_ts), ev_b, fw_b],
+                    lambda a: {"imagebuilder_sha256": "b" * 64},
+                    pending_deletes=p_fresh["serialized_pending"],
+                )
+                self.assertEqual({r["name"] for r in idx_s["assets"]}, {ev_b["name"], fw_b["name"]})
+                # Past grace with no primary & no starter -> un-suspends and folds orphan ID 7 for cleanup!
+                p_old = custom_index.plan_prune_groups(
+                    [ev_a, _file_asset(rep_name, 7, old_ts), ev_b, fw_b],
+                    {sa: {"image": fw_a["name"]}, sb: {"image": fw_b["name"]}},
+                    now=now, pending_deletes=p_fresh["serialized_pending"],
+                )
+                self.assertIn(sa, p_old["executable_pending"])
+                self.assertFalse(p_old["active_pending"][sa].get("suspended", False))
+                d_ids = []
+                rem_o, still_o, _ = custom_index.execute_prune_plan([ev_a, _file_asset(rep_name, 7, old_ts), ev_b, fw_b], p_old, lambda a: d_ids.append(a["id"]))
+                self.assertEqual(set(d_ids), {1, 7})
+                self.assertEqual({a["id"] for a in rem_o}, {3, 4})
+                self.assertEqual(still_o, {})
