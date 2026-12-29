@@ -14,13 +14,14 @@ ASSET_NAME_RE = re.compile(r"doanduy-[A-Za-z0-9_.+-]+")
 SHA256_HEX_RE = re.compile(r"[0-9a-f]{64}")
 SHA256_DIGEST_RE = re.compile(r"sha256:([0-9a-f]{64})")
 RUN_STEM_RE = re.compile(r"-run(\d+)$")
-FS_PREFIX = r"(?:(?:squashfs|ext4|initramfs|ubifs|erofs|f2fs|jffs2(?:-(?:64|128)k)?)-)?"
+FS_PREFIX = r"(?:(?:squashfs|ext4|initramfs|ubifs|erofs|f2fs|jffs2(?:-[a-z0-9]+)?|vfat)-)?"
 IMG_TYPES = r"(?:sysupgrade|factory|combined-efi|combined|initramfs(?:-kernel)?|kernel|recovery)"
 FW_EXTS = (".bin", ".itb", ".ubi", ".img.gz")
 META_SUFFIXES = (".evidence.json", ".manifest", ".sha256sums")
 FW_SUFFIX_RE = re.compile(rf"-{FS_PREFIX}{IMG_TYPES}$", re.I)
 FW_TAIL_RE = re.compile(rf"(-{FS_PREFIX}{IMG_TYPES})(\.(?:bin|itb|ubi|img\.gz))$", re.I)
 ALLOWED_TIMING_KEYS = frozenset(("extract_s", "make_info_s", "make_image_s", "verify_s", "total_s"))
+MAX_TIMING_VALUE = 1_000_000
 SCALAR_EVIDENCE_FIELDS = (
     "profile",
     "target",
@@ -36,7 +37,7 @@ MAX_TOTAL_ASSETS = 750
 MAX_AGE = timedelta(days=14)
 RECENT_GRACE = timedelta(minutes=15)
 _CURATED_PACKAGES = None
-_PENDING_DELETE_IDS = set()
+_PENDING_DELETES = {}
 
 
 def _curated_packages():
@@ -134,6 +135,16 @@ def _belongs_to_stem(asset_name, ev_stem):
     return False
 
 
+def _is_valid_timing_number(v):
+    if isinstance(v, bool):
+        return False
+    if isinstance(v, int):
+        return 0 <= v <= MAX_TIMING_VALUE
+    if isinstance(v, float):
+        return math.isfinite(v) and 0.0 <= v <= float(MAX_TIMING_VALUE)
+    return False
+
+
 def sanitize_evidence_entry(source):
     if not isinstance(source, dict):
         return {"custom_lan_ip": False, "custom_hostname": False}
@@ -154,10 +165,7 @@ def sanitize_evidence_entry(source):
             for k, v in raw_timings.items()
             if isinstance(k, str)
             and k in ALLOWED_TIMING_KEYS
-            and isinstance(v, (int, float))
-            and not isinstance(v, bool)
-            and math.isfinite(v)
-            and v >= 0
+            and _is_valid_timing_number(v)
         }
     raw_extra = source.get("extra_images")
     if isinstance(raw_extra, list):
@@ -221,6 +229,46 @@ def _collect_evidence(assets, read, prev_index=None):
     return evidence
 
 
+def _normalize_pending_deletes(raw):
+    out = {}
+    if isinstance(raw, dict):
+        items = raw.values()
+    elif isinstance(raw, list):
+        items = raw
+    else:
+        return out
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        stem = item.get("stem")
+        if not isinstance(stem, str) or not stem:
+            continue
+        opt_ids = sorted({int(x) for x in (item.get("optional_ids") or []) if isinstance(x, int) and not isinstance(x, bool)})
+        pri_ids = sorted({int(x) for x in (item.get("primary_ids") or []) if isinstance(x, int) and not isinstance(x, bool)})
+        ev_id = item.get("evidence_id")
+        ev_id = int(ev_id) if isinstance(ev_id, int) and not isinstance(ev_id, bool) else None
+        out[stem] = {
+            "stem": stem,
+            "optional_ids": opt_ids,
+            "primary_ids": pri_ids,
+            "evidence_id": ev_id,
+            "final_removal": bool(item.get("final_removal")),
+        }
+    return out
+
+
+def _pending_record_ids(rec):
+    ids = set(rec.get("optional_ids") or []) | set(rec.get("primary_ids") or [])
+    ev_id = rec.get("evidence_id")
+    if isinstance(ev_id, int) and not isinstance(ev_id, bool):
+        ids.add(ev_id)
+    return ids
+
+
+def _serialize_pending_deletes(pending_map):
+    return [pending_map[k] for k in sorted(pending_map)]
+
+
 def make_index(
     assets,
     read,
@@ -228,24 +276,26 @@ def make_index(
     evidence_map=None,
     allow_empty=False,
     now=None,
-    pending_delete_ids=None,
+    pending_deletes=None,
 ):
     prev_sha, prev_ev = ({}, {}) if evidence_map is not None else _build_prev_evidence_cache(prev_index)
-    pending_set = sorted(
-        {
-            int(x)
-            for x in (pending_delete_ids or ())
-            if isinstance(x, int) and not isinstance(x, bool)
-        }
-    )
-    pending_lookup = set(pending_set)
+    pending_map = _normalize_pending_deletes(pending_deletes)
+    pending_list = _serialize_pending_deletes(pending_map)
+    present_ids = {
+        a["id"] for a in assets if isinstance(a.get("id"), int) and not isinstance(a.get("id"), bool)
+    }
+    hidden_ids = set()
+    for rec in pending_map.values():
+        pri = rec.get("primary_ids") or []
+        if pri and any(pid not in present_ids for pid in pri):
+            hidden_ids.update(_pending_record_ids(rec))
     files, evidence = [], {}
     for asset in assets:
         name = asset["name"]
         if asset["state"] != "uploaded" or not ASSET_NAME_RE.fullmatch(name):
             continue
         aid = asset.get("id")
-        if name.endswith(".evidence.json") and isinstance(aid, int) and not isinstance(aid, bool) and aid in pending_lookup:
+        if isinstance(aid, int) and not isinstance(aid, bool) and aid in hidden_ids:
             continue
         row = {k: asset[k] for k in ("name", "browser_download_url", "updated_at", "size")}
         sha = _extract_sha256(asset)
@@ -270,17 +320,15 @@ def make_index(
         evidence[stem] = sanitize_evidence_entry(source)
     if not files:
         if allow_empty:
-            prev_pending = []
-            if isinstance(prev_index, dict) and isinstance(prev_index.get("pending_delete_ids"), list):
-                prev_pending = sorted(
-                    {int(x) for x in prev_index["pending_delete_ids"] if isinstance(x, int) and not isinstance(x, bool)}
-                )
+            prev_pending = _serialize_pending_deletes(
+                _normalize_pending_deletes(prev_index.get("pending_deletes") if isinstance(prev_index, dict) else None)
+            )
             if (
                 isinstance(prev_index, dict)
                 and prev_index.get("schema") == 2
                 and prev_index.get("assets") == []
                 and prev_index.get("evidence") == {}
-                and prev_pending == pending_set
+                and prev_pending == pending_list
                 and isinstance(prev_index.get("updated_at"), str)
                 and prev_index["updated_at"]
             ):
@@ -288,37 +336,28 @@ def make_index(
             else:
                 ts = (now or datetime.now(timezone.utc)).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
             out = {"schema": 2, "updated_at": ts, "assets": [], "evidence": {}}
-            if pending_set:
-                out["pending_delete_ids"] = pending_set
+            if pending_list:
+                out["pending_deletes"] = pending_list
             return out
         raise ValueError("No published custom ROM assets")
     out = {"schema": 2, "updated_at": max(a["updated_at"] for a in files),
            "assets": files, "evidence": evidence}
-    if pending_set:
-        out["pending_delete_ids"] = pending_set
+    if pending_list:
+        out["pending_deletes"] = pending_list
     return out
 
 
-def prune_release_groups(
+def plan_prune_groups(
     assets,
     evidence_by_stem,
-    delete_asset,
     now=None,
     max_groups=MAX_GROUPS,
     max_total_assets=MAX_TOTAL_ASSETS,
     max_age=MAX_AGE,
     recent_grace=RECENT_GRACE,
-    pending_delete_ids=None,
+    pending_deletes=None,
 ):
-    """Prune complete old build groups atomically by immutable asset ID.
-
-    Unclaimed, ambiguous, incomplete, non-uploaded, unparseable-timestamp, or
-    recent (<15 min) assets are protected and counted against max_total_assets
-    headroom. Each group deletes optional companions -> primary firmware ->
-    evidence sequentially, stopping that group on the first failure. Any
-    evidence-only survivor whose delete fails after firmware removal is tracked
-    in pending_delete_ids and retried first on the next pass.
-    """
+    """Compute a durable group-deletion plan before issuing any DELETE calls."""
     if now is None:
         now = datetime.now(timezone.utc)
     elif now.tzinfo is None:
@@ -327,36 +366,33 @@ def prune_release_groups(
     def asset_key(a):
         return ("id", a["id"]) if "id" in a and a["id"] is not None else ("obj", id(a))
 
-    use_global_pending = pending_delete_ids is None
-    eff_pending = {
-        int(x)
-        for x in (_PENDING_DELETE_IDS if use_global_pending else pending_delete_ids)
-        if isinstance(x, int) and not isinstance(x, bool)
-    }
+    prior_pending = _normalize_pending_deletes(pending_deletes)
     present_ids = {
         a["id"] for a in assets if isinstance(a.get("id"), int) and not isinstance(a.get("id"), bool)
     }
-    eff_pending &= present_ids
-    deleted_keys = set()
-    protected_keys = set()
+    has_non_uploaded = any(a.get("state") != "uploaded" for a in assets)
+    all_uploaded_keys = {
+        asset_key(a)
+        for a in assets
+        if a.get("state") == "uploaded" and ASSET_NAME_RE.fullmatch(a.get("name") or "")
+    }
 
-    # Pass 0: Retry any evidence-only survivors whose firmware was already removed.
+    active_pending = {}
+    reconciled_final_empty = False
+    pending_asset_ids = set()
+    for stem, rec in prior_pending.items():
+        rids = _pending_record_ids(rec)
+        if rids & present_ids:
+            active_pending[stem] = dict(rec)
+            pending_asset_ids.update(rids & present_ids)
+        elif rec.get("final_removal") and not all_uploaded_keys and not has_non_uploaded:
+            reconciled_final_empty = True
+
+    protected_keys = set()
+    uploaded_by_name = {}
     for a in assets:
         aid = a.get("id")
-        if isinstance(aid, int) and not isinstance(aid, bool) and aid in eff_pending:
-            try:
-                delete_asset(a)
-                deleted_keys.add(asset_key(a))
-                eff_pending.discard(aid)
-            except Exception as exc:
-                protected_keys.add(asset_key(a))
-                print(f">> [PRUNE] Failed retrying pending asset {a.get('name')} (id={aid}): {exc}", flush=True)
-
-    active_assets = [a for a in assets if asset_key(a) not in deleted_keys]
-    uploaded_by_name = {}
-    for a in active_assets:
-        aid = a.get("id")
-        if isinstance(aid, int) and not isinstance(aid, bool) and aid in eff_pending:
+        if isinstance(aid, int) and not isinstance(aid, bool) and aid in pending_asset_ids:
             protected_keys.add(asset_key(a))
             continue
         nm = a.get("name") or ""
@@ -371,7 +407,6 @@ def prune_release_groups(
         reverse=True,
     )
 
-    # Determine unique ownership strictly by full normalized build stem.
     owners_by_name = {}
     ambiguous_stems = set()
     for nm, a in uploaded_by_name.items():
@@ -384,7 +419,6 @@ def prune_release_groups(
 
     claimed_keys = set()
     groups = {}
-
     for stem in ev_stems:
         ev = evidence_by_stem.get(stem) or {}
         g_names = []
@@ -409,7 +443,6 @@ def prune_release_groups(
                 group_assets.append(a)
         groups[stem] = {"stem": stem, "ev": ev, "assets": group_assets}
 
-    # Claim remaining companion assets uniquely belonging to this exact stem.
     for stem in ev_stems:
         g = groups[stem]
         for nm, a in uploaded_by_name.items():
@@ -420,7 +453,7 @@ def prune_release_groups(
                 claimed_keys.add(k)
                 g["assets"].append(a)
 
-    for a in active_assets:
+    for a in assets:
         k = asset_key(a)
         if k not in claimed_keys:
             protected_keys.add(k)
@@ -428,7 +461,6 @@ def prune_release_groups(
     prunable_groups = []
     age_cutoff = now - max_age
     grace_cutoff = now - recent_grace
-
     for stem, g in groups.items():
         g_assets = g["assets"]
         names_in_group = {a.get("name") or "" for a in g_assets}
@@ -456,6 +488,7 @@ def prune_release_groups(
     prunable_groups.sort(key=lambda item: (item[0], item[1]), reverse=True)
     available_assets = max(0, max_total_assets - len(protected_keys))
     kept_assets = 0
+    candidate_records = {}
 
     for idx, (max_ts, stem, g_assets, primary_img) in enumerate(prunable_groups):
         if (
@@ -465,71 +498,165 @@ def prune_release_groups(
         ):
             kept_assets += len(g_assets)
             continue
-
         ev_name = f"{stem}.evidence.json"
         ev_asset = next((a for a in g_assets if (a.get("name") or "") == ev_name), None)
         if ev_asset is None:
             continue
-        primary_assets = [
-            a for a in g_assets
-            if a is not ev_asset and (
-                (a.get("name") or "") == primary_img
-                if primary_img
-                else (a.get("name") or "").lower().endswith(FW_EXTS)
-            )
-        ]
+        primary_assets = sorted(
+            (
+                a for a in g_assets
+                if a is not ev_asset and (
+                    (a.get("name") or "") == primary_img
+                    if primary_img
+                    else (a.get("name") or "").lower().endswith(FW_EXTS)
+                )
+            ),
+            key=lambda a: a.get("name") or "",
+        )
         primary_keys = {asset_key(a) for a in primary_assets}
         optional_assets = sorted(
             (a for a in g_assets if a is not ev_asset and asset_key(a) not in primary_keys),
             key=lambda a: a.get("name") or "",
         )
-        primary_assets.sort(key=lambda a: a.get("name") or "")
-
-        # Stage A: optional companions first — abort this group on any failure.
-        group_ok = True
-        for a in optional_assets:
-            try:
-                delete_asset(a)
-                deleted_keys.add(asset_key(a))
-            except Exception as exc:
-                print(f">> [PRUNE] Failed deleting companion {a.get('name')} (id={a.get('id')}): {exc}", flush=True)
-                group_ok = False
-                break
-        if not group_ok:
-            continue
-
-        # Stage B: primary firmware — only after every optional companion succeeded.
-        for a in primary_assets:
-            try:
-                delete_asset(a)
-                deleted_keys.add(asset_key(a))
-            except Exception as exc:
-                print(f">> [PRUNE] Failed deleting primary {a.get('name')} (id={a.get('id')}): {exc}", flush=True)
-                group_ok = False
-                break
-        if not group_ok:
-            continue
-
-        # Stage C: evidence last — record pending ID before delete so survivor retries next pass.
+        opt_ids = [int(a["id"]) for a in optional_assets if isinstance(a.get("id"), int) and not isinstance(a.get("id"), bool)]
+        pri_ids = [int(a["id"]) for a in primary_assets if isinstance(a.get("id"), int) and not isinstance(a.get("id"), bool)]
         ev_id = ev_asset.get("id")
-        if isinstance(ev_id, int) and not isinstance(ev_id, bool):
-            eff_pending.add(ev_id)
-        try:
-            delete_asset(ev_asset)
-            deleted_keys.add(asset_key(ev_asset))
-            if isinstance(ev_id, int) and not isinstance(ev_id, bool):
-                eff_pending.discard(ev_id)
-        except Exception as exc:
-            print(f">> [PRUNE] Failed deleting evidence {ev_asset.get('name')} (id={ev_id}): {exc}", flush=True)
+        ev_id = int(ev_id) if isinstance(ev_id, int) and not isinstance(ev_id, bool) else None
+        candidate_records[stem] = {
+            "stem": stem,
+            "optional_ids": opt_ids,
+            "primary_ids": pri_ids,
+            "evidence_id": ev_id,
+            "final_removal": False,
+        }
 
-    if use_global_pending:
-        _PENDING_DELETE_IDS.clear()
-        _PENDING_DELETE_IDS.update(eff_pending)
-    elif isinstance(pending_delete_ids, set):
-        pending_delete_ids.clear()
-        pending_delete_ids.update(eff_pending)
+    planned_keys = set()
+    for rec in list(active_pending.values()) + list(candidate_records.values()):
+        for aid in _pending_record_ids(rec):
+            planned_keys.add(("id", aid))
+    kept_uploaded_count = len(all_uploaded_keys - planned_keys)
 
-    return [a for a in assets if asset_key(a) not in deleted_keys]
+    newly_planned = False
+    if candidate_records:
+        # Defer final-group pruning while non-uploaded/starter assets prevent empty publication.
+        if has_non_uploaded and kept_uploaded_count == 0:
+            candidate_records = {}
+        else:
+            is_final = (kept_uploaded_count == 0 and not has_non_uploaded)
+            for stem, rec in candidate_records.items():
+                rec["final_removal"] = is_final
+                active_pending[stem] = rec
+            newly_planned = True
+
+    return {
+        "active_pending": active_pending,
+        "serialized_pending": _serialize_pending_deletes(active_pending),
+        "newly_planned": newly_planned,
+        "reconciled_final_empty": reconciled_final_empty,
+        "has_non_uploaded": has_non_uploaded,
+    }
+
+
+def execute_prune_plan(assets, plan, delete_asset):
+    """Execute staged deletion (optional -> primary -> evidence) using immutable IDs."""
+    def asset_key(a):
+        return ("id", a["id"]) if "id" in a and a["id"] is not None else ("obj", id(a))
+
+    by_id = {
+        a["id"]: a for a in assets if isinstance(a.get("id"), int) and not isinstance(a.get("id"), bool)
+    }
+    deleted_keys = set()
+    still_pending = {}
+    did_empty_final = False
+
+    for stem, rec in sorted((plan.get("active_pending") or {}).items()):
+        group_ok = True
+        for oid in rec.get("optional_ids") or []:
+            a = by_id.get(oid)
+            if a is None:
+                continue
+            try:
+                delete_asset(a)
+                deleted_keys.add(asset_key(a))
+            except Exception as exc:
+                print(f">> [PRUNE] Failed deleting companion {a.get('name')} (id={oid}): {exc}", flush=True)
+                group_ok = False
+                break
+        if not group_ok:
+            still_pending[stem] = dict(rec)
+            continue
+
+        for pid in rec.get("primary_ids") or []:
+            a = by_id.get(pid)
+            if a is None:
+                continue
+            try:
+                delete_asset(a)
+                deleted_keys.add(asset_key(a))
+            except Exception as exc:
+                print(f">> [PRUNE] Failed deleting primary {a.get('name')} (id={pid}): {exc}", flush=True)
+                group_ok = False
+                break
+        if not group_ok:
+            still_pending[stem] = dict(rec)
+            continue
+
+        ev_id = rec.get("evidence_id")
+        if isinstance(ev_id, int) and ev_id in by_id:
+            a = by_id[ev_id]
+            try:
+                delete_asset(a)
+                deleted_keys.add(asset_key(a))
+            except Exception as exc:
+                print(f">> [PRUNE] Failed deleting evidence {a.get('name')} (id={ev_id}): {exc}", flush=True)
+                still_pending[stem] = dict(rec)
+                continue
+
+        if rec.get("final_removal"):
+            did_empty_final = True
+
+    remaining = [a for a in assets if asset_key(a) not in deleted_keys]
+    if did_empty_final:
+        rem_up = [a for a in remaining if a.get("state") == "uploaded" and ASSET_NAME_RE.fullmatch(a.get("name") or "")]
+        if rem_up:
+            did_empty_final = False
+    return remaining, still_pending, did_empty_final
+
+
+def prune_release_groups(
+    assets,
+    evidence_by_stem,
+    delete_asset,
+    now=None,
+    max_groups=MAX_GROUPS,
+    max_total_assets=MAX_TOTAL_ASSETS,
+    max_age=MAX_AGE,
+    recent_grace=RECENT_GRACE,
+    pending_deletes=None,
+):
+    """Plan and execute recoverable group pruning atomically by immutable asset ID."""
+    use_global = pending_deletes is None
+    base_pending = _PENDING_DELETES if use_global else pending_deletes
+    plan = plan_prune_groups(
+        assets,
+        evidence_by_stem,
+        now=now,
+        max_groups=max_groups,
+        max_total_assets=max_total_assets,
+        max_age=max_age,
+        recent_grace=recent_grace,
+        pending_deletes=base_pending,
+    )
+    remaining, still_pending, _ = execute_prune_plan(assets, plan, delete_asset)
+    if use_global:
+        _PENDING_DELETES.clear()
+        _PENDING_DELETES.update(still_pending)
+    elif isinstance(pending_deletes, dict):
+        pending_deletes.clear()
+        pending_deletes.update(still_pending)
+    elif isinstance(pending_deletes, list):
+        pending_deletes[:] = _serialize_pending_deletes(still_pending)
+    return remaining
 
 
 def _decode_current_content(repo, current):
@@ -547,10 +674,18 @@ def _decode_current_content(repo, current):
     return None
 
 
+def _extract_put_sha(raw_resp):
+    try:
+        obj = json.loads(raw_resp) if raw_resp else {}
+        return str(((obj or {}).get("content") or {}).get("sha") or "")
+    except Exception:
+        return ""
+
+
 def refresh():
     repo = "repos/" + os.environ["GITHUB_REPOSITORY"]
     route = repo + "/contents/" + INDEX
-    carry_pending = set()
+    carry_pending = {}
     for attempt in range(3):
         # Re-read the release after a concurrent update. Never merge deleted assets.
         current = json.loads(gh(route)) if Path(INDEX).exists() or attempt else {}
@@ -565,11 +700,11 @@ def refresh():
                 print(f">> [INDEX] Ignoring unreadable previous index (will refresh evidence): {exc}", flush=True)
                 prev_index = None
 
-        run_pending_ids = set(carry_pending)
-        if isinstance(prev_index, dict) and isinstance(prev_index.get("pending_delete_ids"), list):
-            for x in prev_index["pending_delete_ids"]:
-                if isinstance(x, int) and not isinstance(x, bool):
-                    run_pending_ids.add(x)
+        prev_pending = _normalize_pending_deletes(
+            prev_index.get("pending_deletes") if isinstance(prev_index, dict) else None
+        )
+        merged_pending = dict(prev_pending)
+        merged_pending.update(carry_pending)
 
         release = json.loads(gh(repo + "/releases/tags/custom-roms"))
         pages = json.loads(gh(f"{repo}/releases/{release['id']}/assets?per_page=100", "--paginate", "--slurp"))
@@ -582,33 +717,59 @@ def refresh():
             gh(f"{repo}/releases/assets/{asset['id']}", "--method", "DELETE")
 
         evidence_map = _collect_evidence(all_assets, read, prev_index=prev_index)
-        initial_uploaded = [
-            a for a in all_assets
-            if a.get("state") == "uploaded" and ASSET_NAME_RE.fullmatch(a.get("name") or "")
-        ]
-        has_non_uploaded = any(a.get("state") != "uploaded" for a in all_assets)
-        remaining_assets = prune_release_groups(
-            all_assets,
-            evidence_map,
-            delete_asset,
-            pending_delete_ids=run_pending_ids,
-        )
-        carry_pending.update(run_pending_ids)
-        rem_uploaded = [
-            a for a in remaining_assets
-            if a.get("state") == "uploaded"
-            and ASSET_NAME_RE.fullmatch(a.get("name") or "")
-            and a.get("id") not in run_pending_ids
-        ]
+        plan = plan_prune_groups(all_assets, evidence_map, pending_deletes=merged_pending)
+
+        # Persist deletion intent durably BEFORE any irreversible DELETE call.
+        if plan["newly_planned"] and plan["serialized_pending"] != _serialize_pending_deletes(prev_pending):
+            ckpt_index = make_index(
+                all_assets,
+                read,
+                prev_index=prev_index,
+                evidence_map=evidence_map,
+                allow_empty=False,
+                pending_deletes=plan["serialized_pending"],
+            )
+            ckpt_payload = (json.dumps(ckpt_index, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+            ckpt_body = {
+                "message": "Record pending custom firmware prune plan",
+                "branch": "main",
+                "content": base64.b64encode(ckpt_payload).decode(),
+            }
+            if current:
+                ckpt_body["sha"] = current["sha"]
+            try:
+                put_raw = gh(route, "--method", "PUT", body=ckpt_body)
+            except subprocess.CalledProcessError:
+                if attempt == 2:
+                    raise
+                time.sleep(2 ** attempt)
+                continue
+            new_sha = _extract_put_sha(put_raw)
+            if new_sha:
+                current = {"sha": new_sha}
+            elif current:
+                current = json.loads(gh(route))
+            prev_bytes = ckpt_payload
+            prev_index = ckpt_index
+
+        remaining_assets, still_pending, did_empty_final = execute_prune_plan(all_assets, plan, delete_asset)
+        carry_pending = dict(still_pending)
+        if did_empty_final:
+            for k, v in plan["active_pending"].items():
+                if v.get("final_removal"):
+                    carry_pending[k] = dict(v)
+
+        still_pending_list = _serialize_pending_deletes(still_pending)
         prev_was_empty = (
             isinstance(prev_index, dict)
             and prev_index.get("schema") == 2
             and prev_index.get("assets") == []
         )
-        allow_empty = (not has_non_uploaded) and (
-            (len(initial_uploaded) > 0 and len(rem_uploaded) == 0)
+        allow_empty = (not plan["has_non_uploaded"]) and (
+            did_empty_final
+            or plan["reconciled_final_empty"]
             or (prev_was_empty and len(all_assets) == 0)
-            or bool(run_pending_ids)
+            or bool(still_pending_list)
         )
         index = make_index(
             remaining_assets,
@@ -616,7 +777,7 @@ def refresh():
             prev_index=prev_index,
             evidence_map=evidence_map,
             allow_empty=allow_empty,
-            pending_delete_ids=run_pending_ids,
+            pending_deletes=still_pending_list,
         )
         payload = (json.dumps(index, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
         if prev_bytes is not None and prev_bytes == payload:

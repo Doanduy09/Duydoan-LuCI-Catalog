@@ -20,6 +20,7 @@ DEFAULT_PREFIX = "doanduy-jdc"
 SELECTION_PATH = Path(__file__).resolve().parent / "catalog" / "luci-selection.json"
 RAMDISK_MIN_FREE_BYTES = 3_500_000_000
 PKG_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9+._-]*$")
+SUPPORTED_FS_RE = re.compile(r"^(?:squashfs|ext4|initramfs|ubifs|erofs|f2fs|jffs2(?:-[a-z0-9]+)?|vfat)$", re.I)
 LEGACY_PRESETS = {
     "statistics": ["luci-app-statistics"],
     "nlbwmon": ["luci-app-nlbwmon"],
@@ -840,7 +841,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             if missing_base:
                 raise ValueError(f"Packages missing from built manifest: {sorted(missing_base)[:30]} (total {len(missing_base)})")
         out.mkdir(parents=True, exist_ok=True)
-        ext = ".img.gz" if entry["name"].endswith(".img.gz") else (".itb" if entry["name"].endswith(".itb") else ".bin")
+        ext = ".img.gz" if entry["name"].endswith(".img.gz") else (".itb" if entry["name"].endswith(".itb") else (".ubi" if entry["name"].endswith(".ubi") else ".bin"))
         primary_type = entry.get("type") or "sysupgrade"
         firmware_name = (f"{prefix}-{profile}-{label}-{primary_type}{ext}" if profiles_baseline
                          else f"{prefix}-{label}-sysupgrade.bin")
@@ -856,8 +857,11 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
                 if itype in ("factory", "initramfs", "kernel", "recovery") and (target_dir / iname).is_file():
                     if digest(target_dir / iname) != im.get("sha256"):
                         raise ValueError(f"Digest mismatch for extra image {iname}")
-                    suffix = "-".join(p for p in (im.get("filesystem") or "", itype) if p)
-                    iext = ".img.gz" if iname.endswith(".img.gz") else (Path(iname).suffix or ".bin")
+                    raw_fs = (im.get("filesystem") or "").strip().lower()
+                    fs_tok = raw_fs if SUPPORTED_FS_RE.fullmatch(raw_fs) else ""
+                    suffix = "-".join(p for p in (fs_tok, itype) if p)
+                    raw_suf = Path(iname).suffix.lower()
+                    iext = ".img.gz" if iname.lower().endswith(".img.gz") else (raw_suf if raw_suf in (".bin", ".itb", ".ubi") else ".bin")
                     dst_name = f"{prefix}-{profile}-{label}-{suffix}{iext}"
                     if (out / dst_name).exists():
                         continue

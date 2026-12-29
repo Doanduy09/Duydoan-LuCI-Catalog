@@ -159,25 +159,51 @@ jobs:
               for a in (rel.get("assets") or [])
               if a.get("state") == "uploaded" and a.get("name") and isinstance(a.get("id"), int)
           }
-          def is_ib_meta_asset(n: str) -> bool:
-              return (
-                  n in ("imagebuilder.tar.zst", "SHA256SUMS", "manifests.tar", "baseline.manifest", "baseline-profiles.json", "source-commit.txt", "imagebuilder.sha256")
-                  or bool(re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n))
-              )
           def asset_token(a: dict) -> str:
               dg = str(a.get("digest") or "")
               return dg if dg.startswith("sha256:") else f"id:{int(a['id'])}:{int(a.get('size') or 0)}:{a.get('updated_at') or ''}"
-          ib_assets = sorted(n for n in by_name if is_ib_meta_asset(n))
-          if not any(n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n) for n in ib_assets) or "SHA256SUMS" not in by_name:
-              raise SystemExit(f"Release {ib_tag} is missing imagebuilder archive (or parts) or SHA256SUMS")
+          if "SHA256SUMS" not in by_name:
+              raise SystemExit(f"Release {ib_tag} is missing SHA256SUMS")
+          sums_asset = by_name["SHA256SUMS"]
+          sums_raw = subprocess.check_output(
+              ["gh", "api", f"repos/{os.environ['IB_REPO']}/releases/assets/{int(sums_asset['id'])}", "-H", "Accept: application/octet-stream"],
+          )
+          sums_exp_size = int(sums_asset.get("size") or 0)
+          if sums_exp_size > 0 and len(sums_raw) != sums_exp_size:
+              raise SystemExit(f"SHA256SUMS size mismatch in {ib_tag}: expected={sums_exp_size} got={len(sums_raw)}")
+          sums_exp_dg = str(sums_asset.get("digest") or "")
+          if sums_exp_dg.startswith("sha256:"):
+              sums_got_dg = "sha256:" + hashlib.sha256(sums_raw).hexdigest()
+              if sums_got_dg != sums_exp_dg:
+                  raise SystemExit(f"SHA256SUMS digest mismatch in {ib_tag}: expected={sums_exp_dg} got={sums_got_dg}")
+          checksum_names = []
+          seen_ck = set()
+          for ln in sums_raw.decode("utf-8").splitlines():
+              ln = ln.strip()
+              if not ln:
+                  continue
+              parts = re.split(r"\s+", ln, maxsplit=1)
+              if len(parts) != 2 or not re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                  raise SystemExit(f"Malformed SHA256SUMS line in {ib_tag}: {ln!r}")
+              nm = parts[1].lstrip("./")
+              if not re.fullmatch(r"[A-Za-z0-9._-]+", nm) or nm in ("", ".", "..") or nm in seen_ck:
+                  raise SystemExit(f"Unsafe or duplicate asset name in SHA256SUMS: {nm!r}")
+              if nm not in by_name:
+                  raise SystemExit(f"Asset {nm!r} listed in SHA256SUMS is missing from uploaded assets of {ib_tag}")
+              seen_ck.add(nm)
+              checksum_names.append(nm)
+          checksum_names.sort()
+          if not any(n == "imagebuilder.tar.zst" or re.fullmatch(r"imagebuilder(?:-[a-f0-9]+)?\.tar\.zst\.part\d+", n) for n in checksum_names):
+              raise SystemExit(f"Release {ib_tag} SHA256SUMS is missing imagebuilder archive (or parts)")
+          ib_assets = ["SHA256SUMS", *checksum_names]
           ib_ver = hashlib.sha256("|".join(f"{n}:{asset_token(by_name[n])}" for n in ib_assets).encode("utf-8")).hexdigest()[:12]
           ib_assets_json = json.dumps(
-              {n: {"id": int(a["id"]), "size": int(a.get("size") or 0), "digest": str(a.get("digest") or "")} for n, a in by_name.items()},
+              {n: {"id": int(by_name[n]["id"]), "size": int(by_name[n].get("size") or 0), "digest": str(by_name[n].get("digest") or "")} for n in ib_assets},
               separators=(",", ":"),
           )
 
-          # Resolve fallback baseline manifest BEFORE output-cache lookup so newer baselines bust cache cleanly.
-          if "manifests.tar" in by_name or "baseline.manifest" in by_name:
+          # Resolve baseline strictly from verified SHA256SUMS inventory before output-cache lookup.
+          if "manifests.tar" in checksum_names or "baseline.manifest" in checksum_names:
               fb_ver = "native"
               fb_asset_json = ""
           else:
@@ -463,9 +489,10 @@ jobs:
               mf_target.unlink(missing_ok=True)
               raise SystemExit(f"Failed downloading pinned baseline manifest {fb['name']} (id={fb['id']}): {(res.stderr or b'').decode('utf-8', 'replace')[:240]}")
           exp_size = int(fb.get("size") or 0)
-          if exp_size > 0 and mf_target.stat().st_size != exp_size:
+          got_size = mf_target.stat().st_size
+          if exp_size > 0 and got_size != exp_size:
               mf_target.unlink(missing_ok=True)
-              raise SystemExit(f"Baseline manifest size mismatch: expected={exp_size} got={mf_target.stat().st_size}")
+              raise SystemExit(f"Baseline manifest size mismatch: expected={exp_size} got={got_size}")
           exp_digest = str(fb.get("digest") or "")
           if exp_digest.startswith("sha256:"):
               with mf_target.open("rb") as fh:

@@ -36,7 +36,7 @@ def _file_asset(name, aid, updated_at, state="uploaded", size=1024):
 
 class ReleaseTests(unittest.TestCase):
     def setUp(self):
-        custom_index._PENDING_DELETE_IDS.clear()
+        custom_index._PENDING_DELETES.clear()
 
     def test_network(self):
         self.assertEqual(image.issue_network("legacy"), ("", ""))
@@ -136,16 +136,21 @@ class ReleaseTests(unittest.TestCase):
                 b'{"id":1}',
                 json.dumps([assets]).encode(),
                 ev_data,
+                b'{"content":{"sha":"ckptsha"}}',  # pre-delete durable checkpoint PUT
                 b'',  # DELETE firmware
                 b'',  # DELETE evidence
                 b'{}',  # PUT empty index
             ]
             custom_index.refresh()
-            put_call = api.call_args
-            self.assertEqual(put_call.kwargs["body"]["sha"], "oldsha")
-            written = json.loads(base64.b64decode(put_call.kwargs["body"]["content"]).decode())
+            put_calls = [c for c in api.call_args_list if "--method" in c.args and "PUT" in c.args]
+            self.assertEqual(len(put_calls), 2)
+            ckpt = json.loads(base64.b64decode(put_calls[0].kwargs["body"]["content"]).decode())
+            self.assertTrue(ckpt["pending_deletes"][0]["final_removal"])
+            self.assertEqual(put_calls[1].kwargs["body"]["sha"], "ckptsha")
+            written = json.loads(base64.b64decode(put_calls[1].kwargs["body"]["content"]).decode())
             self.assertEqual(written["assets"], [])
             self.assertEqual(written["evidence"], {})
+            self.assertNotIn("pending_deletes", written)
 
     def test_evidence_reuse_and_sanitization(self):
         sha_same = "a" * 64
@@ -280,11 +285,17 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(len(rem), 124 * 6 + 10)
         self.assertIn(fail_id, {a["id"] for a in rem})
 
-        # Pass 2 with transient error cleared -> deletes all 6 assets of group 144 cleanly.
+        # Pass 2 with transient error cleared: pending group 144 counts against 750-asset headroom
+        # during planning (16 protected -> 122 kept groups), so group 144 + 1 more capped group are deleted (12 assets).
         deleted2 = []
         rem2 = custom_index.prune_release_groups(rem, ev_map, lambda a: deleted2.append(a["id"]), now=now)
-        self.assertEqual(len(deleted2), 6)
-        self.assertEqual(len(rem2), 123 * 6 + 10)
+        self.assertEqual(len(deleted2), 12)
+        self.assertEqual(len(rem2), 122 * 6 + 10)
+        self.assertLessEqual(len(rem2), custom_index.MAX_TOTAL_ASSETS)
+        deleted3 = []
+        rem3 = custom_index.prune_release_groups(rem2, ev_map, lambda a: deleted3.append(a["id"]), now=now)
+        self.assertEqual(deleted3, [])
+        self.assertEqual(len(rem3), len(rem2))
 
         # Verify max_groups=140 caps even when total assets < 750
         small_assets = []
@@ -354,7 +365,7 @@ class ReleaseTests(unittest.TestCase):
         inc_stem = "doanduy-custom-inc-sqm-run556"
         for fail_target in (f"{stem}.manifest", f"{stem}-sysupgrade.bin", f"{stem}.evidence.json"):
             with self.subTest(fail_target=fail_target):
-                custom_index._PENDING_DELETE_IDS.clear()
+                custom_index._PENDING_DELETES.clear()
                 assets = [
                     _ev_asset(stem, 1, "a" * 64, old_ts),
                     _file_asset(f"{stem}-sysupgrade.bin", 2, old_ts),
@@ -386,7 +397,27 @@ class ReleaseTests(unittest.TestCase):
                 rem2 = custom_index.prune_release_groups(rem1, ev_map, lambda a: p2_attempts.append(a["name"]), now=now)
                 self.assertIn(fail_target, p2_attempts)
                 self.assertEqual({a["id"] for a in rem2}, {4})
-                self.assertEqual(custom_index._PENDING_DELETE_IDS, set())
+                self.assertEqual(custom_index._PENDING_DELETES, {})
+
+        # Lost primary DELETE response (asset already vanished server-side) -> Pass 2 cleans evidence survivor!
+        custom_index._PENDING_DELETES.clear()
+        assets_lost = [
+            _ev_asset(stem, 10, "a" * 64, old_ts),
+            _file_asset(f"{stem}-sysupgrade.bin", 11, old_ts),
+            _file_asset(f"{stem}.manifest", 12, old_ts),
+        ]
+        ev_lost = {stem: {"image": f"{stem}-sysupgrade.bin"}}
+        server_removed = set()
+        def del_lost(a):
+            server_removed.add(a["id"])
+            if a["id"] == 11:
+                raise RuntimeError("connection reset after delete")
+        custom_index.prune_release_groups(assets_lost, ev_lost, del_lost, now=now)
+        after_lost = [a for a in assets_lost if a["id"] not in server_removed]
+        self.assertEqual([a["id"] for a in after_lost], [10])
+        rem_final = custom_index.prune_release_groups(after_lost, ev_lost, lambda a: server_removed.add(a["id"]), now=now)
+        self.assertEqual(rem_final, [])
+        self.assertEqual(custom_index._PENDING_DELETES, {})
 
     def test_prune_full_stem_ownership_and_ext4_suffixes(self):
         now = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
@@ -418,7 +449,7 @@ class ReleaseTests(unittest.TestCase):
                  updated_at="2026-01-01", browser_download_url="https://example.test")
         bad = {
             "requested": ["luci-app-sqm", "10.0.0.1", "router-7", "fake-pkg-123"],
-            "timings": {"total_s": 12.5, "extract_s": float("inf"), "verify_s": -1.0, "wifi_key": 12345678},
+            "timings": {"total_s": 12.5, "extract_s": float("inf"), "verify_s": -1.0, "make_info_s": 10**309, "wifi_key": 12345678},
             "imagebuilder_sha256": "a" * 64,
         }
         idx = custom_index.make_index([a], lambda _: bad)
@@ -462,3 +493,65 @@ class ReleaseTests(unittest.TestCase):
         custom_index.refresh()
         # Only GET contents, GET release, GET assets — zero PUT because timestamp is preserved!
         self.assertEqual(api.call_count, 3)
+
+    @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
+    @patch("custom_index.Path.exists", return_value=True)
+    @patch("custom_index.time.sleep")
+    @patch("custom_index.gh")
+    def test_final_delete_put_failure_recovery_and_starter_deferral(self, api, sleep, exists):
+        old_ts = (datetime.now(timezone.utc) - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        stem = "doanduy-custom-old-sqm-run11"
+        ev_a = _ev_asset(stem, 1, "a" * 64, old_ts)
+        fw_a = _file_asset(f"{stem}-sysupgrade.bin", 2, old_ts)
+        ev_data = json.dumps({"profile": "old", "image": fw_a["name"], "imagebuilder_sha256": "b" * 64}).encode()
+        prev_pop = {"schema": 2, "updated_at": old_ts, "assets": [{"name": fw_a["name"], "browser_download_url": fw_a["browser_download_url"], "updated_at": old_ts, "size": 1024}], "evidence": {}}
+        prev_pop_b64 = base64.b64encode(json.dumps(prev_pop).encode()).decode()
+
+        # 1. Starter asset during final expiry defers pruning without error or DELETE calls.
+        starter = _file_asset("doanduy-custom-starter.bin", 99, old_ts, state="starter")
+        api.side_effect = [
+            json.dumps({"sha": "s0", "content": prev_pop_b64}).encode(),
+            b'{"id":1}',
+            json.dumps([[ev_a, fw_a, starter]]).encode(),
+            ev_data,
+            b'{}',
+        ]
+        custom_index.refresh()
+        self.assertFalse(any("--method" in c.args and "DELETE" in c.args for c in api.call_args_list))
+
+        # 2. Pre-delete checkpoint succeeds, DELETEs succeed, final PUT fails; recovery publishes empty index!
+        saved_ckpt = {}
+        api.reset_mock()
+        call_seq = iter([
+            json.dumps({"sha": "s1", "content": prev_pop_b64}).encode(),
+            b'{"id":1}',
+            json.dumps([[ev_a, fw_a]]).encode(),
+            ev_data,
+            "CKPT_PUT",
+            b'',  # DELETE fw
+            b'',  # DELETE ev
+            subprocess.CalledProcessError(1, "gh"),  # Final PUT fails on attempt 0
+            # Attempt 1 reads checkpoint with pending_deletes + empty release -> recovers & publishes empty index!
+            "READ_CKPT",
+            b'{"id":1}',
+            b'[[]]',
+            b'{}',
+        ])
+        def scripted_gh(route, *args, body=None):
+            nxt = next(call_seq)
+            if nxt == "CKPT_PUT":
+                saved_ckpt["content"] = body["content"]
+                return b'{"content":{"sha":"ckptsha"}}'
+            if nxt == "READ_CKPT":
+                return json.dumps({"sha": "ckptsha", "content": saved_ckpt["content"]}).encode()
+            if isinstance(nxt, Exception):
+                raise nxt
+            return nxt
+        api.side_effect = scripted_gh
+        custom_index.refresh()
+        ckpt_obj = json.loads(base64.b64decode(saved_ckpt["content"]).decode())
+        self.assertTrue(ckpt_obj["pending_deletes"][0]["final_removal"])
+        final_put = api.call_args_list[-1]
+        final_obj = json.loads(base64.b64decode(final_put.kwargs["body"]["content"]).decode())
+        self.assertEqual(final_obj["assets"], [])
+        self.assertNotIn("pending_deletes", final_obj)
