@@ -802,3 +802,239 @@ class ReleaseTests(unittest.TestCase):
                 self.assertEqual(set(d_ids), {1, 7})
                 self.assertEqual({a["id"] for a in rem_o}, {3, 4})
                 self.assertEqual(still_o, {})
+
+    @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
+    @patch("custom_index.Path.exists", return_value=True)
+    @patch("custom_index.time.sleep")
+    @patch("custom_index.gh")
+    def test_r6_merge_gates_interrupted_final_replacement_fw_live_ev_and_ownership(self, api, sleep, exists):
+        now = datetime(2026, 12, 29, 12, 0, 0, tzinfo=timezone.utc)
+        old_ts = (now - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        over_grace_ts = (now - timedelta(minutes=16)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fresh_ts = (now - timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sa = "doanduy-custom-ga-sqm-run10"
+        sb = "doanduy-custom-gb-sqm-run20"
+        ev_a = _ev_asset(sa, 1, "a" * 64, old_ts)
+        fw_a = _file_asset(f"{sa}-sysupgrade.bin", 2, old_ts)
+        ev_b = _ev_asset(sb, 3, "b" * 64, old_ts)
+        fw_b = _file_asset(f"{sb}-sysupgrade.bin", 4, old_ts)
+
+        # Gate 1 (R6-1): Process crash right after Group A finishes deleting in an authorized 2-group final plan.
+        state = {
+            "index_obj": {
+                "schema": 2, "updated_at": old_ts,
+                "assets": [
+                    {"name": fw_a["name"], "browser_download_url": fw_a["browser_download_url"], "updated_at": old_ts, "size": 1024},
+                    {"name": ev_a["name"], "browser_download_url": ev_a["browser_download_url"], "updated_at": old_ts, "size": 100},
+                    {"name": fw_b["name"], "browser_download_url": fw_b["browser_download_url"], "updated_at": old_ts, "size": 1024},
+                    {"name": ev_b["name"], "browser_download_url": ev_b["browser_download_url"], "updated_at": old_ts, "size": 100},
+                ],
+                "evidence": {},
+            },
+            "assets": [ev_a, fw_a, ev_b, fw_b],
+            "crash_after_a": True,
+        }
+        ev_by_id = {
+            1: {"profile": "owner1", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64},
+            3: {"profile": "ownerb", "image": fw_b["name"], "imagebuilder_sha256": "b" * 64},
+        }
+        def sim_crash(route, *args, body=None):
+            if route.endswith("/contents/" + custom_index.INDEX) and "--method" not in args:
+                return json.dumps({"sha": "s1", "content": base64.b64encode(json.dumps(state["index_obj"]).encode()).decode()}).encode()
+            if route.endswith("/contents/" + custom_index.INDEX) and "PUT" in args:
+                state["index_obj"] = json.loads(base64.b64decode(body["content"]).decode())
+                return b'{"content":{"sha":"s2"}}'
+            if route.endswith("/releases/tags/custom-roms"):
+                return b'{"id":1}'
+            if "/assets?per_page=100" in route:
+                return json.dumps([state["assets"]]).encode()
+            if "/releases/assets/" in route and "--method" not in args:
+                return json.dumps(ev_by_id[int(route.rsplit("/", 1)[-1])]).encode()
+            if "/releases/assets/" in route and "DELETE" in args:
+                aid = int(route.rsplit("/", 1)[-1])
+                state["assets"] = [a for a in state["assets"] if a["id"] != aid]
+                if state["crash_after_a"] and aid == 1:
+                    state["crash_after_a"] = False
+                    raise KeyboardInterrupt("simulated hard crash after deleting A")
+                return b''
+            raise AssertionError(f"Unexpected call: {route} {args}")
+        api.side_effect = sim_crash
+        with self.assertRaises(KeyboardInterrupt):
+            custom_index.refresh()  # Hard crash after A [2, 1] deleted, leaving checkpoint [A(final), B(final)]!
+        self.assertEqual([a["id"] for a in state["assets"]], [3, 4])
+        self.assertEqual(len(state["index_obj"]["pending_deletes"]), 2)
+        custom_index.refresh()
+        self.assertEqual(state["assets"], [])
+        self.assertEqual(state["index_obj"]["assets"], [])
+        self.assertNotIn("pending_deletes", state["index_obj"])
+
+        # Gate 2 (R6-2): Replacement primary firmware ID 5 (no evidence) survives at both 2m AND 16m!
+        pending_fw = {sa: {"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": False}}
+        ev_b_keep = _ev_asset(sb, 3, "b" * 64, fresh_ts)
+        fw_b_keep = _file_asset(f"{sb}-sysupgrade.bin", 4, fresh_ts)
+        for age_ts in (fresh_ts, over_grace_ts):
+            repl_fw = _file_asset(f"{sa}-sysupgrade.bin", 5, age_ts)
+            p_fw = custom_index.plan_prune_groups([repl_fw, ev_b_keep, fw_b_keep], {sb: {"image": fw_b_keep["name"]}}, now=now, pending_deletes=pending_fw)
+            self.assertTrue(p_fw["active_pending"][sa]["suspended"])
+            self.assertEqual(p_fw["executable_pending"], {})
+            deleted = []
+            rem_fw, still_fw, _ = custom_index.execute_prune_plan([repl_fw, ev_b_keep, fw_b_keep], p_fw, lambda a: deleted.append(a["id"]))
+            self.assertEqual(deleted, [])
+            self.assertIn(5, {a["id"] for a in rem_fw})
+            self.assertTrue(still_fw[sa]["suspended"])
+
+        # Gate 3 (R6-3): (a) Live replacement of BOTH evidence (1->7, digest 77, owner7) & primary (2->5) mid-prune!
+        ev_7 = _ev_asset(sa, 7, "7" * 64, fresh_ts)
+        fw_5 = _file_asset(f"{sa}-sysupgrade.bin", 5, fresh_ts)
+        st3 = {
+            "index_obj": {"schema": 2, "updated_at": old_ts, "assets": [], "evidence": {}, "pending_deletes": [{"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": False}]},
+            "assets": [ev_a, fw_a, ev_b, fw_b],
+            "swapped": False,
+        }
+        ev3 = {
+            1: {"profile": "owner1", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64},
+            3: {"profile": "ownerb", "image": fw_b["name"], "imagebuilder_sha256": "b" * 64},
+            7: {"profile": "owner7", "image": fw_5["name"], "imagebuilder_sha256": "7" * 64},
+        }
+        def sim_r63(route, *args, body=None):
+            if route.endswith("/contents/" + custom_index.INDEX) and "--method" not in args:
+                return json.dumps({"sha": "s1", "content": base64.b64encode(json.dumps(st3["index_obj"]).encode()).decode()}).encode()
+            if route.endswith("/contents/" + custom_index.INDEX) and "PUT" in args:
+                st3["index_obj"] = json.loads(base64.b64decode(body["content"]).decode())
+                return b'{"content":{"sha":"s2"}}'
+            if route.endswith("/releases/tags/custom-roms"):
+                return b'{"id":1}'
+            if "/assets?per_page=100" in route:
+                return json.dumps([st3["assets"]]).encode()
+            if "/releases/assets/" in route and "--method" not in args:
+                return json.dumps(ev3[int(route.rsplit("/", 1)[-1])]).encode()
+            if "/releases/assets/" in route and "DELETE" in args:
+                aid = int(route.rsplit("/", 1)[-1])
+                st3["assets"] = [a for a in st3["assets"] if a["id"] != aid]
+                if aid == 2 and not st3["swapped"]:
+                    st3["swapped"] = True
+                    st3["assets"] = [ev_7, fw_5, ev_b, fw_b]
+                return b''
+            raise AssertionError(f"Unexpected call: {route} {args}")
+        api.side_effect = sim_r63
+        for _ in range(3):
+            custom_index.refresh()
+        ev_rows = [r for r in st3["index_obj"]["assets"] if r["name"] == ev_a["name"]]
+        self.assertEqual(len(ev_rows), 1)
+        self.assertEqual(ev_rows[0]["sha256"], "7" * 64)
+        self.assertEqual(st3["index_obj"]["evidence"][sa]["profile"], "owner7")
+
+        # Gate 3 (b): Factory-only replacement while declared sysupgrade is absent keeps evidence & suspended!
+        factory_5 = _file_asset(f"{sa}-factory.bin", 5, fresh_ts)
+        p_fac = custom_index.plan_prune_groups([ev_a, fw_a, ev_b_keep, fw_b_keep], {sa: {"image": fw_a["name"]}, sb: {"image": fw_b_keep["name"]}}, now=now, pending_deletes=pending_fw)
+        d_fac = []
+        rem_fac, still_fac, _ = custom_index.execute_prune_plan(
+            [ev_a, fw_a, ev_b_keep, fw_b_keep], p_fac, lambda a: d_fac.append(a["id"]),
+            fetch_assets=lambda: [ev_a, factory_5, ev_b_keep, fw_b_keep],
+            read_evidence=lambda a: {"profile": "owner1", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64},
+            evidence_map={sa: {"profile": "owner1", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64}},
+        )
+        self.assertEqual(d_fac, [2])
+        self.assertIn(1, {a["id"] for a in rem_fac})
+        self.assertTrue(still_fac[sa]["suspended"])
+
+        # Gate 5 (R6-5): (a) Suspended-only metadata replacement persists checkpoint with assets=[];
+        # (b) Last unrelated group expiring during suspension deletes B and persists suspended A!
+        fresh_real_ts = (datetime.now(timezone.utc) - timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        for rep_name in (f"{sa}.manifest", f"{sa}.sha256sums", f"{sa}.evidence.json"):
+            with self.subTest(suspended_only=rep_name):
+                st5 = {
+                    "index_obj": {"schema": 2, "updated_at": old_ts, "assets": [], "evidence": {}, "pending_deletes": [{"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": True}]},
+                    "assets": [ev_a, _file_asset(rep_name, 7, fresh_real_ts)],
+                }
+                def sim_r65(route, *args, body=None):
+                    if route.endswith("/contents/" + custom_index.INDEX) and "--method" not in args:
+                        return json.dumps({"sha": "s1", "content": base64.b64encode(json.dumps(st5["index_obj"]).encode()).decode()}).encode()
+                    if route.endswith("/contents/" + custom_index.INDEX) and "PUT" in args:
+                        st5["index_obj"] = json.loads(base64.b64decode(body["content"]).decode())
+                        return b'{"content":{"sha":"s2"}}'
+                    if route.endswith("/releases/tags/custom-roms"):
+                        return b'{"id":1}'
+                    if "/assets?per_page=100" in route:
+                        return json.dumps([st5["assets"]]).encode()
+                    if "/releases/assets/" in route and "--method" not in args:
+                        return json.dumps({"profile": "ga", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64}).encode()
+                    raise AssertionError(f"Unexpected call: {route} {args}")
+                api.side_effect = sim_r65
+                custom_index.refresh()
+                custom_index.refresh()
+                self.assertEqual(st5["index_obj"]["assets"], [])
+                self.assertTrue(st5["index_obj"]["pending_deletes"][0]["suspended"])
+
+        st5b = {
+            "index_obj": {
+                "schema": 2, "updated_at": old_ts,
+                "assets": [{"name": fw_b["name"], "browser_download_url": fw_b["browser_download_url"], "updated_at": old_ts, "size": 1024}],
+                "evidence": {},
+                "pending_deletes": [{"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": False, "suspended": True}],
+            },
+            "assets": [ev_a, _file_asset(f"{sa}.manifest", 7, fresh_real_ts), ev_b, fw_b],
+        }
+        def sim_r65b(route, *args, body=None):
+            if route.endswith("/contents/" + custom_index.INDEX) and "--method" not in args:
+                return json.dumps({"sha": "s1", "content": base64.b64encode(json.dumps(st5b["index_obj"]).encode()).decode()}).encode()
+            if route.endswith("/contents/" + custom_index.INDEX) and "PUT" in args:
+                st5b["index_obj"] = json.loads(base64.b64decode(body["content"]).decode())
+                return b'{"content":{"sha":"s2"}}'
+            if route.endswith("/releases/tags/custom-roms"):
+                return b'{"id":1}'
+            if "/assets?per_page=100" in route:
+                return json.dumps([st5b["assets"]]).encode()
+            if "/releases/assets/" in route and "--method" not in args:
+                return json.dumps(ev_by_id[int(route.rsplit("/", 1)[-1])]).encode()
+            if "/releases/assets/" in route and "DELETE" in args:
+                aid = int(route.rsplit("/", 1)[-1])
+                st5b["assets"] = [a for a in st5b["assets"] if a["id"] != aid]
+                return b''
+            raise AssertionError(f"Unexpected call: {route} {args}")
+        api.side_effect = sim_r65b
+        custom_index.refresh()
+        self.assertEqual({a["id"] for a in st5b["assets"]}, {1, 7})
+        self.assertEqual(st5b["index_obj"]["assets"], [])
+        self.assertTrue(st5b["index_obj"]["pending_deletes"][0]["suspended"])
+
+        # Gate 6 (R4-2): pending_deletes=null, empty {}, duplicate stems, conflicting IDs, and cross-stem ownership!
+        for bad_idx in (
+            {"schema": 2, "updated_at": old_ts, "assets": [], "evidence": {}, "pending_deletes": None},
+            {"schema": 2, "updated_at": old_ts, "assets": [], "evidence": {}, "pending_deletes": [
+                {"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": False},
+                {"stem": sa, "optional_ids": [], "primary_ids": [4], "evidence_id": 3, "final_removal": False},
+            ]},
+            {"schema": 2, "updated_at": old_ts, "assets": [], "evidence": {}, "pending_deletes": [
+                {"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": False},
+                {"stem": sb, "optional_ids": [], "primary_ids": [2], "evidence_id": 3, "final_removal": False},
+            ]},
+        ):
+            api.reset_mock()
+            api.side_effect = [json.dumps({"sha": "b", "content": base64.b64encode(json.dumps(bad_idx).encode()).decode()}).encode()] * 3
+            with self.assertRaises(ValueError):
+                custom_index.refresh()
+            self.assertFalse(any("DELETE" in c.args or "PUT" in c.args for c in api.call_args_list))
+
+        api.reset_mock()
+        api.side_effect = [b'{}'] * 3
+        with self.assertRaises(ValueError):
+            custom_index.refresh()
+        self.assertFalse(any("DELETE" in c.args or "PUT" in c.args for c in api.call_args_list))
+
+        # Cross-stem live ownership: Group A record referencing healthy Group B primary ID 4 MUST abort!
+        cross_idx = {
+            "schema": 2, "updated_at": old_ts, "assets": [], "evidence": {},
+            "pending_deletes": [{"stem": sa, "optional_ids": [], "primary_ids": [4], "evidence_id": 1, "final_removal": False}],
+        }
+        api.reset_mock()
+        api.side_effect = [
+            json.dumps({"sha": "cx", "content": base64.b64encode(json.dumps(cross_idx).encode()).decode()}).encode(),
+            b'{"id":1}',
+            json.dumps([[ev_a, fw_a, ev_b, fw_b]]).encode(),
+            json.dumps(ev_by_id[1]).encode(),
+            json.dumps(ev_by_id[3]).encode(),
+        ]
+        with self.assertRaises(ValueError):
+            custom_index.refresh()
+        self.assertFalse(any("DELETE" in c.args or "PUT" in c.args for c in api.call_args_list))
