@@ -776,30 +776,34 @@ class ReleaseTests(unittest.TestCase):
         # 3. R5-3: Independent replacement of manifest, sha256sums, and evidence while primary is absent!
         for rep_name in (f"{sa}.manifest", f"{sa}.sha256sums", f"{sa}.evidence.json"):
             with self.subTest(rep_name=rep_name):
+                is_ev_rep = rep_name.endswith(".evidence.json")
+                base_fresh = [_file_asset(rep_name, 7, fresh_ts), ev_b, fw_b] if is_ev_rep else [ev_a, _file_asset(rep_name, 7, fresh_ts), ev_b, fw_b]
+                base_old = [_file_asset(rep_name, 7, old_ts), ev_b, fw_b] if is_ev_rep else [ev_a, _file_asset(rep_name, 7, old_ts), ev_b, fw_b]
+                expected_del = {7} if is_ev_rep else {1, 7}
                 p_fresh = custom_index.plan_prune_groups(
-                    [ev_a, _file_asset(rep_name, 7, fresh_ts), ev_b, fw_b],
+                    base_fresh,
                     {sa: {"image": fw_a["name"]}, sb: {"image": fw_b["name"]}},
                     now=now, pending_deletes=pending,
                 )
                 self.assertTrue(p_fresh["active_pending"][sa]["suspended"])
                 self.assertEqual(p_fresh["executable_pending"], {})
                 idx_s = custom_index.make_index(
-                    [ev_a, _file_asset(rep_name, 7, fresh_ts), ev_b, fw_b],
+                    base_fresh,
                     lambda a: {"imagebuilder_sha256": "b" * 64},
                     pending_deletes=p_fresh["serialized_pending"],
                 )
                 self.assertEqual({r["name"] for r in idx_s["assets"]}, {ev_b["name"], fw_b["name"]})
                 # Past grace with no primary & no starter -> un-suspends and folds orphan ID 7 for cleanup!
                 p_old = custom_index.plan_prune_groups(
-                    [ev_a, _file_asset(rep_name, 7, old_ts), ev_b, fw_b],
+                    base_old,
                     {sa: {"image": fw_a["name"]}, sb: {"image": fw_b["name"]}},
                     now=now, pending_deletes=p_fresh["serialized_pending"],
                 )
                 self.assertIn(sa, p_old["executable_pending"])
                 self.assertFalse(p_old["active_pending"][sa].get("suspended", False))
                 d_ids = []
-                rem_o, still_o, _ = custom_index.execute_prune_plan([ev_a, _file_asset(rep_name, 7, old_ts), ev_b, fw_b], p_old, lambda a: d_ids.append(a["id"]))
-                self.assertEqual(set(d_ids), {1, 7})
+                rem_o, still_o, _ = custom_index.execute_prune_plan(base_old, p_old, lambda a: d_ids.append(a["id"]))
+                self.assertEqual(set(d_ids), expected_del)
                 self.assertEqual({a["id"] for a in rem_o}, {3, 4})
                 self.assertEqual(still_o, {})
 
@@ -1038,3 +1042,98 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             custom_index.refresh()
         self.assertFalse(any("DELETE" in c.args or "PUT" in c.args for c in api.call_args_list))
+
+    @patch.dict("os.environ", GITHUB_REPOSITORY="example/test")
+    @patch("custom_index.Path.exists", return_value=True)
+    @patch("custom_index.time.sleep")
+    @patch("custom_index.gh")
+    def test_r8_merge_gates_list_only_nonfw_primary_ev_role_and_suspended_starter(self, api, sleep, exists):
+        now = datetime.now(timezone.utc)
+        old_ts = (now - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        fresh_ts = (now - timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        sa = "doanduy-custom-ga-sqm-run10"
+        sb = "doanduy-custom-gb-sqm-run20"
+        ev_a = _ev_asset(sa, 1, "a" * 64, old_ts)
+        fw_a = _file_asset(f"{sa}-sysupgrade.bin", 2, old_ts)
+        mf_a = _file_asset(f"{sa}.manifest", 6, old_ts)
+        ev_b = _ev_asset(sb, 3, "b" * 64, old_ts)
+        fw_b = _file_asset(f"{sb}-sysupgrade.bin", 4, old_ts)
+        starter = _file_asset("doanduy-custom-starter.bin", 99, fresh_ts, state="starter")
+
+        # Gate 1 (R7-1): Persisted dictionary-form pending_deletes ({} and populated) MUST abort with 0 writes!
+        fresh_ev_a = _ev_asset(sa, 1, "a" * 64, fresh_ts)
+        fresh_fw_a = _file_asset(f"{sa}-sysupgrade.bin", 2, fresh_ts)
+        for bad_pd in (
+            {},
+            {sa: {"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": True}},
+        ):
+            idx_obj = {"schema": 2, "updated_at": fresh_ts, "assets": [], "evidence": {}, "pending_deletes": bad_pd}
+            api.reset_mock()
+            api.side_effect = [json.dumps({"sha": "d1", "content": base64.b64encode(json.dumps(idx_obj).encode()).decode()}).encode()] * 3
+            with self.assertRaises(ValueError):
+                custom_index.refresh()
+            self.assertFalse(any("DELETE" in c.args or "PUT" in c.args for c in api.call_args_list))
+
+        # Gate 2 (R7-2): Non-firmware declared primary (.manifest) is protected from pruning & keeps replacement suspended!
+        p_bad_img = custom_index.plan_prune_groups([ev_a, fw_a, mf_a], {sa: {"image": mf_a["name"]}}, now=now)
+        self.assertEqual(p_bad_img["executable_pending"], {})
+        self.assertEqual(p_bad_img["active_pending"], {})
+        pending_sa = {sa: {"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": False}}
+        p_bad_repl = custom_index.plan_prune_groups(
+            [_ev_asset(sa, 7, "7" * 64, fresh_ts), _file_asset(f"{sa}.manifest", 6, fresh_ts), _ev_asset(sb, 3, "b" * 64, fresh_ts), _file_asset(f"{sb}-sysupgrade.bin", 4, fresh_ts)],
+            {sa: {"image": f"{sa}.manifest"}, sb: {"image": fw_b["name"]}},
+            now=now, pending_deletes=pending_sa,
+        )
+        self.assertTrue(p_bad_repl["active_pending"][sa]["suspended"])
+
+        # Gate 3 (R4-2): Evidence placed in optional_ids MUST abort before any DELETE or PUT!
+        bad_role_idx = {
+            "schema": 2, "updated_at": old_ts, "assets": [], "evidence": {},
+            "pending_deletes": [{"stem": sa, "optional_ids": [1], "primary_ids": [2], "evidence_id": None, "final_removal": True}],
+        }
+        api.reset_mock()
+        api.side_effect = [
+            json.dumps({"sha": "r1", "content": base64.b64encode(json.dumps(bad_role_idx).encode()).decode()}).encode(),
+            b'{"id":1}',
+            json.dumps([[ev_a, fw_a]]).encode(),
+            json.dumps({"profile": "ga", "image": fw_a["name"], "imagebuilder_sha256": "a" * 64}).encode(),
+        ]
+        with self.assertRaises(ValueError):
+            custom_index.refresh()
+        self.assertFalse(any("DELETE" in c.args or "PUT" in c.args for c in api.call_args_list))
+
+        # Gate 7 (R6-5 / N5): Suspended metadata replacements combined with starter defer cleanly with 0 writes & 0 errors!
+        for case_assets in (
+            [ev_a, _file_asset(f"{sa}.manifest", 7, fresh_ts), starter],
+            [_ev_asset(sa, 7, "7" * 64, fresh_ts), _file_asset(f"{sa}.manifest", 8, fresh_ts), starter],
+            [ev_a, _file_asset(f"{sa}.manifest", 7, fresh_ts), starter, ev_b, fw_b],
+        ):
+            idx_prev = {
+                "schema": 2, "updated_at": old_ts,
+                "assets": [{"name": fw_b["name"], "browser_download_url": fw_b["browser_download_url"], "updated_at": old_ts, "size": 1024}] if fw_b in case_assets else [],
+                "evidence": {},
+                "pending_deletes": [{"stem": sa, "optional_ids": [], "primary_ids": [2], "evidence_id": 1, "final_removal": fw_b not in case_assets}],
+            }
+            api.reset_mock()
+            ev_resps = []
+            for a_item in case_assets:
+                if a_item.get("state") == "uploaded" and a_item["name"].endswith(".evidence.json"):
+                    ev_resps.append(json.dumps({"profile": "ga", "image": fw_a["name"] if a_item["name"].startswith(sa) else fw_b["name"], "imagebuilder_sha256": "a" * 64}).encode())
+            has_b = fw_b in case_assets
+            api.side_effect = [
+                json.dumps({"sha": "st1", "content": base64.b64encode(json.dumps(idx_prev).encode()).decode()}).encode(),
+                b'{"id":1}',
+                json.dumps([case_assets]).encode(),
+                *ev_resps,
+                *([b'{"content":{"sha":"st2"}}'] if has_b else []),
+            ]
+            custom_index.refresh()
+            self.assertFalse(any("DELETE" in c.args for c in api.call_args_list))
+            if has_b:
+                put_calls = [c for c in api.call_args_list if "PUT" in c.args]
+                self.assertEqual(len(put_calls), 1)
+                saved = json.loads(base64.b64decode(put_calls[0].kwargs["body"]["content"]).decode())
+                self.assertEqual({r["name"] for r in saved["assets"]}, {ev_b["name"], fw_b["name"]})
+                self.assertTrue(saved["pending_deletes"][0]["suspended"])
+            else:
+                self.assertFalse(any("PUT" in c.args for c in api.call_args_list))

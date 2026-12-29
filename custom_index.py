@@ -260,8 +260,10 @@ def _normalize_pending_deletes(raw):
     return out
 
 
-def _validate_pending_records_structure(raw):
-    if isinstance(raw, dict):
+def _validate_pending_records_structure(raw, allow_dict=False):
+    if isinstance(raw, list):
+        items = raw
+    elif allow_dict and isinstance(raw, dict):
         items = []
         for k, v in raw.items():
             if not isinstance(v, dict):
@@ -269,8 +271,6 @@ def _validate_pending_records_structure(raw):
             if isinstance(k, str) and v.get("stem") != k:
                 raise ValueError("pending_deletes dict key does not match entry 'stem'")
             items.append(v)
-    elif isinstance(raw, list):
-        items = raw
     else:
         raise ValueError("Previous index 'pending_deletes' must be a list")
     seen_stems = set()
@@ -325,8 +325,10 @@ def _validate_pending_live_ownership(pending_map, assets):
     for stem, rec in pending_map.items():
         for oid in rec.get("optional_ids") or []:
             a = by_id.get(oid)
-            if a is not None and not _belongs_to_stem(a.get("name") or "", stem):
-                raise ValueError(f"Pending optional ID {oid} does not belong to stem {stem!r}")
+            if a is not None:
+                nm = a.get("name") or ""
+                if not _belongs_to_stem(nm, stem) or nm.lower().endswith(".evidence.json"):
+                    raise ValueError(f"Pending optional ID {oid} ({nm!r}) is invalid for stem {stem!r}")
         for pid in rec.get("primary_ids") or []:
             a = by_id.get(pid)
             if a is not None:
@@ -340,12 +342,23 @@ def _validate_pending_live_ownership(pending_map, assets):
                 raise ValueError(f"Pending evidence ID {ev_id} does not match {stem}.evidence.json")
 
 
+def _is_valid_declared_primary_name(stem, primary_img):
+    return (
+        isinstance(primary_img, str)
+        and bool(primary_img)
+        and _belongs_to_stem(primary_img, stem)
+        and primary_img.lower().endswith(FW_EXTS)
+    )
+
+
 def _has_declared_primary(stem, up_by_name, ev_entry):
     if f"{stem}.evidence.json" not in up_by_name:
         return False
     ev = ev_entry if isinstance(ev_entry, dict) else {}
-    primary_img = ev.get("image") if isinstance(ev.get("image"), str) else ""
-    return (primary_img in up_by_name) if primary_img else any(n.lower().endswith(FW_EXTS) for n in up_by_name)
+    raw_img = ev.get("image")
+    if raw_img is not None and raw_img != "":
+        return _is_valid_declared_primary_name(stem, raw_img) and (raw_img in up_by_name)
+    return any(n.lower().endswith(FW_EXTS) for n in up_by_name)
 
 
 def _validate_index_checkpoint(obj):
@@ -360,7 +373,7 @@ def _validate_index_checkpoint(obj):
     if not isinstance(obj.get("evidence"), dict):
         raise ValueError("Previous index 'evidence' must be a dict")
     if "pending_deletes" in obj:
-        _validate_pending_records_structure(obj["pending_deletes"])
+        _validate_pending_records_structure(obj["pending_deletes"], allow_dict=False)
 
 
 def _pending_record_ids(rec):
@@ -478,7 +491,7 @@ def plan_prune_groups(
         return ("id", a["id"]) if "id" in a and a["id"] is not None else ("obj", id(a))
 
     if pending_deletes is not None:
-        _validate_pending_records_structure(pending_deletes)
+        _validate_pending_records_structure(pending_deletes, allow_dict=True)
     prior_pending = _normalize_pending_deletes(pending_deletes)
     _validate_pending_live_ownership(prior_pending, assets)
     present_ids = {
@@ -556,9 +569,13 @@ def plan_prune_groups(
                 pri_set = set(rec_c.get("primary_ids") or [])
                 opt_set = set(rec_c.get("optional_ids") or [])
                 if isinstance(old_ev, int) and old_ev != new_ev_id and old_ev in present_ids:
-                    opt_set.add(old_ev)
-                for aid in stem_ids:
-                    if aid not in pri_set and aid != new_ev_id:
+                    raise ValueError(f"Multiple evidence asset IDs ({old_ev}, {new_ev_id}) exist for stem {stem!r}")
+                for a_st in stem_assets:
+                    aid = a_st.get("id")
+                    nm_st = a_st.get("name") or ""
+                    if isinstance(aid, int) and not isinstance(aid, bool) and aid not in pri_set and aid != new_ev_id:
+                        if nm_st.lower().endswith(".evidence.json"):
+                            raise ValueError(f"Refusing to classify evidence asset {nm_st!r} (id={aid}) as optional")
                         opt_set.add(aid)
                 rec_c["evidence_id"] = new_ev_id
                 rec_c["optional_ids"] = sorted(opt_set)
@@ -616,7 +633,8 @@ def plan_prune_groups(
         for exact_nm in (f"{stem}.evidence.json", f"{stem}.manifest", f"{stem}.sha256sums"):
             if exact_nm in uploaded_by_name and owners_by_name.get(exact_nm) == [stem]:
                 g_names.append(exact_nm)
-        primary_img = ev.get("image") if isinstance(ev.get("image"), str) else ""
+        raw_img = ev.get("image")
+        primary_img = raw_img if _is_valid_declared_primary_name(stem, raw_img) else ""
         if primary_img and primary_img in uploaded_by_name and owners_by_name.get(primary_img) == [stem]:
             g_names.append(primary_img)
         for item in ev.get("extra_images") or []:
@@ -658,8 +676,17 @@ def plan_prune_groups(
         g_assets = g["assets"]
         names_in_group = {a.get("name") or "" for a in g_assets}
         ev = g["ev"]
-        primary_img = ev.get("image") if isinstance(ev.get("image"), str) else ""
-        has_primary = (primary_img in names_in_group) if primary_img else any(n.lower().endswith(FW_EXTS) for n in names_in_group)
+        raw_img = ev.get("image")
+        if raw_img is not None and raw_img != "":
+            if _is_valid_declared_primary_name(stem, raw_img):
+                primary_img = raw_img
+                has_primary = primary_img in names_in_group
+            else:
+                primary_img = ""
+                has_primary = False
+        else:
+            primary_img = ""
+            has_primary = any(n.lower().endswith(FW_EXTS) for n in names_in_group)
         timestamps = [_parse_ts(a.get("updated_at")) for a in g_assets]
         if (
             stem in ambiguous_stems
@@ -723,29 +750,38 @@ def plan_prune_groups(
             "final_removal": False,
         }
 
-    combined = {**active_pending, **candidate_records}
-    combined_keys = {("id", aid) for rec in combined.values() for aid in _pending_record_ids(rec)}
-    kept_after_combined = len(all_uploaded_keys - combined_keys)
+    def _publishable_uploaded_assets(records_map):
+        ex_keys = {
+            ("id", aid)
+            for r in records_map.values()
+            if not r.get("suspended")
+            for aid in _pending_record_ids(r)
+        }
+        hid_stems = {
+            s for s, r in records_map.items()
+            if r.get("suspended")
+            or not (r.get("primary_ids") or [])
+            or any(pid not in present_ids for pid in (r.get("primary_ids") or []))
+        }
+        return [
+            a for a in assets
+            if a.get("state") == "uploaded"
+            and ASSET_NAME_RE.fullmatch(a.get("name") or "")
+            and asset_key(a) not in ex_keys
+            and not any(_belongs_to_stem(a.get("name") or "", hs) for hs in hid_stems)
+        ]
 
+    combined = {**active_pending, **candidate_records}
     defer_execution = False
-    if has_non_uploaded and kept_after_combined == 0:
+    if has_non_uploaded and len(_publishable_uploaded_assets(combined)) == 0:
         # Defer both new candidate removals and existing pending final removals while starter assets exist.
         candidate_records = {}
-        active_only_keys = {("id", aid) for rec in active_pending.values() for aid in _pending_record_ids(rec)}
-        if active_pending and len(all_uploaded_keys - active_only_keys) == 0:
+        if active_pending and len(_publishable_uploaded_assets(active_pending)) == 0:
             defer_execution = True
     else:
         active_pending.update(candidate_records)
 
-    exec_keys = {("id", aid) for rec in active_pending.values() if not rec.get("suspended") for aid in _pending_record_ids(rec)}
-    hidden_stems_after = {stem for stem, rec in active_pending.items() if rec.get("suspended")}
-    publishable_after_assets = [
-        a for a in assets
-        if a.get("state") == "uploaded"
-        and ASSET_NAME_RE.fullmatch(a.get("name") or "")
-        and asset_key(a) not in exec_keys
-        and not any(_belongs_to_stem(a.get("name") or "", hs) for hs in hidden_stems_after)
-    ]
+    publishable_after_assets = _publishable_uploaded_assets(active_pending)
     publishable_after_names = {a["name"] for a in publishable_after_assets}
     publishable_kept_count = len(publishable_after_assets)
     # R6-1: Account for completed groups from prior_pending so interrupted multi-group final plans recover cleanly.
@@ -760,12 +796,18 @@ def plan_prune_groups(
         for rec in active_pending.values():
             rec["final_removal"] = bool(is_final)
 
+    serialized_pending = _serialize_pending_deletes(active_pending)
+    if serialized_pending:
+        # R7-2: Never emit a checkpoint that our own validator would reject on the next refresh.
+        _validate_pending_records_structure(serialized_pending, allow_dict=False)
+        _validate_pending_live_ownership(active_pending, assets)
+
     executable_pending = {} if defer_execution else {k: v for k, v in active_pending.items() if not v.get("suspended")}
     return {
         "active_pending": active_pending,
         "executable_pending": executable_pending,
         "defer_execution": defer_execution,
-        "serialized_pending": _serialize_pending_deletes(active_pending),
+        "serialized_pending": serialized_pending,
         "newly_planned": bool(candidate_records),
         "reconciled_final_empty": reconciled_final_empty,
         "has_non_uploaded": has_non_uploaded,
@@ -802,8 +844,9 @@ def execute_prune_plan(assets, plan, delete_asset, fetch_assets=None, read_evide
             a = by_id.get(oid)
             if a is None:
                 continue
-            if not _belongs_to_stem(a.get("name") or "", stem):
-                print(f">> [PRUNE] Refusing cross-stem companion delete {a.get('name')} (id={oid}) for {stem}", flush=True)
+            nm_o = a.get("name") or ""
+            if not _belongs_to_stem(nm_o, stem) or nm_o.lower().endswith(".evidence.json"):
+                print(f">> [PRUNE] Refusing invalid optional delete {nm_o} (id={oid}) for {stem}", flush=True)
                 group_ok = False
                 break
             try:
