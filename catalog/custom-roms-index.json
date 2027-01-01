@@ -92,6 +92,34 @@
       "updated_at": "2026-12-23T16:38:39Z"
     },
     {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100-sysupgrade.bin",
+      "name": "doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100-sysupgrade.bin",
+      "sha256": "75ef7975d927acaba28489d5999dda2d6e9c1f30cfa3d05e6e987d9d708aa051",
+      "size": 25293070,
+      "updated_at": "2027-01-01T16:08:55Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100.evidence.json",
+      "name": "doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100.evidence.json",
+      "sha256": "72c4f568aef7257120819317f5852fbdd6d59194d5e0838d72ec511ec0376c4c",
+      "size": 1370,
+      "updated_at": "2027-01-01T16:08:53Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100.manifest",
+      "name": "doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100.manifest",
+      "sha256": "89a1c2f5b3f5011851eaf794ebade45feddc2b188eb5ac2ec13e55edf8d20062",
+      "size": 14750,
+      "updated_at": "2027-01-01T16:08:53Z"
+    },
+    {
+      "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100.sha256sums",
+      "name": "doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100.sha256sums",
+      "sha256": "eaf38fa3e495b163e884bfe445c7683c7951ced98d0d8e23620b7cb4e96b7d5c",
+      "size": 151,
+      "updated_at": "2027-01-01T16:08:53Z"
+    },
+    {
       "browser_download_url": "https://github.com/Doanduy09/Duydoan-LuCI-Catalog/releases/download/custom-roms/doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha-sysupgrade.bin",
       "name": "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha-sysupgrade.bin",
       "sha256": "e6d51b80145eaf9d8f1706b21b23a9cbc89b15da37c7c796992dd8ce89f69664",
@@ -1135,6 +1163,26 @@
         "verify_s": 0.03
       }
     },
+    "doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100": {
+      "custom_hostname": false,
+      "custom_lan_ip": false,
+      "ib_tag": "ib-Duydoan-6.12-Filogic-MT7986-HNAT-WED",
+      "image": "doanduy-custom-asus_tuf-ax6000-custom-0pkgs-34b12db435-run53163542100-sysupgrade.bin",
+      "image_sha256": "75ef7975d927acaba28489d5999dda2d6e9c1f30cfa3d05e6e987d9d708aa051",
+      "imagebuilder_sha256": "c483c7dbb02bbbff429fea65f57e6d0965d2ec36e6cf6c229fe37313d7670097",
+      "profile": "asus_tuf-ax6000",
+      "requested": [],
+      "run_id": "53163542100",
+      "source_commit": "5ff0dbd3f3978199feb2c6bd749017398c0aa917",
+      "target": "mediatek/filogic",
+      "timings": {
+        "extract_s": 1.71,
+        "make_image_s": 16.69,
+        "make_info_s": 0.18,
+        "total_s": 19.11,
+        "verify_s": 0.03
+      }
+    },
     "doanduy-custom-asus_tuf-ax6000-mosdns-lucky-theme-alpha": {
       "custom_hostname": false,
       "custom_lan_ip": false,
@@ -1987,5 +2035,5 @@
     }
   },
   "schema": 2,
-  "updated_at": "2026-12-28T08:53:25Z"
+  "updated_at": "2027-01-01T16:08:55Z"
 }
