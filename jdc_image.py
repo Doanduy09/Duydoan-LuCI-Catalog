@@ -201,9 +201,17 @@ def inject_modular_packages_if_needed(builder: Path, modular_pkg_dir: Path | Non
         apk_bin = builder / "staging_dir" / "host" / "bin" / "apk"
         apk_cmd = str(apk_bin) if apk_bin.is_file() and os.access(apk_bin, os.X_OK) else shutil.which("apk")
         if apk_cmd:
+            keys_dir = builder / "keys"
+            priv_key = keys_dir / "local-private-key.pem"
+            if not priv_key.is_file():
+                subprocess.run(["make", "-s", "_check_keys"], cwd=builder, check=False)
             all_apks = sorted(str(p) for p in pkgs_dir.glob("*.apk"))
             out_adb = pkgs_dir / "packages.adb"
-            subprocess.run([apk_cmd, "mkndx", "--allow-untrusted", "--output", str(out_adb), *all_apks], check=True)
+            mkndx_cmd = [apk_cmd, "mkndx"]
+            if priv_key.is_file() and keys_dir.is_dir():
+                mkndx_cmd += ["--keys-dir", str(keys_dir), "--sign", str(priv_key)]
+            mkndx_cmd += ["--allow-untrusted", "--output", str(out_adb), *all_apks]
+            subprocess.run(mkndx_cmd, check=True)
     else:
         import tarfile as _tf
         stanzas = []
