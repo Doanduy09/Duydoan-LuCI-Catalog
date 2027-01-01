@@ -49,9 +49,21 @@ on:
         type: string
         default: ""
       packages:
-        description: Comma-separated curated LuCI packages
+        description: Comma-separated curated LuCI packages (optional when modem_mode != doanduy)
         type: string
         default: luci-app-statistics,luci-app-nlbwmon,luci-app-wolplus,luci-app-iperf3-server,luci-theme-design
+      modem_mode:
+        description: Modem suite mode (doanduy, proto, or none)
+        type: choice
+        options:
+          - doanduy
+          - proto
+          - none
+        default: doanduy
+      modem_protos:
+        description: Comma-separated WWAN protocols for modem_mode=proto (3g,mbim,modemmanager,ncm,qmi,xmm or all)
+        type: string
+        default: ""
       issue_number:
         description: Optional GitHub Issue number to reply with direct .bin download link when done
         type: string
@@ -100,6 +112,8 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           BOARD: ${{ inputs.board }}
           PACKAGES_SPEC: ${{ inputs.packages }}
+          MODEM_MODE: ${{ inputs.modem_mode }}
+          MODEM_PROTOS: ${{ inputs.modem_protos }}
           LAN_IP: ${{ inputs.lan_ip }}
           CUSTOM_HOSTNAME: ${{ inputs.hostname }}
           CORRELATION_ID: ${{ inputs.correlation_id }}
@@ -145,10 +159,22 @@ jobs:
               target=target,
               profile=profile,
           )
-          pkgs = jdc_image.parse_requested_packages(os.environ["PACKAGES_SPEC"], allowed)
+          modem_mode, modem_protos_t = jdc_image.normalize_modem_selection(
+              os.environ.get("MODEM_MODE", "doanduy"),
+              os.environ.get("MODEM_PROTOS", ""),
+          )
+          pkgs = jdc_image.parse_requested_packages(
+              os.environ["PACKAGES_SPEC"],
+              allowed,
+              allow_empty=(modem_mode != "doanduy"),
+          )
           lan_ip, hostname = jdc_image.validate_custom_net(os.environ["LAN_IP"], os.environ["CUSTOM_HOSTNAME"])
           net_suffix = f"-{hashlib.sha256(f'{lan_ip}|{hostname}'.encode()).hexdigest()[:8]}" if (lan_ip or hostname) else ""
-          pkg_hash = hashlib.sha256(",".join(sorted(pkgs)).encode("utf-8")).hexdigest()[:16] + net_suffix
+          if modem_mode == "doanduy":
+              pkg_hash = hashlib.sha256(",".join(sorted(pkgs)).encode("utf-8")).hexdigest()[:16] + net_suffix
+          else:
+              m_sig = f"mode={modem_mode}|protos={','.join(sorted(modem_protos_t))}|pkgs={','.join(sorted(pkgs))}"
+              pkg_hash = hashlib.sha256(m_sig.encode("utf-8")).hexdigest()[:16] + net_suffix
 
           rel = json.loads(subprocess.check_output(
               ["gh", "api", f"repos/{os.environ['IB_REPO']}/releases/tags/{ib_tag}"],
@@ -244,6 +270,8 @@ jobs:
           cat_sha = cat_h.hexdigest()[:10]
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
               fh.write(f"pkg_spec={','.join(pkgs)}\n")
+              fh.write(f"modem_mode={modem_mode}\n")
+              fh.write(f"modem_protos={','.join(modem_protos_t)}\n")
               fh.write(f"has_custom_net={'true' if has_custom_net else 'false'}\n")
               fh.write(f"cache_key=custom-ib-v5-{ib_tag}-{ib_ver}-{fb_ver}-{cat_sha}-{profile}-{board_hash}-{pkg_hash}\n")
               fh.write(f"ib_ver={ib_ver}\n")
@@ -452,6 +480,8 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           BOARD: ${{ inputs.board }}
           PACKAGES_SPEC: ${{ steps.meta.outputs.pkg_spec }}
+          MODEM_MODE: ${{ steps.meta.outputs.modem_mode }}
+          MODEM_PROTOS: ${{ steps.meta.outputs.modem_protos }}
           LAN_IP: ${{ inputs.lan_ip }}
           CUSTOM_HOSTNAME: ${{ inputs.hostname }}
           FB_ASSET_JSON: ${{ steps.meta.outputs.fb_asset_json }}
@@ -516,6 +546,8 @@ jobs:
             --prefix "doanduy-custom" \
             --lan-ip "${LAN_IP:-}" \
             --hostname "${CUSTOM_HOSTNAME:-}" \
+            --modem-mode "${MODEM_MODE:-doanduy}" \
+            --modem-protos "${MODEM_PROTOS:-}" \
             --profiles-baseline --skip-base-sha256 $EXTRA_ARGS
 
       - name: Save output hash cache

@@ -371,7 +371,7 @@ other:
 
                 with patch.object(jdc_image, "extract_archive", side_effect=fake_extract), \
                         patch.object(jdc_image, "accelerate_imagebuilder", return_value=[]), \
-                        patch.object(jdc_image, "scan_available_packages", return_value=({"luci-app-sqm"}, True)), \
+                        patch.object(jdc_image, "scan_package_index", return_value=({"luci-app-sqm"}, {}, True)), \
                         patch.object(jdc_image, "pick_temp_root", return_value=(str(root), False)), \
                         patch.object(jdc_image.subprocess, "check_output", return_value="Default Packages: base-files\nAvailable Profiles:\ndev:\n    Packages: base-files\n"), \
                         patch.object(jdc_image.subprocess, "run", return_value=Mock(returncode=0)):
@@ -446,7 +446,7 @@ other:
                 return "mock"
             with patch.object(jdc_image, "extract_archive", side_effect=fake_extract), \
                     patch.object(jdc_image, "accelerate_imagebuilder", return_value=["fast-libdeflate-l6"]), \
-                    patch.object(jdc_image, "scan_available_packages", return_value=({"luci-app-sqm"}, True)), \
+                    patch.object(jdc_image, "scan_package_index", return_value=({"luci-app-sqm"}, {}, True)), \
                     patch.object(jdc_image, "pick_temp_root", return_value=(str(root), False)), \
                     patch.object(jdc_image.subprocess, "check_output", return_value="Default Packages: base-files\nAvailable Profiles:\ngeneric:\n    Packages: base-files\n"), \
                     patch.object(jdc_image.subprocess, "run", return_value=Mock(returncode=0)):
@@ -465,6 +465,93 @@ other:
                     "doanduy-custom-generic-sqm-squashfs-combined.img.gz",
                 ],
             )
+
+    def test_modem_selection_and_empty_packages(self):
+        _, allowed = jdc_image.load_selection()
+        self.assertEqual(jdc_image.normalize_modem_selection("doanduy", ""), ("doanduy", ()))
+        self.assertEqual(jdc_image.normalize_modem_selection("none", "xmm"), ("none", ()))
+        self.assertEqual(jdc_image.normalize_modem_selection("proto", "xmm,mbim,xmm"), ("proto", ("mbim", "xmm")))
+        self.assertEqual(jdc_image.normalize_modem_selection("proto", "all"), ("proto", jdc_image.MODEM_PROTO_NAMES))
+        with self.assertRaises(ValueError):
+            jdc_image.normalize_modem_selection("proto", "")
+        with self.assertRaises(ValueError):
+            jdc_image.parse_requested_packages("", allowed, allow_empty=False)
+        self.assertEqual(jdc_image.parse_requested_packages("", allowed, allow_empty=True), [])
+        lbl_none = jdc_image.artifact_label([], modem_mode="none")
+        lbl_xmm = jdc_image.artifact_label([], modem_mode="proto", modem_protos=("xmm",))
+        self.assertRegex(lbl_none, r"^custom-0pkgs-[0-9a-f]{10}$")
+        self.assertRegex(lbl_xmm, r"^custom-0pkgs-[0-9a-f]{10}$")
+        self.assertNotEqual(lbl_none, lbl_xmm)
+
+    def test_modem_none_transitive_deps_and_proto_failfast(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            pdir = root / "packages"
+            pdir.mkdir()
+            (pdir / "Packages").write_text(
+                "Package: kmod-usb-net-rtl8152\nDepends: kmod-usb-net, kmod-usb-net-cdc-ncm\n\n"
+                "Package: usbmuxd\nDepends: kmod-usb-net-ipheth, kmod-usb-acm\n\n"
+                "Package: luci-app-doanduy-modem\nDepends: uqmi, umbim, atinout\n\n"
+                "Package: uqmi\nDepends: kmod-usb-net-qmi-wwan, kmod-usb-wdm\n\n",
+                encoding="utf-8",
+            )
+            avail, deps, auth = jdc_image.scan_package_index(root)
+            self.assertTrue(auth)
+            self.assertIn("kmod-usb-net-cdc-ncm", deps["kmod-usb-net-rtl8152"])
+            baseline = {
+                "base-files": "1",
+                "kmod-usb-net-rtl8152": "1",
+                "kmod-usb-net": "1",
+                "kmod-usb-net-cdc-ncm": "1",
+                "usbmuxd": "1",
+                "kmod-usb-net-ipheth": "1",
+                "kmod-usb-acm": "1",
+                "luci-app-doanduy-modem": "2.9.0",
+                "uqmi": "1",
+                "umbim": "1",
+                "atinout": "1",
+                "kmod-usb-net-qmi-wwan": "1",
+                "kmod-usb-wdm": "1",
+            }
+            added, removed, forbidden = jdc_image.plan_modem_packages("none", (), baseline, [], avail, deps, auth)
+            self.assertEqual(added, [])
+            for kept in ("kmod-usb-net-cdc-ncm", "kmod-usb-acm", "kmod-usb-net", "kmod-usb-net-ipheth"):
+                self.assertNotIn(kept, removed)
+            for gone in ("luci-app-doanduy-modem", "uqmi", "umbim", "atinout", "kmod-usb-net-qmi-wwan", "kmod-usb-wdm"):
+                self.assertIn(gone, removed)
+            self.assertIn("luci-app-doanduy-modem", forbidden)
+            # Strict leak check must fail if removed package leaks into manifest
+            res_ok = {k: v for k, v in baseline.items() if k not in removed}
+            jdc_image.check_packages(baseline, res_ok, [], removed=removed, forbidden=forbidden)
+            res_bad = dict(res_ok, **{"luci-app-doanduy-modem": "2.9.0"})
+            with self.assertRaisesRegex(ValueError, "leaked"):
+                jdc_image.check_packages(baseline, res_bad, [], removed=removed, forbidden=forbidden)
+            # Missing xmm-modem in proto mode must raise clear Vietnamese error
+            with self.assertRaisesRegex(ValueError, "xmm-modem"):
+                jdc_image.plan_modem_packages("proto", ("xmm",), baseline, [], avail, deps, auth)
+            # P1 #8: mode=none rejects wanted package depending on forbidden userland (usb-modeswitch)
+            deps_bad = dict(deps, **{"my-dongle-tool": {"usb-modeswitch", "kmod-usb-net-cdc-ncm"}})
+            with self.assertRaisesRegex(ValueError, "usb-modeswitch"):
+                jdc_image.plan_modem_packages("none", (), baseline, ["my-dongle-tool"], avail | {"my-dongle-tool", "usb-modeswitch"}, deps_bad, True)
+            # P1 #8: hard_forbidden retains USERLAND_WWAN_PACKAGES unconditionally (never subtracted by retained)
+            self.assertIn("usb-modeswitch", forbidden)
+            self.assertIn("uqmi", forbidden)
+            # P1 #9: proto=xmm excludes baseline QMI/MBIM/NCM frontends and marks unselected luci-proto-* hard_forbidden
+            avail_x = avail | {"xmm-modem", "luci-proto-xmm", "comgt", "usb-modeswitch", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm", "comgt-ncm", "umbim", "atinout"}
+            base_x = dict(baseline, **{"luci-proto-qmi": "1", "luci-proto-mbim": "1", "luci-proto-ncm": "1", "comgt-ncm": "1"})
+            add_x, rem_x, forb_x = jdc_image.plan_modem_packages("proto", ("xmm",), base_x, [], avail_x, deps, True)
+            self.assertIn("xmm-modem", add_x)
+            self.assertIn("luci-proto-xmm", add_x)
+            for gone in ("luci-app-doanduy-modem", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm", "uqmi", "umbim", "comgt-ncm", "atinout"):
+                self.assertIn(gone, rem_x)
+            for badp in ("luci-app-doanduy-modem", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm"):
+                self.assertIn(badp, forb_x)
+            # P2 #12: issue_modem parsing
+            self.assertEqual(jdc_image.issue_modem("no header"), ("doanduy", ()))
+            self.assertEqual(jdc_image.issue_modem('text\nCustom-Modem: {"modem_mode":"proto","modem_protos":["xmm","mbim"]}'), ("proto", ("mbim", "xmm")))
+            self.assertEqual(jdc_image.issue_modem('Custom-Modem: {"modem_mode":"none"}'), ("none", ()))
+            with self.assertRaises(ValueError):
+                jdc_image.issue_modem('Custom-Modem: {"modem_mode":"none","extra":1}')
 
 
 if __name__ == "__main__":

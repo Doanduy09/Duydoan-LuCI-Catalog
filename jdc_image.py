@@ -58,6 +58,80 @@ LEGACY_PRESETS = {
 PACKAGE_ALIASES = {
     "luci-app-eqos": ("luci-app-eqos-mtk",),
 }
+MODEM_MODES = ("doanduy", "proto", "none")
+MODEM_PROTO_NAMES = ("3g", "mbim", "modemmanager", "ncm", "qmi", "xmm")
+MODEM_PROTO_CORE = {
+    "mbim": ("umbim", "luci-proto-mbim"),
+    "modemmanager": ("modemmanager", "luci-proto-modemmanager"),
+    "xmm": ("xmm-modem", "luci-proto-xmm"),
+    "qmi": ("uqmi", "luci-proto-qmi"),
+    "ncm": ("comgt-ncm", "luci-proto-ncm"),
+    "3g": ("comgt", "luci-proto-3g"),
+}
+MODEM_PROTO_SUPPORT = {
+    "mbim": ("wwan", "usb-modeswitch", "kmod-usb-net-cdc-mbim", "kmod-usb-wdm", "kmod-usb-serial-option", "kmod-usb-serial-wwan"),
+    "modemmanager": ("usb-modeswitch", "kmod-usb-net-qmi-wwan", "kmod-usb-net-cdc-mbim", "kmod-usb-net-cdc-ncm", "kmod-usb-wdm", "kmod-usb-acm", "kmod-usb-serial-option", "kmod-usb-serial-wwan", "kmod-usb-serial-qualcomm"),
+    "xmm": ("comgt", "usb-modeswitch", "kmod-usb-acm", "kmod-usb-serial-option", "kmod-usb-net-cdc-ncm", "kmod-usb-net-rndis"),
+    "qmi": ("wwan", "usb-modeswitch", "kmod-usb-net-qmi-wwan", "kmod-usb-wdm", "kmod-usb-serial-option", "kmod-usb-serial-wwan", "kmod-usb-serial-qualcomm"),
+    "ncm": ("comgt", "wwan", "usb-modeswitch", "kmod-usb-net-cdc-ncm", "kmod-usb-net-huawei-cdc-ncm", "kmod-usb-wdm", "kmod-usb-acm", "kmod-usb-serial-option", "kmod-usb-serial-wwan"),
+    "3g": ("chat", "wwan", "usb-modeswitch", "kmod-ppp", "kmod-usb-serial-option", "kmod-usb-serial-wwan", "kmod-usb-serial-qualcomm", "kmod-usb-acm"),
+}
+MODEM_PROTO_OPTIONAL = {
+    "mbim": ("kmod-wwan", "kmod-mhi-bus", "kmod-mhi-pci-generic", "kmod-mhi-net", "kmod-mhi-wwan-ctrl", "kmod-mhi-wwan-mbim", "kmod-mtk-t7xx", "kmod-iosm"),
+    "modemmanager": ("kmod-wwan", "kmod-mhi-bus", "kmod-mhi-pci-generic", "kmod-mhi-net", "kmod-mhi-wwan-ctrl", "kmod-mhi-wwan-mbim", "kmod-mtk-t7xx", "kmod-iosm", "kmod-qrtr", "kmod-qrtr-mhi", "kmod-qrtr-tun", "kmod-qrtr-smd", "kmod-rmnet"),
+    "xmm": ("kmod-wwan", "kmod-iosm", "kmod-mtk-t7xx"),
+    "qmi": ("kmod-wwan", "kmod-mhi-bus", "kmod-mhi-pci-generic", "kmod-mhi-net", "kmod-mhi-wwan-ctrl", "kmod-mhi-wwan-mbim", "kmod-mtk-t7xx", "kmod-qrtr", "kmod-qrtr-mhi", "kmod-qrtr-tun", "kmod-qrtr-smd", "kmod-rmnet"),
+    "ncm": (),
+    "3g": ("comgt-directip",),
+}
+USERLAND_WWAN_PACKAGES = frozenset((
+    "luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi",
+    "uqmi", "umbim", "atinout", "sms-tool", "picocom",
+    "comgt", "comgt-ncm", "comgt-directip", "chat", "wwan",
+    "usb-modeswitch", "adb", "adb-enablemodem",
+    "modemmanager", "xmm-modem",
+    "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm",
+    "luci-proto-3g", "luci-proto-modemmanager", "luci-proto-xmm",
+))
+ALL_LUCI_PROTOS = frozenset((
+    "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm",
+    "luci-proto-3g", "luci-proto-modemmanager", "luci-proto-xmm",
+))
+ALL_CELLULAR_FRONTENDS = frozenset((
+    "luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi",
+    "uqmi", "umbim", "atinout", "sms-tool", "picocom",
+    "comgt", "comgt-ncm", "comgt-directip", "chat", "wwan",
+    "adb", "adb-enablemodem", "modemmanager", "xmm-modem",
+)) | ALL_LUCI_PROTOS
+WWAN_CANDIDATE_REMOVALS = USERLAND_WWAN_PACKAGES | frozenset((
+    "kmod-wwan", "kmod-mhi-bus", "kmod-mhi-pci-generic", "kmod-mhi-net",
+    "kmod-mhi-wwan-ctrl", "kmod-mhi-wwan-mbim", "kmod-mtk-t7xx", "kmod-iosm",
+    "kmod-qrtr", "kmod-qrtr-mhi", "kmod-qrtr-tun", "kmod-qrtr-smd", "kmod-rmnet",
+    "kmod-usb-net-qmi-wwan", "kmod-usb-net-cdc-mbim", "kmod-usb-net-huawei-cdc-ncm",
+    "kmod-usb-net-sierrawireless", "kmod-usb-net-hso", "kmod-usb-net-kalmia",
+    "kmod-usb-serial-option", "kmod-usb-serial-wwan", "kmod-usb-serial-qualcomm",
+    "kmod-usb-serial-sierrawireless", "kmod-usb-net-cdc-ncm", "kmod-usb-acm", "kmod-usb-wdm",
+))
+
+
+def normalize_modem_selection(modem_mode="doanduy", modem_protos=""):
+    mode = str(modem_mode or "doanduy").strip().lower()
+    if mode not in MODEM_MODES:
+        raise ValueError(f"Unsupported modem_mode: {modem_mode!r}; expected one of {MODEM_MODES}")
+    if mode != "proto":
+        return mode, ()
+    if isinstance(modem_protos, (list, tuple, set)):
+        raw_items = [str(x).strip().lower() for x in modem_protos if str(x).strip()]
+    else:
+        raw_items = [x.strip().lower() for x in re.split(r"[\s,]+", str(modem_protos or "")) if x.strip()]
+    if not raw_items:
+        raise ValueError("Chế độ giao thức WWAN yêu cầu chọn ít nhất 1 giao thức (mbim, modemmanager, xmm, qmi, ncm, 3g).")
+    if "all" in raw_items:
+        return mode, MODEM_PROTO_NAMES
+    bad = [x for x in raw_items if x not in MODEM_PROTO_NAMES]
+    if bad:
+        raise ValueError(f"Giao thức modem không hợp lệ: {sorted(set(bad))}; hỗ trợ: {MODEM_PROTO_NAMES}")
+    return mode, tuple(sorted(set(raw_items)))
 
 
 def load_selection(path=SELECTION_PATH, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE):
@@ -95,28 +169,63 @@ def validate_custom_wifi(wifi_ssid="", wifi_key=""):
     return wifi_ssid, wifi_key
 
 
-def scan_available_packages(builder):
-    """Return (available_pkg_set, authoritative_bool) from real package indexes only."""
+def _clean_dep_token(tok):
+    tok = str(tok or "").strip().strip('"\'')
+    if not tok or tok.startswith(("!", "/")):
+        return ""
+    tok = re.split(r"[=<>~]", tok, maxsplit=1)[0].strip()
+    if tok.startswith("+"):
+        tok = tok[1:]
+    return tok
+
+
+def scan_package_index(builder):
+    """Return (available_pkg_set, deps_map, authoritative_bool) from real package indexes."""
     avail = set()
+    deps_map = {}
+    provides_map = {}
     parsed_any = False
     bpath = Path(builder)
     pkgs_dir = bpath / "packages"
     if not pkgs_dir.is_dir():
-        return avail, False
+        return avail, deps_map, False
+
+    def _parse_opkg_lines(line_iter):
+        nonlocal parsed_any
+        found_here = False
+        cur_pkg = ""
+        for raw_ln in line_iter:
+            ln = raw_ln.rstrip("\r\n")
+            if not ln.strip():
+                cur_pkg = ""
+                continue
+            if ln.startswith("Package: "):
+                name = ln.removeprefix("Package: ").strip()
+                if name:
+                    cur_pkg = name
+                    avail.add(name)
+                    deps_map.setdefault(name, set())
+                    found_here = True
+            elif cur_pkg and ln.startswith("Depends: "):
+                for item in ln.removeprefix("Depends: ").split(","):
+                    alt = item.split("|", 1)[0]
+                    tok = _clean_dep_token(alt)
+                    if tok:
+                        deps_map[cur_pkg].add(tok)
+            elif cur_pkg and ln.startswith("Provides: "):
+                for item in ln.removeprefix("Provides: ").split(","):
+                    tok = _clean_dep_token(item)
+                    if tok and tok != cur_pkg:
+                        provides_map.setdefault(tok, set()).add(cur_pkg)
+        if found_here:
+            parsed_any = True
 
     for pf in sorted(pkgs_dir.rglob("Packages")):
         if not pf.is_file():
             continue
         try:
-            found_here = False
-            for ln in pf.read_text(encoding="utf-8", errors="ignore").splitlines():
-                if ln.startswith("Package: "):
-                    name = ln.removeprefix("Package: ").strip()
-                    if name:
-                        avail.add(name)
-                        found_here = True
-            if found_here:
-                parsed_any = True
+            with pf.open("r", encoding="utf-8", errors="ignore") as fh:
+                _parse_opkg_lines(fh)
         except OSError:
             pass
 
@@ -124,16 +233,8 @@ def scan_available_packages(builder):
         if not pfz.is_file():
             continue
         try:
-            found_here = False
             with gzip.open(pfz, "rt", encoding="utf-8", errors="ignore") as fh:
-                for ln in fh:
-                    if ln.startswith("Package: "):
-                        name = ln.removeprefix("Package: ").strip()
-                        if name:
-                            avail.add(name)
-                            found_here = True
-            if found_here:
-                parsed_any = True
+                _parse_opkg_lines(fh)
         except OSError:
             pass
 
@@ -166,17 +267,39 @@ def scan_available_packages(builder):
                         continue
                     found_here = False
                     in_packages = False
+                    cur_pkg = ""
+                    cur_list = ""
                     for ln in res.stdout.splitlines():
                         if ln.startswith("packages:"):
                             in_packages = True
+                            cur_pkg = ""
+                            cur_list = ""
                             continue
                         if in_packages and re.match(r"^[a-zA-Z0-9_-]+:", ln):
                             in_packages = False
-                        if in_packages and ln.startswith("  - name: "):
+                            cur_pkg = ""
+                            cur_list = ""
+                        if not in_packages:
+                            continue
+                        if ln.startswith("  - name: "):
                             name = ln.removeprefix("  - name: ").strip().strip('"\'')
+                            cur_pkg = name
+                            cur_list = ""
                             if name:
                                 avail.add(name)
+                                deps_map.setdefault(name, set())
                                 found_here = True
+                        elif cur_pkg and re.match(r"^    (depends|provides):\s*$", ln):
+                            cur_list = ln.strip().rstrip(":")
+                        elif cur_pkg and cur_list and ln.startswith("      - "):
+                            tok = _clean_dep_token(ln.removeprefix("      - "))
+                            if tok:
+                                if cur_list == "depends":
+                                    deps_map[cur_pkg].add(tok)
+                                elif cur_list == "provides" and tok != cur_pkg:
+                                    provides_map.setdefault(tok, set()).add(cur_pkg)
+                        elif cur_pkg and re.match(r"^    [a-zA-Z0-9_-]+:", ln):
+                            cur_list = ""
                     if found_here:
                         parsed_any = True
                 except (OSError, subprocess.SubprocessError):
@@ -185,7 +308,96 @@ def scan_available_packages(builder):
         if tmp_adb_ctx is not None:
             tmp_adb_ctx.cleanup()
 
-    return avail, bool(avail and parsed_any)
+    if provides_map:
+        for pkg, dset in deps_map.items():
+            expanded = set(dset)
+            for dep in dset:
+                if dep not in avail and dep in provides_map:
+                    expanded.update(provides_map[dep])
+            deps_map[pkg] = expanded
+
+    return avail, deps_map, bool(avail and parsed_any)
+
+
+def scan_available_packages(builder):
+    """Return (available_pkg_set, authoritative_bool) from real package indexes only."""
+    avail, _deps, auth = scan_package_index(builder)
+    return avail, auth
+
+
+def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, deps_map, authoritative=True):
+    """Compute (added_pkgs, effective_removed, hard_forbidden) for doanduy/proto/none."""
+    mode, protos = normalize_modem_selection(modem_mode, modem_protos)
+    base_keys = set(baseline.keys())
+    known = base_keys | set(avail_set or ())
+    if mode == "doanduy":
+        return [], set(), set()
+    if mode == "proto":
+        added = []
+        seen = set()
+        for pr in protos:
+            for pkg in MODEM_PROTO_CORE[pr]:
+                if authoritative and pkg not in known:
+                    raise ValueError(
+                        f"Bản ImageBuilder hiện tại chưa có gói '{pkg}' cho giao thức '{pr}' — "
+                        "vui lòng chờ bản build ImageBuilder mới hoặc dùng Build từ mã nguồn MDT."
+                    )
+                if pkg not in seen:
+                    added.append(pkg)
+                    seen.add(pkg)
+            for pkg in MODEM_PROTO_SUPPORT[pr]:
+                if (pkg in known or not authoritative) and pkg not in seen:
+                    added.append(pkg)
+                    seen.add(pkg)
+            for pkg in MODEM_PROTO_OPTIONAL[pr]:
+                if pkg in known and pkg not in seen:
+                    added.append(pkg)
+                    seen.add(pkg)
+        added_set = set(added)
+        needed_by_selected = set(added_set) | set(wanted or ())
+        stack = list(needed_by_selected)
+        while stack:
+            cur = stack.pop()
+            for dep in (deps_map or {}).get(cur, ()):
+                if dep not in needed_by_selected:
+                    needed_by_selected.add(dep)
+                    stack.append(dep)
+        proto_forbidden = ({"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi"} | ALL_LUCI_PROTOS) - added_set
+        allowed_deps = needed_by_selected - proto_forbidden
+        unselected_frontends = ALL_CELLULAR_FRONTENDS - added_set - allowed_deps
+        effective_removed = unselected_frontends & known
+        hard_forbidden = proto_forbidden
+        return added, effective_removed, hard_forbidden
+
+    # mode == "none": strip WWAN candidates; allow dependency retention ONLY for shared kmod-* drivers
+    cand_rem = set(WWAN_CANDIDATE_REMOVALS)
+    for wpkg in sorted(set(wanted or ())):
+        seen_w = {wpkg}
+        stk_w = [wpkg]
+        while stk_w:
+            cur = stk_w.pop()
+            for dep in (deps_map or {}).get(cur, ()):
+                if dep in USERLAND_WWAN_PACKAGES:
+                    raise ValueError(
+                        f"Gói '{wpkg}' yêu cầu thành phần WWAN/quay số '{dep}', "
+                        "không thể dùng ở chế độ 'Không cài trình quản lý modem'."
+                    )
+                if dep not in seen_w:
+                    seen_w.add(dep)
+                    stk_w.append(dep)
+    roots = (base_keys - cand_rem) | set(wanted or ())
+    retained = set(roots)
+    stack = list(roots)
+    while stack:
+        cur = stack.pop()
+        for dep in (deps_map or {}).get(cur, ()):
+            if dep not in retained:
+                retained.add(dep)
+                stack.append(dep)
+    retained_kmods = {d for d in retained if d.startswith("kmod-")}
+    effective_removed = (cand_rem & known) - retained_kmods
+    hard_forbidden = set(USERLAND_WWAN_PACKAGES)
+    return [], effective_removed, hard_forbidden
 
 
 def resolve_target_packages(packages, baseline, available=None, target="", profile="", authoritative=None):
@@ -386,6 +598,18 @@ def validate_custom_net(lan_ip="", hostname=""):
     return lan_ip, hostname
 
 
+def issue_modem(body):
+    lines = [line.strip() for line in (body or "").splitlines() if line.strip().startswith("Custom-Modem:")]
+    if not lines:
+        return "doanduy", ()
+    if len(lines) != 1:
+        raise ValueError("Duplicate modem settings")
+    data = json.loads(lines[0].removeprefix("Custom-Modem:").strip())
+    if not isinstance(data, dict) or data.keys() - {"modem_mode", "modem_protos"}:
+        raise ValueError("Unexpected modem settings")
+    return normalize_modem_selection(data.get("modem_mode", "doanduy"), data.get("modem_protos", ""))
+
+
 def issue_network(body):
     lines = [line.strip() for line in body.splitlines() if line.strip().startswith("Custom-Net:")]
     if not lines:
@@ -398,15 +622,19 @@ def issue_network(body):
     return validate_custom_net(**data)
 
 
-def parse_requested_packages(raw_spec, allowed):
+def parse_requested_packages(raw_spec, allowed, allow_empty=False):
     raw = (raw_spec or "").strip()
     if not raw:
+        if allow_empty:
+            return []
         raise ValueError("Empty package selection")
     if raw in LEGACY_PRESETS:
         names = list(LEGACY_PRESETS[raw])
     else:
         names = [item.strip() for item in raw.split(",") if item.strip()]
     if not names:
+        if allow_empty:
+            return []
         raise ValueError("No valid packages requested")
     unique = []
     seen = set()
@@ -433,14 +661,22 @@ def manifest(path):
     return packages
 
 
-def check_packages(baseline, result, wanted):
-    changed = {name: version for name, version in baseline.items() if result.get(name) != version}
+def check_packages(baseline, result, wanted, removed=frozenset(), forbidden=frozenset()):
+    rem = set(removed or ())
+    forb = set(forbidden or ())
+    exp_base = {name: version for name, version in baseline.items() if name not in rem}
+    changed = {name: version for name, version in exp_base.items() if result.get(name) != version}
     absent = set(wanted) - result.keys()
-    if changed or absent:
-        raise ValueError(f"Baseline packages changed: {sorted(changed)}; selected packages missing: {sorted(absent)}")
+    leaked = (rem | forb) & result.keys()
+    if changed or absent or leaked:
+        raise ValueError(
+            f"Baseline packages changed: {sorted(changed)}; "
+            f"selected packages missing: {sorted(absent)}; "
+            f"removed modem packages leaked: {sorted(leaked)}"
+        )
 
 
-def package_arguments(info, baseline, wanted, profile=DEFAULT_PROFILE):
+def package_arguments(info, baseline, wanted, profile=DEFAULT_PROFILE, removed=frozenset()):
     defaults = None
     profile_packages = None
     selected_profile = False
@@ -453,8 +689,9 @@ def package_arguments(info, baseline, wanted, profile=DEFAULT_PROFILE):
             profile_packages = line.partition(":")[2].split()
     if defaults is None or profile_packages is None:
         raise ValueError(f"Cannot identify the ImageBuilder default and {profile} profile packages")
-    include = baseline.keys() | set(wanted)
-    tokens = set(defaults + profile_packages)
+    rem = set(removed or ())
+    include = (baseline.keys() - rem) | set(wanted)
+    tokens = set(defaults + profile_packages) | rem
     exclude = {f"-{name}" for name in tokens if not name.startswith("-") and name not in include}
     return " ".join(sorted(include) + sorted(exclude))
 
@@ -527,7 +764,12 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def artifact_label(packages):
+def artifact_label(packages, modem_mode="doanduy", modem_protos=()):
+    mode, protos = normalize_modem_selection(modem_mode, modem_protos)
+    if mode != "doanduy":
+        sig = f"mode={mode}|protos={','.join(sorted(protos))}|pkgs={','.join(sorted(packages))}"
+        short_hash = hashlib.sha256(sig.encode("utf-8")).hexdigest()[:10]
+        return f"custom-{len(packages)}pkgs-{short_hash}"
     joined = "-".join(name.removeprefix("luci-app-").removeprefix("luci-") for name in packages)
     if len(joined) <= 40:
         return joined
@@ -775,14 +1017,15 @@ def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_nam
 def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
           target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX,
           profiles_baseline=False, strict_baseline_versions=True, lan_ip="", hostname="",
-          skip_base_sha256=False, wifi_ssid="", wifi_key=""):
+          skip_base_sha256=False, wifi_ssid="", wifi_key="", modem_mode="doanduy", modem_protos=""):
+    modem_mode, modem_protos_t = normalize_modem_selection(modem_mode, modem_protos)
     lan_ip, hostname = validate_custom_net(lan_ip, hostname)
     wifi_ssid, wifi_key = validate_custom_wifi(wifi_ssid, wifi_key)
     private_wifi = bool(wifi_ssid or wifi_key)
     t_start = time.monotonic()
     _, allowed = load_selection(selection_path, target=target, profile=profile)
-    packages = parse_requested_packages(raw_spec, allowed)
-    label = artifact_label(packages)
+    packages = parse_requested_packages(raw_spec, allowed, allow_empty=(modem_mode != "doanduy"))
+    label = artifact_label(packages, modem_mode=modem_mode, modem_protos=modem_protos_t)
     if not skip_base_sha256:
         subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base, check=True)
     actual_source = (base / "source-commit.txt").read_text(encoding="utf-8").strip()
@@ -814,7 +1057,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
     else:
         raise ValueError(f"Missing baseline.manifest (and manifests.tar) for {profile} — refusing to build a stripped ROM!")
     required_builtins = set()
-    if profiles_baseline:
+    if profiles_baseline and modem_mode == "doanduy":
         base_pkgs = set(base_prof_data.get("default_packages") or [])
         base_pkgs.update((base_prof_data.get("profiles") or {}).get(profile, {}).get("device_packages") or [])
         if "luci-app-doanduy-modem" in base_pkgs:
@@ -840,15 +1083,22 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         info = subprocess.check_output(["make", "info"], cwd=builder, text=True)
         timings["make_info_s"] = round(time.monotonic() - t0, 2)
 
-        available_pkgs, avail_authoritative = scan_available_packages(builder)
-        print(f">> [PKG-INDEX] available={len(available_pkgs)} authoritative={avail_authoritative}", flush=True)
+        available_pkgs, deps_map, avail_authoritative = scan_package_index(builder)
+        print(f">> [PKG-INDEX] available={len(available_pkgs)} deps={len(deps_map)} authoritative={avail_authoritative}", flush=True)
         resolved_packages, alias_map = resolve_target_packages(
             packages, baseline, available=available_pkgs, target=target, profile=profile,
             authoritative=avail_authoritative,
         )
         if alias_map:
             print(f">> [ALIAS] Resolved target package aliases: {alias_map}", flush=True)
-        pkg_arg = package_arguments(info, baseline, resolved_packages, profile=profile)
+        modem_added, modem_removed, modem_forbidden = plan_modem_packages(
+            modem_mode, modem_protos_t, baseline, resolved_packages,
+            available_pkgs, deps_map, authoritative=avail_authoritative,
+        )
+        if modem_mode != "doanduy":
+            print(f">> [MODEM] mode={modem_mode} protos={list(modem_protos_t)} add={len(modem_added)} remove={len(modem_removed)}", flush=True)
+        all_wanted = list(dict.fromkeys(resolved_packages + modem_added))
+        pkg_arg = package_arguments(info, baseline, all_wanted, profile=profile, removed=modem_removed)
         args = ["make", "image", f"PROFILE={profile}", "PACKAGES=" + pkg_arg]
         has_overlay = (base / "rootfs-overlay.tar").exists()
         if has_overlay or lan_ip or hostname or private_wifi:
@@ -887,11 +1137,16 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             raise ValueError(f"Expected exactly one {profile} package manifest")
         actual = manifest(manifests[0])
         if strict_baseline_versions:
-            check_packages(baseline, actual, resolved_packages)
+            check_packages(baseline, actual, all_wanted, removed=modem_removed, forbidden=modem_forbidden)
         else:
-            missing_base = (baseline.keys() | set(resolved_packages) | required_builtins) - actual.keys()
-            if missing_base:
-                raise ValueError(f"Packages missing from built manifest: {sorted(missing_base)[:30]} (total {len(missing_base)})")
+            exp_base = baseline.keys() - modem_removed
+            missing_base = (exp_base | set(all_wanted) | required_builtins) - actual.keys()
+            leaked_modem = (modem_removed | modem_forbidden) & actual.keys()
+            if missing_base or leaked_modem:
+                raise ValueError(
+                    f"Packages missing from built manifest: {sorted(missing_base)[:30]} (total {len(missing_base)}); "
+                    f"removed modem packages leaked: {sorted(leaked_modem)}"
+                )
         out.mkdir(parents=True, exist_ok=True)
         firmware_name = format_output_image_name(
             prefix, profile, label, entry, profiles_baseline=profiles_baseline, is_primary=True
@@ -933,7 +1188,11 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             "sources": {name: allowed[name]["source"] for name in packages},
             "ramdisk": used_ramdisk, "extract_mode": extract_mode,
             "accel_patches": accel_patches, "timings": timings,
+            "modem_mode": modem_mode,
+            "modem_protos": list(modem_protos_t),
         }
+        if modem_removed:
+            evidence["removed_packages"] = sorted(modem_removed)
         if alias_map:
             evidence["aliases"] = alias_map
         if lan_ip:
@@ -969,6 +1228,8 @@ if __name__ == "__main__":
     parser.add_argument("--lan-ip", default="", help="Optional custom LAN IPv4 written to /etc/uci-defaults/99-doanduy-custom-net")
     parser.add_argument("--hostname", default="", help="Optional custom hostname written to /etc/uci-defaults/99-doanduy-custom-net")
     parser.add_argument("--wifi-config-file", default="", help="Optional mode-0600 JSON file {ssid, key} for PRIVATE local builds only")
+    parser.add_argument("--modem-mode", default="doanduy", choices=MODEM_MODES, help="Modem suite mode: doanduy, proto, or none")
+    parser.add_argument("--modem-protos", default="", help="Comma-separated WWAN protocols for --modem-mode proto (3g,mbim,modemmanager,ncm,qmi,xmm or all)")
     args = parser.parse_args()
     _w_ssid, _w_key = "", ""
     if args.wifi_config_file:
@@ -984,4 +1245,6 @@ if __name__ == "__main__":
           hostname=args.hostname,
           skip_base_sha256=args.skip_base_sha256,
           wifi_ssid=_w_ssid,
-          wifi_key=_w_key)
+          wifi_key=_w_key,
+          modem_mode=args.modem_mode,
+          modem_protos=args.modem_protos)
