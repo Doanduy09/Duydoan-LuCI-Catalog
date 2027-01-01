@@ -59,6 +59,11 @@ PACKAGE_ALIASES = {
     "luci-app-eqos": ("luci-app-eqos-mtk",),
 }
 MODEM_MODES = ("doanduy", "proto", "none")
+DOANDUY_OPTIONAL_MODULES = ("mwan", "dialer", "sms", "rf", "adshield", "smarthome", "sentinel")
+DOANDUY_WWAN_MODULES = frozenset(("dialer", "sms", "rf"))
+DOANDUY_CORE_PKG = "luci-app-doanduy-mesh"
+DOANDUY_COMMON_PKG = "doanduy-modem-common"
+DOANDUY_MODULE_PKGS = {m: f"luci-app-doanduy-{m}" for m in DOANDUY_OPTIONAL_MODULES}
 MODEM_PROTO_NAMES = ("3g", "mbim", "modemmanager", "ncm", "qmi", "xmm")
 MODEM_PROTO_CORE = {
     "mbim": ("umbim", "luci-proto-mbim"),
@@ -132,6 +137,102 @@ def normalize_modem_selection(modem_mode="doanduy", modem_protos=""):
     if bad:
         raise ValueError(f"Giao thức modem không hợp lệ: {sorted(set(bad))}; hỗ trợ: {MODEM_PROTO_NAMES}")
     return mode, tuple(sorted(set(raw_items)))
+
+
+def normalize_doanduy_modules(raw_modules="all", modem_mode="doanduy"):
+    """Return ('all' | tuple[str, ...]) of enabled DoanDuy scenarios (Mesh core is always ON).
+
+    - modem_mode='doanduy' + 'all' -> 'all' (100% full scenarios, legacy monolith parity)
+    - modem_mode='proto'   + 'all' -> all except 'dialer' (keeps Mesh + SMS/RF/MWAN/AdShield/SmartHome/Sentinel)
+    - modem_mode='none'    + 'all' -> non-WWAN only (keeps Mesh + MWAN/AdShield/SmartHome/Sentinel)
+    - explicit () / [] / 'mesh' / 'none' -> () (Mesh-only, idempotent across re-normalization!)
+    """
+    mode = str(modem_mode or "doanduy").strip().lower()
+    if isinstance(raw_modules, (list, tuple, set)):
+        if len(raw_modules) == 0:
+            return ()
+        tokens = [str(x).strip().lower() for x in raw_modules if str(x).strip()]
+    else:
+        tokens = [x.strip().lower() for x in re.split(r"[\s,]+", str(raw_modules or "")) if x.strip()]
+    if not tokens or tokens == ["all"]:
+        if mode == "doanduy":
+            return "all"
+        if mode == "proto":
+            return tuple(m for m in DOANDUY_OPTIONAL_MODULES if m != "dialer")
+        return tuple(m for m in DOANDUY_OPTIONAL_MODULES if m not in DOANDUY_WWAN_MODULES)
+    if tokens == ["mesh"] or tokens == ["none"]:
+        return ()
+    valid = set(DOANDUY_OPTIONAL_MODULES) | {"mesh"}
+    bad = sorted(set(tokens) - valid)
+    if bad:
+        raise ValueError(f"Unknown DoanDuy module(s): {bad}; allowed: {sorted(valid)}")
+    chosen = tuple(m for m in DOANDUY_OPTIONAL_MODULES if m in tokens)
+    if mode == "proto" and "dialer" in chosen:
+        raise ValueError("Cannot select 'dialer' scenario together with modem_mode='proto'.")
+    if mode == "none" and (set(chosen) & DOANDUY_WWAN_MODULES):
+        bad_w = sorted(set(chosen) & DOANDUY_WWAN_MODULES)
+        raise ValueError(f"Cannot select WWAN scenario(s) {bad_w} with modem_mode='none'.")
+    if mode == "doanduy" and set(chosen) == set(DOANDUY_OPTIONAL_MODULES):
+        return "all"
+    return chosen
+
+
+def inject_modular_packages_if_needed(builder: Path, modular_pkg_dir: Path | None):
+    """Inject modular .apk/.ipk packages into an ImageBuilder lacking luci-app-doanduy-mesh and refresh its index."""
+    if not modular_pkg_dir or not Path(modular_pkg_dir).is_dir():
+        return False
+    pkgs_dir = builder / "packages"
+    pkgs_dir.mkdir(parents=True, exist_ok=True)
+    # Check if already present
+    avail, _deps, _auth = scan_package_index(builder)
+    if DOANDUY_CORE_PKG in avail:
+        return False
+    is_apk = bool(list(pkgs_dir.rglob("packages.adb"))) or (builder / "staging_dir" / "host" / "bin" / "apk").is_file()
+    exts = ("*.apk",) if is_apk else ("*.ipk",)
+    copied = []
+    for ext in exts:
+        for src in sorted(Path(modular_pkg_dir).glob(ext)):
+            dst = pkgs_dir / src.name
+            shutil.copy2(src, dst)
+            copied.append(dst)
+    if not copied:
+        return False
+    if is_apk:
+        apk_bin = builder / "staging_dir" / "host" / "bin" / "apk"
+        apk_cmd = str(apk_bin) if apk_bin.is_file() and os.access(apk_bin, os.X_OK) else shutil.which("apk")
+        if apk_cmd:
+            all_apks = sorted(str(p) for p in pkgs_dir.glob("*.apk"))
+            out_adb = pkgs_dir / "packages.adb"
+            subprocess.run([apk_cmd, "mkndx", "--allow-untrusted", "--output", str(out_adb), *all_apks], check=True)
+    else:
+        import tarfile as _tf
+        stanzas = []
+        for ipk in copied:
+            try:
+                with _tf.open(ipk, "r:*") as outer:
+                    cm = next((m for m in outer.getmembers() if m.name.lstrip("./") == "control.tar.gz"), None)
+                    if not cm:
+                        continue
+                    cf = outer.extractfile(cm)
+                    if not cf:
+                        continue
+                    with _tf.open(fileobj=cf, mode="r:gz") as inner:
+                        ctrl_m = next((m for m in inner.getmembers() if m.name.lstrip("./") == "control"), None)
+                        if ctrl_m:
+                            ctrl_txt = inner.extractfile(ctrl_m).read().decode("utf-8", errors="ignore").strip()
+                            stanzas.append(f"{ctrl_txt}\nFilename: {ipk.name}\nSize: {ipk.stat().st_size}\nSHA256sum: {digest(ipk)}\n")
+            except Exception as exc:
+                raise RuntimeError(f"Failed to index injected IPK {ipk.name}: {exc}") from exc
+        if stanzas:
+            idx_file = pkgs_dir / "Packages"
+            prev_txt = idx_file.read_text(encoding="utf-8", errors="ignore") if idx_file.is_file() else ""
+            if prev_txt and not prev_txt.endswith("\n\n"):
+                prev_txt = prev_txt.rstrip("\n") + "\n\n"
+            merged = prev_txt + "\n".join(stanzas) + "\n"
+            idx_file.write_text(merged, encoding="utf-8", newline="\n")
+            with gzip.open(pkgs_dir / "Packages.gz", "wt", encoding="utf-8") as gz:
+                gz.write(merged)
+    return True
 
 
 def load_selection(path=SELECTION_PATH, target=DEFAULT_TARGET, profile=DEFAULT_PROFILE):
@@ -325,16 +426,56 @@ def scan_available_packages(builder):
     return avail, auth
 
 
-def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, deps_map, authoritative=True):
-    """Compute (added_pkgs, effective_removed, hard_forbidden) for doanduy/proto/none."""
+def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, deps_map, authoritative=True, doanduy_modules="all"):
+    """Compute (added_pkgs, effective_removed, hard_forbidden) for doanduy/proto/none + modular Mesh-first scenarios."""
     mode, protos = normalize_modem_selection(modem_mode, modem_protos)
+    mods = normalize_doanduy_modules(doanduy_modules, mode)
     base_keys = set(baseline.keys())
     known = base_keys | set(avail_set or ())
+
+    def _modular_suite_pkgs(selected_mods):
+        out = [DOANDUY_CORE_PKG]
+        if any(m in DOANDUY_WWAN_MODULES for m in selected_mods):
+            out.append(DOANDUY_COMMON_PKG)
+        for m in selected_mods:
+            out.append(DOANDUY_MODULE_PKGS[m])
+        return out
+
     if mode == "doanduy":
-        return [], set(), set()
+        if mods == "all":
+            return [], set(), set()
+        added = _modular_suite_pkgs(mods)
+        if authoritative and DOANDUY_CORE_PKG not in known:
+            raise ValueError(
+                f"ImageBuilder chưa có gói modular '{DOANDUY_CORE_PKG}' — hãy chờ bản build mới hoặc truyền --modular-pkg-dir."
+            )
+        removed = {"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi"} & known
+        forbidden = {"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi"}
+        if "sms" not in mods:
+            removed.add("sms-tool")
+            forbidden.add("sms-tool")
+        if "dialer" not in mods:
+            for p in ("uqmi", "umbim", "comgt", "comgt-ncm", "comgt-directip", "wwan", "usb-modeswitch"):
+                if p in known:
+                    removed.add(p)
+        if not (set(mods) & DOANDUY_WWAN_MODULES):
+            removed |= (USERLAND_WWAN_PACKAGES - {"luci-app-doanduy-modem"}) & known
+            forbidden |= (USERLAND_WWAN_PACKAGES - {"luci-app-doanduy-modem"})
+        removed = removed - set(added)
+        return added, removed, forbidden
     if mode == "proto":
+        if authoritative and DOANDUY_CORE_PKG not in known:
+            raise ValueError(
+                f"ImageBuilder thiếu gói nền '{DOANDUY_CORE_PKG}' — từ chối build proto không có Auto-Mesh!"
+            )
         added = []
         seen = set()
+        for mp in _modular_suite_pkgs(mods):
+            if authoritative and mp not in known:
+                raise ValueError(f"ImageBuilder thiếu gói modular bắt buộc '{mp}'.")
+            if mp not in seen:
+                added.append(mp)
+                seen.add(mp)
         for pr in protos:
             for pkg in MODEM_PROTO_CORE[pr]:
                 if authoritative and pkg not in known:
@@ -362,15 +503,24 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
                 if dep not in needed_by_selected:
                     needed_by_selected.add(dep)
                     stack.append(dep)
-        proto_forbidden = ({"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi"} | ALL_LUCI_PROTOS) - added_set
+        proto_forbidden = ({"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi", DOANDUY_MODULE_PKGS["dialer"]} | ALL_LUCI_PROTOS) - added_set
         allowed_deps = needed_by_selected - proto_forbidden
         unselected_frontends = ALL_CELLULAR_FRONTENDS - added_set - allowed_deps
         effective_removed = unselected_frontends & known
         hard_forbidden = proto_forbidden
         return added, effective_removed, hard_forbidden
 
-    # mode == "none": strip WWAN candidates; allow dependency retention ONLY for shared kmod-* drivers
+    # mode == "none": strip WWAN candidates; ALWAYS keep Mesh-first core + selected non-WWAN modules!
+    if authoritative and DOANDUY_CORE_PKG not in known:
+        raise ValueError(
+            f"ImageBuilder thiếu gói nền '{DOANDUY_CORE_PKG}' — từ chối build none không có Auto-Mesh!"
+        )
     cand_rem = set(WWAN_CANDIDATE_REMOVALS)
+    added = []
+    for mp in _modular_suite_pkgs(mods):
+        if authoritative and mp not in known:
+            raise ValueError(f"ImageBuilder thiếu gói modular bắt buộc '{mp}'.")
+        added.append(mp)
     for wpkg in sorted(set(wanted or ())):
         seen_w = {wpkg}
         stk_w = [wpkg]
@@ -385,7 +535,7 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
                 if dep not in seen_w:
                     seen_w.add(dep)
                     stk_w.append(dep)
-    roots = (base_keys - cand_rem) | set(wanted or ())
+    roots = (base_keys - cand_rem) | set(wanted or ()) | set(added)
     retained = set(roots)
     stack = list(roots)
     while stack:
@@ -396,8 +546,8 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
                 stack.append(dep)
     retained_kmods = {d for d in retained if d.startswith("kmod-")}
     effective_removed = (cand_rem & known) - retained_kmods
-    hard_forbidden = set(USERLAND_WWAN_PACKAGES)
-    return [], effective_removed, hard_forbidden
+    hard_forbidden = set(USERLAND_WWAN_PACKAGES) | {DOANDUY_COMMON_PKG} | {DOANDUY_MODULE_PKGS[m] for m in DOANDUY_WWAN_MODULES}
+    return added, effective_removed, hard_forbidden
 
 
 def resolve_target_packages(packages, baseline, available=None, target="", profile="", authoritative=None):
@@ -605,9 +755,21 @@ def issue_modem(body):
     if len(lines) != 1:
         raise ValueError("Duplicate modem settings")
     data = json.loads(lines[0].removeprefix("Custom-Modem:").strip())
-    if not isinstance(data, dict) or data.keys() - {"modem_mode", "modem_protos"}:
+    if not isinstance(data, dict) or data.keys() - {"modem_mode", "modem_protos", "doanduy_modules"}:
         raise ValueError("Unexpected modem settings")
     return normalize_modem_selection(data.get("modem_mode", "doanduy"), data.get("modem_protos", ""))
+
+
+def issue_doanduy_modules(body, modem_mode="doanduy"):
+    lines = [line.strip() for line in (body or "").splitlines() if line.strip().startswith("Custom-Modem:")]
+    if not lines:
+        return normalize_doanduy_modules("all", modem_mode)
+    if len(lines) != 1:
+        raise ValueError("Duplicate modem settings")
+    data = json.loads(lines[0].removeprefix("Custom-Modem:").strip())
+    if not isinstance(data, dict) or data.keys() - {"modem_mode", "modem_protos", "doanduy_modules"}:
+        raise ValueError("Unexpected modem settings")
+    return normalize_doanduy_modules(data.get("doanduy_modules", "all"), modem_mode)
 
 
 def issue_network(body):
@@ -764,10 +926,12 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
-def artifact_label(packages, modem_mode="doanduy", modem_protos=()):
+def artifact_label(packages, modem_mode="doanduy", modem_protos=(), doanduy_modules="all"):
     mode, protos = normalize_modem_selection(modem_mode, modem_protos)
-    if mode != "doanduy":
-        sig = f"mode={mode}|protos={','.join(sorted(protos))}|pkgs={','.join(sorted(packages))}"
+    mods = normalize_doanduy_modules(doanduy_modules, mode)
+    if mode != "doanduy" or mods != "all":
+        m_sig = "all" if mods == "all" else ",".join(sorted(mods))
+        sig = f"mode={mode}|protos={','.join(sorted(protos))}|mods={m_sig}|pkgs={','.join(sorted(packages))}"
         short_hash = hashlib.sha256(sig.encode("utf-8")).hexdigest()[:10]
         return f"custom-{len(packages)}pkgs-{short_hash}"
     joined = "-".join(name.removeprefix("luci-app-").removeprefix("luci-") for name in packages)
@@ -1017,15 +1181,17 @@ def write_summary(profile, label, timings, used_ramdisk, extract_mode, image_nam
 def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
           target=DEFAULT_TARGET, profile=DEFAULT_PROFILE, board=DEFAULT_BOARD, prefix=DEFAULT_PREFIX,
           profiles_baseline=False, strict_baseline_versions=True, lan_ip="", hostname="",
-          skip_base_sha256=False, wifi_ssid="", wifi_key="", modem_mode="doanduy", modem_protos=""):
+          skip_base_sha256=False, wifi_ssid="", wifi_key="", modem_mode="doanduy", modem_protos="",
+          doanduy_modules="all", modular_pkg_dir=None):
     modem_mode, modem_protos_t = normalize_modem_selection(modem_mode, modem_protos)
+    mods_norm = normalize_doanduy_modules(doanduy_modules, modem_mode)
     lan_ip, hostname = validate_custom_net(lan_ip, hostname)
     wifi_ssid, wifi_key = validate_custom_wifi(wifi_ssid, wifi_key)
     private_wifi = bool(wifi_ssid or wifi_key)
     t_start = time.monotonic()
     _, allowed = load_selection(selection_path, target=target, profile=profile)
-    packages = parse_requested_packages(raw_spec, allowed, allow_empty=(modem_mode != "doanduy"))
-    label = artifact_label(packages, modem_mode=modem_mode, modem_protos=modem_protos_t)
+    packages = parse_requested_packages(raw_spec, allowed, allow_empty=(modem_mode != "doanduy" or mods_norm != "all"))
+    label = artifact_label(packages, modem_mode=modem_mode, modem_protos=modem_protos_t, doanduy_modules=mods_norm)
     if not skip_base_sha256:
         subprocess.run(["sha256sum", "--check", "SHA256SUMS"], cwd=base, check=True)
     actual_source = (base / "source-commit.txt").read_text(encoding="utf-8").strip()
@@ -1083,6 +1249,9 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         info = subprocess.check_output(["make", "info"], cwd=builder, text=True)
         timings["make_info_s"] = round(time.monotonic() - t0, 2)
 
+        if modular_pkg_dir:
+            if inject_modular_packages_if_needed(builder, Path(modular_pkg_dir)):
+                print(f">> [MODULAR] Injected modular packages from {modular_pkg_dir}", flush=True)
         available_pkgs, deps_map, avail_authoritative = scan_package_index(builder)
         print(f">> [PKG-INDEX] available={len(available_pkgs)} deps={len(deps_map)} authoritative={avail_authoritative}", flush=True)
         resolved_packages, alias_map = resolve_target_packages(
@@ -1094,6 +1263,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         modem_added, modem_removed, modem_forbidden = plan_modem_packages(
             modem_mode, modem_protos_t, baseline, resolved_packages,
             available_pkgs, deps_map, authoritative=avail_authoritative,
+            doanduy_modules=mods_norm,
         )
         if modem_mode != "doanduy":
             print(f">> [MODEM] mode={modem_mode} protos={list(modem_protos_t)} add={len(modem_added)} remove={len(modem_removed)}", flush=True)
@@ -1230,6 +1400,8 @@ if __name__ == "__main__":
     parser.add_argument("--wifi-config-file", default="", help="Optional mode-0600 JSON file {ssid, key} for PRIVATE local builds only")
     parser.add_argument("--modem-mode", default="doanduy", choices=MODEM_MODES, help="Modem suite mode: doanduy, proto, or none")
     parser.add_argument("--modem-protos", default="", help="Comma-separated WWAN protocols for --modem-mode proto (3g,mbim,modemmanager,ncm,qmi,xmm or all)")
+    parser.add_argument("--doanduy-modules", default="all", help="Mesh-first scenario subset (all or comma-separated: mesh,mwan,dialer,sms,rf,adshield,smarthome,sentinel)")
+    parser.add_argument("--modular-pkg-dir", default="", help="Optional directory containing modular .apk/.ipk packages to inject into legacy ImageBuilders")
     args = parser.parse_args()
     _w_ssid, _w_key = "", ""
     if args.wifi_config_file:
@@ -1247,4 +1419,6 @@ if __name__ == "__main__":
           wifi_ssid=_w_ssid,
           wifi_key=_w_key,
           modem_mode=args.modem_mode,
-          modem_protos=args.modem_protos)
+          modem_protos=args.modem_protos,
+          doanduy_modules=args.doanduy_modules,
+          modular_pkg_dir=(args.modular_pkg_dir or None))

@@ -65,6 +65,8 @@ jobs:
           profile, ib_tag, target, spec = m.groups()
           lan_ip, hostname = jdc_image.issue_network(os.environ["ISSUE_BODY"])
           modem_mode, modem_protos = jdc_image.issue_modem(os.environ["ISSUE_BODY"])
+          dd_mods = jdc_image.issue_doanduy_modules(os.environ["ISSUE_BODY"], modem_mode)
+          dd_mods_str = "all" if dd_mods == "all" else ("mesh" if not dd_mods else ",".join(dd_mods))
           if ALLOWED.get(ib_tag) != target:
               msg = f"❌ `ib_tag` (`{ib_tag}`) hoặc `target` (`{target}`) không nằm trong danh sách cho phép."
               subprocess.run(["gh", "issue", "comment", issue_num, "--repo", repo, "--body", msg], check=True)
@@ -72,8 +74,9 @@ jobs:
 
           data = json.loads(open("catalog/batch1-selection.json", encoding="utf-8").read())
           allowed_pkgs = {p["name"] for p in data.get("packages", [])} if isinstance(data.get("packages"), list) and data["packages"] and isinstance(data["packages"][0], dict) else set(data.get("packages", []))
-          req_spec = "" if (spec == "-" and modem_mode != "doanduy") else spec
-          validated = jdc_image.parse_requested_packages(req_spec, allowed_pkgs, allow_empty=(modem_mode != "doanduy"))
+          allow_empty = (modem_mode != "doanduy" or dd_mods != "all")
+          req_spec = "" if (spec == "-" and allow_empty) else spec
+          validated = jdc_image.parse_requested_packages(req_spec, allowed_pkgs, allow_empty=allow_empty)
           pkg_csv = ",".join(validated)
 
           cmd = [
@@ -85,6 +88,7 @@ jobs:
               "-f", f"packages={pkg_csv}",
               "-f", f"modem_mode={modem_mode}",
               "-f", f"modem_protos={','.join(modem_protos)}",
+              "-f", f"doanduy_modules={dd_mods_str}",
               "-f", f"lan_ip={lan_ip}",
               "-f", f"hostname={hostname}",
               "-f", f"issue_number={issue_num}",

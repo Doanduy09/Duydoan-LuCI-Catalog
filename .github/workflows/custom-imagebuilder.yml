@@ -64,6 +64,10 @@ on:
         description: Comma-separated WWAN protocols for modem_mode=proto (3g,mbim,modemmanager,ncm,qmi,xmm or all)
         type: string
         default: ""
+      doanduy_modules:
+        description: "Mesh-first scenario subset (all or comma-separated: mesh,mwan,dialer,sms,rf,adshield,smarthome,sentinel)"
+        type: string
+        default: "all"
       issue_number:
         description: Optional GitHub Issue number to reply with direct .bin download link when done
         type: string
@@ -114,6 +118,7 @@ jobs:
           PACKAGES_SPEC: ${{ inputs.packages }}
           MODEM_MODE: ${{ inputs.modem_mode }}
           MODEM_PROTOS: ${{ inputs.modem_protos }}
+          DOANDUY_MODULES: ${{ inputs.doanduy_modules }}
           LAN_IP: ${{ inputs.lan_ip }}
           CUSTOM_HOSTNAME: ${{ inputs.hostname }}
           CORRELATION_ID: ${{ inputs.correlation_id }}
@@ -163,17 +168,46 @@ jobs:
               os.environ.get("MODEM_MODE", "doanduy"),
               os.environ.get("MODEM_PROTOS", ""),
           )
+          mods_norm = jdc_image.normalize_doanduy_modules(
+              os.environ.get("DOANDUY_MODULES", "all"),
+              modem_mode,
+          )
           pkgs = jdc_image.parse_requested_packages(
               os.environ["PACKAGES_SPEC"],
               allowed,
-              allow_empty=(modem_mode != "doanduy"),
+              allow_empty=(modem_mode != "doanduy" or mods_norm != "all"),
           )
           lan_ip, hostname = jdc_image.validate_custom_net(os.environ["LAN_IP"], os.environ["CUSTOM_HOSTNAME"])
           net_suffix = f"-{hashlib.sha256(f'{lan_ip}|{hostname}'.encode()).hexdigest()[:8]}" if (lan_ip or hostname) else ""
-          if modem_mode == "doanduy":
+          mods_str = "all" if mods_norm == "all" else ("mesh" if not mods_norm else ",".join(mods_norm))
+          mod_ver = "full"
+          mod_sha = ""
+          if modem_mode == "doanduy" and mods_norm == "all":
               pkg_hash = hashlib.sha256(",".join(sorted(pkgs)).encode("utf-8")).hexdigest()[:16] + net_suffix
           else:
-              m_sig = f"mode={modem_mode}|protos={','.join(sorted(modem_protos_t))}|pkgs={','.join(sorted(pkgs))}"
+              import base64, urllib.request as _ur
+              from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+              _ota_pub_b64 = "RWQ5FXMns/zcQHWMWIKEk/KdNJhkz04gtAWc4BxPBkhgNowWHUeRcsYX"
+              _mf_base = "https://github.com/Doanduy09/luci-app-doanduy-modem/releases/download/app-manifest/"
+              with _ur.urlopen(_mf_base + "latest.json", timeout=15) as _mr:
+                  _raw_m = _mr.read()
+              with _ur.urlopen(_mf_base + "latest.json.sig", timeout=15) as _sr:
+                  _raw_s = _sr.read()
+              _raw_pk = base64.b64decode(_ota_pub_b64)
+              _sig_lines = [ln.strip() for ln in _raw_s.decode("utf-8").splitlines() if ln.strip()]
+              if len(_sig_lines) < 2:
+                  raise SystemExit("Malformed latest.json.sig")
+              _sig_bin = base64.b64decode(_sig_lines[1])
+              if len(_raw_pk) != 42 or _raw_pk[:2] != b"Ed" or len(_sig_bin) != 74 or _sig_bin[:2] != b"Ed" or _sig_bin[2:10] != _raw_pk[2:10]:
+                  raise SystemExit("Invalid usign Ed25519 header or key fingerprint")
+              Ed25519PublicKey.from_public_bytes(_raw_pk[10:42]).verify(_sig_bin[10:74], _raw_m)
+              _md = json.loads(_raw_m.decode("utf-8"))
+              if not _md.get("packages"):
+                  raise SystemExit("Modular app-manifest lacks packages map")
+              mod_sha = hashlib.sha256(_raw_m).hexdigest()
+              mod_ver = f"{_md['version']}-{mod_sha[:12]}"
+              m_sig_mods = "all" if mods_norm == "all" else ",".join(sorted(mods_norm))
+              m_sig = f"mode={modem_mode}|protos={','.join(sorted(modem_protos_t))}|mods={m_sig_mods}|pkgs={','.join(sorted(pkgs))}|mver={mod_ver}"
               pkg_hash = hashlib.sha256(m_sig.encode("utf-8")).hexdigest()[:16] + net_suffix
 
           rel = json.loads(subprocess.check_output(
@@ -272,6 +306,8 @@ jobs:
               fh.write(f"pkg_spec={','.join(pkgs)}\n")
               fh.write(f"modem_mode={modem_mode}\n")
               fh.write(f"modem_protos={','.join(modem_protos_t)}\n")
+              fh.write(f"doanduy_modules={mods_str}\n")
+              fh.write(f"mod_sha={mod_sha}\n")
               fh.write(f"has_custom_net={'true' if has_custom_net else 'false'}\n")
               fh.write(f"cache_key=custom-ib-v5-{ib_tag}-{ib_ver}-{fb_ver}-{cat_sha}-{profile}-{board_hash}-{pkg_hash}\n")
               fh.write(f"ib_ver={ib_ver}\n")
@@ -482,6 +518,8 @@ jobs:
           PACKAGES_SPEC: ${{ steps.meta.outputs.pkg_spec }}
           MODEM_MODE: ${{ steps.meta.outputs.modem_mode }}
           MODEM_PROTOS: ${{ steps.meta.outputs.modem_protos }}
+          DOANDUY_MODULES: ${{ steps.meta.outputs.doanduy_modules }}
+          EXPECTED_MOD_SHA: ${{ steps.meta.outputs.mod_sha }}
           LAN_IP: ${{ inputs.lan_ip }}
           CUSTOM_HOSTNAME: ${{ inputs.hostname }}
           FB_ASSET_JSON: ${{ steps.meta.outputs.fb_asset_json }}
@@ -538,6 +576,86 @@ jobs:
           PYEOF
             EXTRA_ARGS="--relaxed-baseline-versions"
           fi
+          MOD_DIR_ARG=""
+          if [ "${MODEM_MODE:-doanduy}" != "doanduy" ] || [ "${DOANDUY_MODULES:-all}" != "all" ]; then
+            MOD_PKG_DIR="$RUNNER_TEMP/modular-pkgs"
+            mkdir -p "$MOD_PKG_DIR"
+            python3 - <<'PYMOD'
+          import base64, hashlib, json, os, re, urllib.request
+          from pathlib import Path
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+          dst = Path(os.environ["RUNNER_TEMP"]) / "modular-pkgs"
+          allowed_pfx = "https://github.com/Doanduy09/luci-app-doanduy-modem/releases/download/"
+          mf_url = allowed_pfx + "app-manifest/latest.json"
+          sig_url = allowed_pfx + "app-manifest/latest.json.sig"
+          ota_pub_b64 = "RWQ5FXMns/zcQHWMWIKEk/KdNJhkz04gtAWc4BxPBkhgNowWHUeRcsYX"
+          exp_msha = os.environ.get("EXPECTED_MOD_SHA", "").strip().lower()
+          if not re.fullmatch(r"[0-9a-f]{64}", exp_msha):
+              print(">> [MODULAR] Missing or invalid EXPECTED_MOD_SHA — failing closed")
+              raise SystemExit(1)
+          try:
+              with urllib.request.urlopen(mf_url, timeout=20) as r:
+                  raw_mf = r.read()
+              with urllib.request.urlopen(sig_url, timeout=20) as sr:
+                  raw_sig = sr.read()
+              if hashlib.sha256(raw_mf).hexdigest().lower() != exp_msha:
+                  raise RuntimeError(f"Modular app-manifest drifted between meta and pack ({exp_msha[:12]})")
+              raw_pk = base64.b64decode(ota_pub_b64)
+              sig_lines = [ln.strip() for ln in raw_sig.decode("utf-8").splitlines() if ln.strip()]
+              if len(sig_lines) < 2:
+                  raise RuntimeError("Malformed latest.json.sig")
+              sig_bin = base64.b64decode(sig_lines[1])
+              if len(raw_pk) != 42 or raw_pk[:2] != b"Ed" or len(sig_bin) != 74 or sig_bin[:2] != b"Ed" or sig_bin[2:10] != raw_pk[2:10]:
+                  raise RuntimeError("Invalid usign Ed25519 header or key fingerprint")
+              Ed25519PublicKey.from_public_bytes(raw_pk[10:42]).verify(sig_bin[10:74], raw_mf)
+              mf = json.loads(raw_mf.decode("utf-8"))
+          except Exception as e:
+              print(f">> [MODULAR] app-manifest fetch/verify failed: {e}")
+              raise SystemExit(1)
+          pkgs = mf.get("packages") or {}
+          if not pkgs:
+              print(">> [MODULAR] app-manifest has no modular packages yet")
+              raise SystemExit(1)
+          req_pkgs = {"doanduy-modem-common", "luci-app-doanduy-mesh"}
+          sel_raw = os.environ.get("DOANDUY_MODULES", "all").strip().lower()
+          if sel_raw and sel_raw not in ("all", "none", "mesh"):
+              for _m in sel_raw.split(","):
+                  _m = _m.strip()
+                  if _m:
+                      req_pkgs.add(f"luci-app-doanduy-{_m}")
+          missing_req = sorted(req_pkgs - set(pkgs.keys()))
+          if missing_req:
+              raise SystemExit(f"Modular app-manifest missing required package(s): {', '.join(missing_req)}")
+          verified_files = 0
+          seen_files = set()
+          for name, info in pkgs.items():
+              if not isinstance(info, dict):
+                  raise SystemExit(f"Invalid modular package entry for {name!r}")
+              for fmt in ("apk", "ipk"):
+                  meta = info.get(fmt) or {}
+                  url, sha, fn = str(meta.get("url") or ""), str(meta.get("sha256") or "").lower(), str(meta.get("file") or "")
+                  if not (url and sha and fn):
+                      raise SystemExit(f"Incomplete modular package metadata for {name}/{fmt}")
+                  if fn.startswith(".") or ".." in fn or not re.fullmatch(rf"[A-Za-z0-9._+-]+\.{fmt}", fn):
+                      raise SystemExit(f"Unsafe or mismatched modular package filename rejected for {name}/{fmt}: {fn!r}")
+                  if fn in seen_files:
+                      raise SystemExit(f"Duplicate modular package filename rejected: {fn!r}")
+                  seen_files.add(fn)
+                  if not url.startswith(allowed_pfx) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+                      raise SystemExit(f"Untrusted modular package URL or sha256 rejected: {fn!r}")
+                  out = dst / fn
+                  urllib.request.urlretrieve(url, out)
+                  got = hashlib.sha256(out.read_bytes()).hexdigest().lower()
+                  if got != sha:
+                      out.unlink(missing_ok=True)
+                      raise SystemExit(f"SHA256 mismatch for modular package {fn}: {got} != {sha}")
+                  verified_files += 1
+          print(f">> [MODULAR] Fetched & SHA256-verified {verified_files} modular artifacts ({len(pkgs)} packages)")
+          PYMOD
+            if [ -n "$(ls -A "$MOD_PKG_DIR" 2>/dev/null || true)" ]; then
+              MOD_DIR_ARG="--modular-pkg-dir $MOD_PKG_DIR"
+            fi
+          fi
           python3 jdc_image.py "$RUNNER_TEMP/custom-ib-base" "$RUNNER_TEMP/custom-ib-output" auto "$PACKAGES_SPEC" \
             --selection catalog/batch1-selection.json \
             --target "$TARGET" \
@@ -548,6 +666,8 @@ jobs:
             --hostname "${CUSTOM_HOSTNAME:-}" \
             --modem-mode "${MODEM_MODE:-doanduy}" \
             --modem-protos "${MODEM_PROTOS:-}" \
+            --doanduy-modules "${DOANDUY_MODULES:-all}" \
+            $MOD_DIR_ARG \
             --profiles-baseline --skip-base-sha256 $EXTRA_ARGS
 
       - name: Save output hash cache
