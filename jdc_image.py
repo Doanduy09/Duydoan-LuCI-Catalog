@@ -624,7 +624,7 @@ def issue_network(body):
 
 def parse_requested_packages(raw_spec, allowed, allow_empty=False):
     raw = (raw_spec or "").strip()
-    if not raw:
+    if not raw or raw in ("-", "none"):
         if allow_empty:
             return []
         raise ValueError("Empty package selection")

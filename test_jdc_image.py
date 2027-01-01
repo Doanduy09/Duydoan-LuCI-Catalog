@@ -553,6 +553,13 @@ other:
             with self.assertRaises(ValueError):
                 jdc_image.issue_modem('Custom-Modem: {"modem_mode":"none","extra":1}')
 
+    def test_empty_sentinels_for_modem_none_and_proto(self):
+        _, allowed = jdc_image.load_selection()
+        for tok in ("", "-", "none", " - "):
+            self.assertEqual(jdc_image.parse_requested_packages(tok, allowed, allow_empty=True), [])
+            with self.assertRaises(ValueError):
+                jdc_image.parse_requested_packages(tok, allowed, allow_empty=False)
+
 
 if __name__ == "__main__":
     unittest.main()
