@@ -241,13 +241,14 @@ other:
                 "    out = pathlib.Path(sys.argv[sys.argv.index('--output') + 1])\n"
                 "    out.write_bytes(b'ADB')\n"
                 "elif sys.argv[1] == 'adbdump':\n"
-                "    print('packages: # 1 items\\n  - name: luci-app-eqos-mtk\\n    nested:\\n      - name: ignore-me\\n')\n",
+                "    print('packages: # 1 items\\n  - name: luci-app-eqos-mtk\\n    depends: # 1 items\\n      - libc\\n    nested:\\n      - name: ignore-me\\n')\n",
                 encoding="utf-8",
             )
             fake_apk.chmod(0o755)
-            avail_adb, auth_adb = jdc_image.scan_available_packages(b)
+            avail_adb, deps_adb, auth_adb = jdc_image.scan_package_index(b)
             self.assertTrue(auth_adb)
             self.assertEqual(avail_adb, {"luci-app-eqos-mtk"})
+            self.assertEqual(deps_adb.get("luci-app-eqos-mtk"), {"libc"})
 
     def test_private_wifi_validation_and_publish_guard(self):
         self.assertEqual(jdc_image.validate_custom_wifi("MyWiFi", "StrongPass!1"), ("MyWiFi", "StrongPass!1"))

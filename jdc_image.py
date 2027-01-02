@@ -427,8 +427,8 @@ def scan_package_index(builder):
                                 avail.add(name)
                                 deps_map.setdefault(name, set())
                                 found_here = True
-                        elif cur_pkg and re.match(r"^    (depends|provides):\s*$", ln):
-                            cur_list = ln.strip().rstrip(":")
+                        elif cur_pkg and re.match(r"^    (depends|provides):\s*(?:#.*)?$", ln):
+                            cur_list = ln.strip().split(":", 1)[0]
                         elif cur_pkg and cur_list and ln.startswith("      - "):
                             tok = _clean_dep_token(ln.removeprefix("      - "))
                             if tok:
@@ -505,14 +505,21 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
             removed.add("sms-tool")
             forbidden.add("sms-tool")
         if "dialer" not in mods:
-            rm_dial = ("comgt", "comgt-ncm", "comgt-directip", "wwan")
+            rm_dial = {"comgt", "comgt-ncm", "comgt-directip", "wwan"}
             if "sms" not in mods:
-                rm_dial = rm_dial + ("uqmi", "umbim")
+                rm_dial |= {"uqmi", "umbim"}
             if not has_wwan:
-                rm_dial = rm_dial + ("usb-modeswitch",)
-            for p in rm_dial:
-                if p in known:
-                    removed.add(p)
+                rm_dial.add("usb-modeswitch")
+            roots_d = (base_keys - rm_dial - removed) | set(added) | set(wanted or ())
+            needed_d = set(roots_d)
+            stk_d = list(roots_d)
+            while stk_d:
+                cur_d = stk_d.pop()
+                for dep_d in (deps_map or {}).get(cur_d, ()):
+                    if dep_d not in needed_d:
+                        needed_d.add(dep_d)
+                        stk_d.append(dep_d)
+            removed |= (rm_dial & known) - needed_d
         if not has_wwan:
             removed |= (USERLAND_WWAN_PACKAGES - {"luci-app-doanduy-modem"}) & known
             forbidden |= (USERLAND_WWAN_PACKAGES - {"luci-app-doanduy-modem"})
