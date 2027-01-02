@@ -940,6 +940,33 @@ def manifest(path):
     return packages
 
 
+def enforce_package_budget(baseline, actual, resolved_packages, modem_mode="doanduy", doanduy_modules="all"):
+    """Fail-closed CI bloat gate: verify final manifest stays within strict package count bounds."""
+    base_n = len(baseline or ())
+    act_n = len(actual or ())
+    delta_n = act_n - base_n
+    req_n = len(resolved_packages or ())
+    if modem_mode == "none" and req_n == 0:
+        if "luci-app-doanduy-modem" in (baseline or ()) and DOANDUY_CORE_PKG not in (baseline or ()):
+            # Legacy monolith baseline on Ethernet-only board splits 1 monolith into up to 5 non-WWAN modular pkgs
+            max_delta = 6
+        else:
+            max_delta = 0
+    else:
+        max_delta = 28 + 35 * req_n
+    if delta_n > max_delta:
+        raise ValueError(
+            f"Package bloat gate exceeded: baseline={base_n}, actual={act_n} "
+            f"(+{delta_n} > +{max_delta} budget for mode={modem_mode}, {req_n} requested package(s))"
+        )
+    return {
+        "baseline": base_n,
+        "actual": act_n,
+        "delta": delta_n,
+        "budget_max_delta": max_delta,
+    }
+
+
 def check_packages(baseline, result, wanted, removed=frozenset(), forbidden=frozenset()):
     rem = set(removed or ())
     forb = set(forbidden or ())
@@ -1437,6 +1464,9 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
                     f"Packages missing from built manifest: {sorted(missing_base)[:30]} (total {len(missing_base)}); "
                     f"removed modem packages leaked: {sorted(leaked_modem)}"
                 )
+        pkg_budget = enforce_package_budget(
+            baseline, actual, resolved_packages, modem_mode=modem_mode, doanduy_modules=mods_norm
+        )
         out.mkdir(parents=True, exist_ok=True)
         firmware_name = format_output_image_name(
             prefix, profile, label, entry, profiles_baseline=profiles_baseline, is_primary=True
@@ -1475,6 +1505,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             "extra_images": extra_images,
             "imagebuilder_sha256": ib_sha256 or digest(archive),
             "packages": {name: actual[alias_map.get(name, name)] for name in packages},
+            "package_counts": pkg_budget,
             "sources": {name: allowed[name]["source"] for name in packages},
             "ramdisk": used_ramdisk, "extract_mode": extract_mode,
             "accel_patches": accel_patches, "timings": timings,

@@ -805,5 +805,28 @@ other:
         self.assertFalse(set(res) & forbidden)
 
 
+    def test_enforce_package_budget_bloat_gate(self):
+        base = {f"p{i}": "1" for i in range(480)}
+        # Pure-Mesh mode="none" with 0 requested packages MUST NOT grow beyond native v3 baseline
+        ok_none = jdc_image.enforce_package_budget(base, {f"p{i}": "1" for i in range(473)}, [], modem_mode="none", doanduy_modules="mesh")
+        self.assertEqual(ok_none, {"baseline": 480, "actual": 473, "delta": -7, "budget_max_delta": 0})
+        with self.assertRaisesRegex(ValueError, "Package bloat gate exceeded"):
+            jdc_image.enforce_package_budget(base, {**base, "extra1": "1"}, [], modem_mode="none", doanduy_modules="mesh")
+        # Legacy monolith baseline (no luci-app-doanduy-mesh) on Ethernet-only board allows split up to +6
+        legacy_base = {**base, "luci-app-doanduy-modem": "2.9.0-r273"}
+        ok_leg = jdc_image.enforce_package_budget(legacy_base, {**legacy_base, **{f"m{i}": "3.0.0" for i in range(5)}}, [], modem_mode="none", doanduy_modules="all")
+        self.assertEqual(ok_leg["budget_max_delta"], 6)
+        with self.assertRaisesRegex(ValueError, "Package bloat gate exceeded"):
+            jdc_image.enforce_package_budget(legacy_base, {**legacy_base, **{f"m{i}": "3.0.0" for i in range(7)}}, [], modem_mode="none", doanduy_modules="all")
+        # Non-dialer / proto mode within budget passes; runaway transitive bloat fails
+        ok_proto = jdc_image.enforce_package_budget(base, {**base, **{f"x{i}": "1" for i in range(25)}}, [], modem_mode="proto", doanduy_modules="all")
+        self.assertEqual(ok_proto["delta"], 25)
+        with self.assertRaisesRegex(ValueError, "Package bloat gate exceeded"):
+            jdc_image.enforce_package_budget(base, {**base, **{f"x{i}": "1" for i in range(40)}}, [], modem_mode="proto", doanduy_modules="all")
+        # Requested package expands budget proportionally
+        ok_req = jdc_image.enforce_package_budget(base, {**base, **{f"x{i}": "1" for i in range(40)}}, ["luci-app-passwall2"], modem_mode="doanduy", doanduy_modules="all")
+        self.assertEqual(ok_req["budget_max_delta"], 63)
+
+
 if __name__ == "__main__":
     unittest.main()
