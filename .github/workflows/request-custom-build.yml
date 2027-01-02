@@ -49,6 +49,7 @@ jobs:
               "ib-Duydoan-Master-Airoha-EN7523": "airoha/en7523",
               "ib-Duydoan-Master-Rockchip-ARMv8-All": "rockchip/armv8",
               "ib-Duydoan-ZWRT-ZTE-ZX279133": "zte/zx279133",
+              "ib-Duydoan-ZWRT-ZTE-ZX279132": "zte/zx279132",
               "ib-Duydoan-WiFi7-QualcommBE-IPQ95xx": "qualcommbe/ipq95xx",
               "ib-Duydoan-WiFi7-QualcommBE-IPQ53xx": "qualcommbe/ipq53xx",
           }

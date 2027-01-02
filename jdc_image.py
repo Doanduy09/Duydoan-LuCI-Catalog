@@ -499,6 +499,9 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
                 for p in ("atinout", "usb-modeswitch"):
                     if p in known and p not in added:
                         added.append(p)
+                for p in AT_SERIAL_SUPPORT_PKGS:
+                    if (p in known or not authoritative) and p not in added:
+                        added.append(p)
             if "sms" in mods and "sms-tool" in known and "sms-tool" not in added:
                 added.append("sms-tool")
         if "sms" not in mods:
@@ -946,12 +949,11 @@ def enforce_package_budget(baseline, actual, resolved_packages, modem_mode="doan
     act_n = len(actual or ())
     delta_n = act_n - base_n
     req_n = len(resolved_packages or ())
-    if modem_mode == "none" and req_n == 0:
-        if "luci-app-doanduy-modem" in (baseline or ()) and DOANDUY_CORE_PKG not in (baseline or ()):
-            # Legacy monolith baseline on Ethernet-only board splits 1 monolith into up to 5 non-WWAN modular pkgs
-            max_delta = 6
-        else:
-            max_delta = 0
+    legacy_split = "luci-app-doanduy-modem" in (baseline or ()) and DOANDUY_CORE_PKG not in (baseline or ())
+    if req_n == 0 and modem_mode == "none":
+        max_delta = 6 if legacy_split else 0
+    elif req_n == 0 and modem_mode == "doanduy" and doanduy_modules == "all":
+        max_delta = 6 if legacy_split else 0
     else:
         max_delta = 28 + 35 * req_n
     if delta_n > max_delta:
@@ -1511,6 +1513,7 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
             "accel_patches": accel_patches, "timings": timings,
             "modem_mode": modem_mode,
             "modem_protos": list(modem_protos_t),
+            "doanduy_modules": "all" if mods_norm == "all" else ("mesh" if not mods_norm else ",".join(mods_norm)),
         }
         if modem_removed:
             evidence["removed_packages"] = sorted(modem_removed)

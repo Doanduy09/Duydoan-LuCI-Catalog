@@ -31,6 +31,8 @@ SCALAR_EVIDENCE_FIELDS = (
     "image_sha256",
     "imagebuilder_sha256",
     "source_commit",
+    "modem_mode",
+    "doanduy_modules",
 )
 MAX_GROUPS = 140
 MAX_TOTAL_ASSETS = 750
@@ -158,6 +160,21 @@ def sanitize_evidence_entry(source):
     if isinstance(raw_req, list):
         curated = _curated_packages()
         entry["requested"] = [x for x in raw_req if isinstance(x, str) and x in curated]
+    raw_protos = source.get("modem_protos")
+    if isinstance(raw_protos, list):
+        entry["modem_protos"] = [
+            x for x in raw_protos
+            if isinstance(x, str) and x in ("mbim", "modemmanager", "xmm", "qmi", "ncm", "3g")
+        ]
+    raw_pc = source.get("package_counts")
+    if isinstance(raw_pc, dict):
+        safe_pc = {}
+        for pk in ("baseline", "actual", "delta", "budget_max_delta"):
+            pv = raw_pc.get(pk)
+            if isinstance(pv, int) and not isinstance(pv, bool) and -500 <= pv <= 5000:
+                safe_pc[pk] = pv
+        if len(safe_pc) == 4:
+            entry["package_counts"] = safe_pc
     raw_timings = source.get("timings")
     if isinstance(raw_timings, dict):
         entry["timings"] = {

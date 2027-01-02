@@ -1,42 +1,20 @@
-# Duydoan LuCI Catalog
+# Duydoan LuCI Catalog & ImageBuilder v3.0.0
 
-Workflow đồng bộ danh mục LuCI mỗi ngày và chạy được thủ công. Kho chỉ lưu metadata nguồn và kết quả do máy chủ build xác nhận. Recipe được nhận diện theo đường dẫn Makefile, do đó một thư mục xuất hiện trong danh mục là ứng viên để kiểm tra.
+Danh mục nguồn LuCI, bộ đóng gói **ImageBuilder mô-đun v3.0.0 (Mesh-first)** và cổng kiểm định chống phình gói (**Bloat Gate**) cho OpenWrt / ImmortalWrt.
 
-- `catalog/discovery.json` lưu tên gói, nguồn, commit và đường dẫn recipe. Tên có nhiều nguồn giữ đủ các lựa chọn để người bảo trì chọn nguồn phù hợp.
-- `catalog/builds.json` lưu danh sách gói được máy chủ build xác nhận cho đúng bộ `target`, `profile`, `build_id` và SHA-256 của ImageBuilder.
+## Kiến trúc đóng gói v3.0.0
 
-## Đồng bộ nguồn và kết quả build
+- **3 chế độ modem**:
+  - `doanduy` (mặc định đầy đủ 9 gói mô-đun `doanduy-modem-common` + `luci-app-doanduy-mesh` + các tab tùy chọn; hỗ trợ non-dialer SMS/ATI giữ `atinout`, `sms-tool`, `usb-modeswitch` và `AT_SERIAL_SUPPORT_PKGS`).
+  - `proto` (`mbim`, `modemmanager`, `xmm`, `qmi`, `ncm`, `3g` — giữ Mesh + SMS/RF không cài trình quay số `duydoan5g`).
+  - `none` (gỡ sạch WWAN, chỉ giữ Mesh + các module phi-WWAN người dùng chọn).
+- **18 ImageBuilder tags** đồng bộ với `Doanduy09/Duydoan-IPQ-MDT` (gồm `ib-Duydoan-ZWRT-ZTE-ZX279133` và `ib-Duydoan-ZWRT-ZTE-ZX279132`).
+- **Xác minh & Bảo mật**:
+  - Xác thực chữ ký **Ed25519** cho `app-manifest/latest.json` trước khi tải gói `.apk`/`.ipk` mô-đun (giới hạn timeout & dung lượng 16 MiB/tệp, chỉ cho phép URL từ `Doanduy09/luci-app-doanduy-modem`).
+  - **Bloat Gate** (`enforce_package_budget()`): xuất `package_counts` (`baseline`, `actual`, `delta`, `budget_max_delta`) xuyên suốt `evidence.json` → `custom-roms-index.json` → Debian 1-Click Relay.
+- **Tài liệu & Chỉ mục**:
+  - `catalog/discovery.json`, `catalog/builds.json`, `catalog/batch1-selection.json`, `catalog/custom-roms-index.json`.
 
-Chạy `python3 -m unittest -v` và `python3 catalog.py` với GitHub CLI đã đăng nhập. GitHub Actions dùng token của kho để lấy cây thư mục công khai và lưu catalog. Nội dung Makefile của kho upstream không được thực thi trong luồng đồng bộ.
+## Kiểm thử & Đồng bộ
 
-Khi có bộ ImageBuilder và kho gói cùng bản phát hành, dịch vụ build cung cấp một endpoint JSON HTTPS cố định. Điền biến Actions `BUILD_CATALOG_URL` và tùy chọn secret `BUILD_CATALOG_TOKEN` nếu endpoint yêu cầu xác thực. Endpoint trả cấu trúc dưới đây. Các digest và commit trong ví dụ chỉ minh họa định dạng.
-
-```json
-{
-  "schema": 1,
-  "builds": [{
-    "target": "qualcommax/ipq60xx",
-    "profile": "jdcloud_re-cs-02",
-    "build_id": "r0-b6025db",
-    "imagebuilder_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-    "packages": [{
-      "name": "luci-app-statistics",
-      "version": "26.298.29275~c84adb9",
-      "repo": "immortalwrt/luci",
-      "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
-      "image_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
-      "checks": {
-        "dependency_resolution": true,
-        "image_build": true,
-        "manifest_contains_version": true
-      }
-    }]
-  }]
-}
-```
-
-Máy chủ build phải xác minh chỉ mục của kho gói, giải phụ thuộc và tự kiểm tra phiên bản thực tế trong manifest của ảnh thử. Catalog tin kết quả từ endpoint do chủ kho cấu hình. Một lượt đồng bộ thất bại giữ lại catalog từ lần chạy thành công gần nhất. Khi endpoint chưa được cấu hình, danh sách đã xác nhận ở trạng thái rỗng.
-
-## Tích hợp Firmware Finder
-
-Workflow xuất bản Firmware Finder có thể đọc `catalog/builds.json` bằng quyền đọc kho này rồi xuất bản một bản sao JSON cùng trang web. Trang chọn bản ghi khớp chính xác với bản firmware đang xem và chỉ hiển thị các gói đã xác nhận. Nếu không có bản ghi phù hợp, mục chọn app giữ ở trạng thái chưa hỗ trợ. Khi người dùng chọn nhiều app, máy chủ chạy lại bộ giải phụ thuộc cho tổ hợp đó trước khi đóng gói.
+Chạy `python3 -B -m unittest -v` (gồm `test_jdc_image`, `test_custom_release`, `test_catalog`) và `python3 catalog.py` với GitHub CLI đã đăng nhập. Xem luồng phát hành tại `.github/workflows/custom-imagebuilder.yml` và `.github/workflows/request-custom-build.yml`.

@@ -22,6 +22,8 @@ on:
           - ib-Duydoan-Master-x86-64
           - ib-Duydoan-Master-Airoha-EN7523
           - ib-Duydoan-Master-Rockchip-ARMv8-All
+          - ib-Duydoan-ZWRT-ZTE-ZX279133
+          - ib-Duydoan-ZWRT-ZTE-ZX279132
           - ib-Duydoan-WiFi7-QualcommBE-IPQ95xx
           - ib-Duydoan-WiFi7-QualcommBE-IPQ53xx
       target:
@@ -38,6 +40,8 @@ on:
           - x86/64
           - airoha/en7523
           - rockchip/armv8
+          - zte/zx279133
+          - zte/zx279132
           - qualcommbe/ipq95xx
           - qualcommbe/ipq53xx
       profile:
@@ -153,6 +157,8 @@ jobs:
               "ib-Duydoan-Master-x86-64": "x86/64",
               "ib-Duydoan-Master-Airoha-EN7523": "airoha/en7523",
               "ib-Duydoan-Master-Rockchip-ARMv8-All": "rockchip/armv8",
+              "ib-Duydoan-ZWRT-ZTE-ZX279133": "zte/zx279133",
+              "ib-Duydoan-ZWRT-ZTE-ZX279132": "zte/zx279132",
               "ib-Duydoan-WiFi7-QualcommBE-IPQ95xx": "qualcommbe/ipq95xx",
               "ib-Duydoan-WiFi7-QualcommBE-IPQ53xx": "qualcommbe/ipq53xx",
           }.get(ib_tag)
@@ -641,14 +647,29 @@ jobs:
                   if fn in seen_files:
                       raise SystemExit(f"Duplicate modular package filename rejected: {fn!r}")
                   seen_files.add(fn)
-                  if not url.startswith(allowed_pfx) or not re.fullmatch(r"[0-9a-f]{64}", sha):
+                  if not url.startswith(allowed_pfx) or not url.startswith("https://github.com/Doanduy09/luci-app-doanduy-modem/releases/download/") or not re.fullmatch(r"[0-9a-f]{64}", sha):
                       raise SystemExit(f"Untrusted modular package URL or sha256 rejected: {fn!r}")
                   out = dst / fn
-                  urllib.request.urlretrieve(url, out)
-                  got = hashlib.sha256(out.read_bytes()).hexdigest().lower()
+                  max_bytes = 16 * 1024 * 1024
+                  with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Duydoan-CI"}), timeout=30) as resp:
+                      final_url = resp.geturl()
+                      if not (final_url.startswith("https://github.com/Doanduy09/luci-app-doanduy-modem/releases/download/") or final_url.startswith("https://objects.githubusercontent.com/") or final_url.startswith("https://release-assets.githubusercontent.com/")):
+                          raise SystemExit(f"Unexpected redirect host for {fn!r}: {final_url[:80]!r}")
+                      chunks = []
+                      total = 0
+                      while True:
+                          buf = resp.read(65536)
+                          if not buf:
+                              break
+                          total += len(buf)
+                          if total > max_bytes:
+                              raise SystemExit(f"Modular package exceeds 16 MiB cap: {fn!r}")
+                          chunks.append(buf)
+                      data_bytes = b"".join(chunks)
+                  got = hashlib.sha256(data_bytes).hexdigest().lower()
                   if got != sha:
-                      out.unlink(missing_ok=True)
                       raise SystemExit(f"SHA256 mismatch for modular package {fn}: {got} != {sha}")
+                  out.write_bytes(data_bytes)
                   verified_files += 1
           print(f">> [MODULAR] Fetched & SHA256-verified {verified_files} modular artifacts ({len(pkgs)} packages)")
           PYMOD
