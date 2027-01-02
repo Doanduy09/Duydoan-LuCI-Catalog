@@ -65,6 +65,12 @@ DOANDUY_CORE_PKG = "luci-app-doanduy-mesh"
 DOANDUY_COMMON_PKG = "doanduy-modem-common"
 DOANDUY_MODULE_PKGS = {m: f"luci-app-doanduy-{m}" for m in DOANDUY_OPTIONAL_MODULES}
 MODEM_PROTO_NAMES = ("3g", "mbim", "modemmanager", "ncm", "qmi", "xmm")
+AT_SERIAL_SUPPORT_PKGS = (
+    "usb-modeswitch",
+    "kmod-usb-serial-option", "kmod-usb-serial-wwan", "kmod-usb-acm",
+    "kmod-wwan", "kmod-mhi-bus", "kmod-mhi-pci-generic", "kmod-mhi-wwan-ctrl",
+    "kmod-mtk-t7xx", "kmod-iosm",
+)
 MODEM_PROTO_CORE = {
     "mbim": ("umbim", "luci-proto-mbim"),
     "modemmanager": ("modemmanager", "luci-proto-modemmanager"),
@@ -488,11 +494,23 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
             unselected_mods.add(DOANDUY_COMMON_PKG)
         removed |= unselected_mods & known
         forbidden |= unselected_mods
+        if has_wwan:
+            if "sms" in mods or "rf" in mods:
+                for p in ("atinout", "usb-modeswitch"):
+                    if p in known and p not in added:
+                        added.append(p)
+            if "sms" in mods and "sms-tool" in known and "sms-tool" not in added:
+                added.append("sms-tool")
         if "sms" not in mods:
             removed.add("sms-tool")
             forbidden.add("sms-tool")
         if "dialer" not in mods:
-            for p in ("uqmi", "umbim", "comgt", "comgt-ncm", "comgt-directip", "wwan", "usb-modeswitch"):
+            rm_dial = ("comgt", "comgt-ncm", "comgt-directip", "wwan")
+            if "sms" not in mods:
+                rm_dial = rm_dial + ("uqmi", "umbim")
+            if not has_wwan:
+                rm_dial = rm_dial + ("usb-modeswitch",)
+            for p in rm_dial:
                 if p in known:
                     removed.add(p)
         if not has_wwan:
@@ -540,6 +558,22 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
                 if pkg in known and pkg not in seen:
                     added.append(pkg)
                     seen.add(pkg)
+        if set(mods) & {"sms", "rf"}:
+            if authoritative and "atinout" not in known:
+                raise ValueError("ImageBuilder thiếu gói 'atinout' cần cho mục ATI/AT.")
+            if "atinout" not in seen:
+                added.append("atinout")
+                seen.add("atinout")
+            for pkg in AT_SERIAL_SUPPORT_PKGS:
+                if (pkg in known or not authoritative) and pkg not in seen:
+                    added.append(pkg)
+                    seen.add(pkg)
+        if "sms" in mods:
+            if authoritative and "sms-tool" not in known:
+                raise ValueError("ImageBuilder thiếu gói 'sms-tool' cần cho SMS.")
+            if "sms-tool" not in seen:
+                added.append("sms-tool")
+                seen.add("sms-tool")
         added_set = set(added)
         needed_by_selected = set(added_set) | set(wanted or ())
         stack = list(needed_by_selected)

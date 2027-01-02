@@ -549,13 +549,15 @@ other:
             # P1 #8: hard_forbidden retains USERLAND_WWAN_PACKAGES unconditionally (never subtracted by retained)
             self.assertIn("usb-modeswitch", forbidden)
             self.assertIn("uqmi", forbidden)
-            # P1 #9: proto=xmm excludes baseline QMI/MBIM/NCM frontends and marks unselected luci-proto-* hard_forbidden
-            avail_x = avail_proto_base | {"xmm-modem", "luci-proto-xmm", "comgt", "usb-modeswitch", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm", "comgt-ncm", "umbim", "atinout"}
+            # P1 #9: proto=xmm excludes baseline QMI/MBIM/NCM frontends and keeps atinout/sms-tool for default SMS+ATI modules
+            avail_x = avail_proto_base | {"xmm-modem", "luci-proto-xmm", "comgt", "usb-modeswitch", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm", "comgt-ncm", "umbim", "atinout", "sms-tool"}
             base_x = dict(baseline, **{"luci-proto-qmi": "1", "luci-proto-mbim": "1", "luci-proto-ncm": "1", "comgt-ncm": "1"})
             add_x, rem_x, forb_x = jdc_image.plan_modem_packages("proto", ("xmm",), base_x, [], avail_x, deps, True)
             self.assertIn("xmm-modem", add_x)
             self.assertIn("luci-proto-xmm", add_x)
-            for gone in ("luci-app-doanduy-modem", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm", "uqmi", "umbim", "comgt-ncm", "atinout"):
+            self.assertIn("atinout", add_x)
+            self.assertIn("sms-tool", add_x)
+            for gone in ("luci-app-doanduy-modem", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm", "uqmi", "umbim", "comgt-ncm"):
                 self.assertIn(gone, rem_x)
             for badp in ("luci-app-doanduy-modem", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm"):
                 self.assertIn(badp, forb_x)
@@ -777,8 +779,29 @@ other:
                 for m in non_dialer:
                     pkg = jdc_image.DOANDUY_MODULE_PKGS[m]
                     self.assertEqual(pkg in res, m in sub, f"{pkg} mismatch for {spec}")
+                if "sms" in sub or "rf" in sub:
+                    self.assertIn("atinout", res, f"atinout missing for proto+mbim {spec}")
+                    self.assertIn("usb-modeswitch", res, f"usb-modeswitch missing for proto+mbim {spec}")
+                self.assertEqual("sms-tool" in res, "sms" in sub, f"sms-tool mismatch for proto+mbim {spec}")
                 count += 1
         self.assertEqual(count, 64)
+
+    def test_doanduy_no_dialer_keeps_sms_ati_and_usb_modeswitch(self):
+        all_mod_pkgs = set(jdc_image.DOANDUY_MODULE_PKGS.values()) | {jdc_image.DOANDUY_COMMON_PKG}
+        baseline = {p: "3.0.0-r5" for p in all_mod_pkgs | {jdc_image.DOANDUY_CORE_PKG, "luci-app-doanduy-modem"}}
+        baseline.update({"atinout": "1", "sms-tool": "1", "usb-modeswitch": "1", "uqmi": "1", "umbim": "1", "comgt": "1", "wwan": "1"})
+        avail = set(baseline) | {"kmod-usb-serial-option"}
+        added, removed, forbidden = jdc_image.plan_modem_packages(
+            "doanduy", (), baseline, [], avail, {}, True, doanduy_modules="mesh,mwan,sms,rf,adshield"
+        )
+        res = {k: v for k, v in baseline.items() if k not in removed}
+        for p in added:
+            res[p] = "3.0.0-r5"
+        for must in ("luci-app-doanduy-mesh", "doanduy-modem-common", "luci-app-doanduy-sms", "luci-app-doanduy-rf", "atinout", "sms-tool", "usb-modeswitch", "uqmi", "umbim"):
+            self.assertIn(must, res)
+        for ban in ("luci-app-doanduy-dialer", "luci-app-doanduy-modem", "comgt", "wwan"):
+            self.assertNotIn(ban, res)
+        self.assertFalse(set(res) & forbidden)
 
 
 if __name__ == "__main__":
