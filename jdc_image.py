@@ -117,6 +117,15 @@ WWAN_CANDIDATE_REMOVALS = USERLAND_WWAN_PACKAGES | frozenset((
     "kmod-usb-serial-option", "kmod-usb-serial-wwan", "kmod-usb-serial-qualcomm",
     "kmod-usb-serial-sierrawireless", "kmod-usb-net-cdc-ncm", "kmod-usb-acm", "kmod-usb-wdm",
 ))
+WWAN_KMOD_STRIP = frozenset((
+    "kmod-wwan", "kmod-mhi-bus", "kmod-mhi-pci-generic", "kmod-mhi-net",
+    "kmod-mhi-wwan-ctrl", "kmod-mhi-wwan-mbim", "kmod-mtk-t7xx", "kmod-iosm",
+    "kmod-qrtr", "kmod-qrtr-mhi", "kmod-qrtr-tun", "kmod-qrtr-smd", "kmod-rmnet",
+    "kmod-usb-net-qmi-wwan", "kmod-usb-net-cdc-mbim", "kmod-usb-net-huawei-cdc-ncm",
+    "kmod-usb-net-sierrawireless", "kmod-usb-net-hso", "kmod-usb-net-kalmia",
+    "kmod-usb-serial-option", "kmod-usb-serial-wwan", "kmod-usb-serial-qualcomm",
+    "kmod-usb-serial-sierrawireless", "kmod-usb-wdm",
+))
 
 
 def normalize_modem_selection(modem_mode="doanduy", modem_protos=""):
@@ -200,18 +209,25 @@ def inject_modular_packages_if_needed(builder: Path, modular_pkg_dir: Path | Non
     if is_apk:
         apk_bin = builder / "staging_dir" / "host" / "bin" / "apk"
         apk_cmd = str(apk_bin) if apk_bin.is_file() and os.access(apk_bin, os.X_OK) else shutil.which("apk")
-        if apk_cmd:
-            keys_dir = builder / "keys"
-            priv_key = keys_dir / "local-private-key.pem"
-            if not priv_key.is_file():
-                subprocess.run(["make", "-s", "_check_keys"], cwd=builder, check=False)
-            all_apks = sorted(str(p) for p in pkgs_dir.glob("*.apk"))
-            out_adb = pkgs_dir / "packages.adb"
-            mkndx_cmd = [apk_cmd, "mkndx"]
-            if priv_key.is_file() and keys_dir.is_dir():
-                mkndx_cmd += ["--keys-dir", str(keys_dir), "--sign", str(priv_key)]
-            mkndx_cmd += ["--allow-untrusted", "--output", str(out_adb), *all_apks]
-            subprocess.run(mkndx_cmd, check=True)
+        if not apk_cmd:
+            raise RuntimeError("Cannot rebuild packages.adb: 'apk' command not found in ImageBuilder or PATH")
+        keys_dir = builder / "keys"
+        priv_key = keys_dir / "local-private-key.pem"
+        if not priv_key.is_file() and shutil.which("make"):
+            subprocess.run(["make", "-s", "_check_keys"], cwd=builder, check=False)
+        if not priv_key.is_file():
+            raise RuntimeError(f"Cannot sign packages.adb: missing signing key {priv_key}")
+        all_apks = sorted(str(p) for p in pkgs_dir.rglob("*.apk"))
+        out_adb = pkgs_dir / "packages.adb"
+        mkndx_cmd = [
+            apk_cmd, "mkndx",
+            "--keys-dir", str(keys_dir),
+            "--sign", str(priv_key),
+            "--allow-untrusted",
+            "--output", str(out_adb),
+            *all_apks,
+        ]
+        subprocess.run(mkndx_cmd, check=True)
     else:
         import tarfile as _tf
         stanzas = []
@@ -240,6 +256,13 @@ def inject_modular_packages_if_needed(builder: Path, modular_pkg_dir: Path | Non
             idx_file.write_text(merged, encoding="utf-8", newline="\n")
             with gzip.open(pkgs_dir / "Packages.gz", "wt", encoding="utf-8") as gz:
                 gz.write(merged)
+            key_build = builder / "key-build"
+            usign_bin = builder / "staging_dir" / "host" / "bin" / "usign"
+            sig_file = pkgs_dir / "Packages.sig"
+            if key_build.is_file() and usign_bin.is_file():
+                subprocess.run([str(usign_bin), "-S", "-m", str(idx_file), "-s", str(key_build)], check=True)
+            else:
+                sig_file.unlink(missing_ok=True)
     return True
 
 
@@ -459,6 +482,12 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
             )
         removed = {"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi"} & known
         forbidden = {"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi"}
+        has_wwan = bool(set(mods) & DOANDUY_WWAN_MODULES)
+        unselected_mods = {DOANDUY_MODULE_PKGS[m] for m in DOANDUY_OPTIONAL_MODULES if m not in mods}
+        if not has_wwan:
+            unselected_mods.add(DOANDUY_COMMON_PKG)
+        removed |= unselected_mods & known
+        forbidden |= unselected_mods
         if "sms" not in mods:
             removed.add("sms-tool")
             forbidden.add("sms-tool")
@@ -466,9 +495,18 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
             for p in ("uqmi", "umbim", "comgt", "comgt-ncm", "comgt-directip", "wwan", "usb-modeswitch"):
                 if p in known:
                     removed.add(p)
-        if not (set(mods) & DOANDUY_WWAN_MODULES):
+        if not has_wwan:
             removed |= (USERLAND_WWAN_PACKAGES - {"luci-app-doanduy-modem"}) & known
             forbidden |= (USERLAND_WWAN_PACKAGES - {"luci-app-doanduy-modem"})
+            needed_by_selected = set(added) | set(wanted or ())
+            stack = list(needed_by_selected)
+            while stack:
+                cur = stack.pop()
+                for dep in (deps_map or {}).get(cur, ()):
+                    if dep not in needed_by_selected:
+                        needed_by_selected.add(dep)
+                        stack.append(dep)
+            removed |= (WWAN_KMOD_STRIP - needed_by_selected) & known
         removed = removed - set(added)
         return added, removed, forbidden
     if mode == "proto":
@@ -555,6 +593,9 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
     retained_kmods = {d for d in retained if d.startswith("kmod-")}
     effective_removed = (cand_rem & known) - retained_kmods
     hard_forbidden = set(USERLAND_WWAN_PACKAGES) | {DOANDUY_COMMON_PKG} | {DOANDUY_MODULE_PKGS[m] for m in DOANDUY_WWAN_MODULES}
+    unselected_mods = {DOANDUY_MODULE_PKGS[m] for m in DOANDUY_OPTIONAL_MODULES if m not in mods} | {DOANDUY_COMMON_PKG}
+    effective_removed |= unselected_mods & known
+    hard_forbidden |= unselected_mods
     return added, effective_removed, hard_forbidden
 
 
@@ -739,6 +780,32 @@ rm -f "$DAT" "$FRESH" "$TRY_F" 2>/dev/null || true
 exit 0
 """
     sf = uci_dir / "zzzz-doanduy-custom-wifi"
+    sf.write_text(script, encoding="utf-8", newline="\n")
+    sf.chmod(0o755)
+
+
+def _write_custom_ota_stamp(overlay):
+    uci_dir = overlay / "etc" / "uci-defaults"
+    uci_dir.mkdir(parents=True, exist_ok=True)
+    script = """#!/bin/sh
+# Stamp custom/modular ROMs so doanduy_ota upgrade_rom never overwrites them with stock monolith firmware.
+OTA_CFG="/etc/doanduy_ota"
+if [ ! -f "$OTA_CFG" ]; then
+	if [ -f "/rom$OTA_CFG" ]; then
+		cp "/rom$OTA_CFG" "$OTA_CFG" || exit 0
+	else
+		exit 0
+	fi
+fi
+if grep -q '^OTA_CUSTOM_PROFILE=' "$OTA_CFG" 2>/dev/null; then
+	grep -qx 'OTA_CUSTOM_PROFILE="1"' "$OTA_CFG" 2>/dev/null || \\
+		sed -i 's/^OTA_CUSTOM_PROFILE=.*/OTA_CUSTOM_PROFILE="1"/' "$OTA_CFG"
+else
+	printf '\\nOTA_CUSTOM_PROFILE="1"\\n' >> "$OTA_CFG"
+fi
+exit 0
+"""
+    sf = uci_dir / "98-doanduy-custom-ota-stamp"
     sf.write_text(script, encoding="utf-8", newline="\n")
     sf.chmod(0o755)
 
@@ -1279,7 +1346,8 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
         pkg_arg = package_arguments(info, baseline, all_wanted, profile=profile, removed=modem_removed)
         args = ["make", "image", f"PROFILE={profile}", "PACKAGES=" + pkg_arg]
         has_overlay = (base / "rootfs-overlay.tar").exists()
-        if has_overlay or lan_ip or hostname or private_wifi:
+        custom_ota = bool(modem_mode != "doanduy" or mods_norm != "all" or packages)
+        if has_overlay or lan_ip or hostname or private_wifi or custom_ota:
             overlay = tmp / "overlay"
             overlay.mkdir()
             if has_overlay:
@@ -1298,6 +1366,8 @@ def build(base, out, source, raw_spec, selection_path=SELECTION_PATH,
                 uci_file.chmod(0o755)
             if private_wifi:
                 _write_custom_wifi_overlay(overlay, wifi_ssid, wifi_key)
+            if custom_ota:
+                _write_custom_ota_stamp(overlay)
             args.append(f"FILES={overlay}")
 
         t0 = time.monotonic()

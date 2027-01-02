@@ -498,6 +498,14 @@ other:
             avail, deps, auth = jdc_image.scan_package_index(root)
             self.assertTrue(auth)
             self.assertIn("kmod-usb-net-cdc-ncm", deps["kmod-usb-net-rtl8152"])
+            mod_none_pkgs = {
+                "luci-app-doanduy-mesh",
+                "luci-app-doanduy-mwan",
+                "luci-app-doanduy-adshield",
+                "luci-app-doanduy-smarthome",
+                "luci-app-doanduy-sentinel",
+            }
+            avail_none = avail | mod_none_pkgs | {"luci-app-doanduy-dialer", "luci-app-doanduy-sms", "doanduy-modem-common"}
             baseline = {
                 "base-files": "1",
                 "kmod-usb-net-rtl8152": "1",
@@ -513,31 +521,36 @@ other:
                 "kmod-usb-net-qmi-wwan": "1",
                 "kmod-usb-wdm": "1",
             }
-            added, removed, forbidden = jdc_image.plan_modem_packages("none", (), baseline, [], avail, deps, auth)
-            self.assertEqual(added, [])
+            added, removed, forbidden = jdc_image.plan_modem_packages("none", (), baseline, [], avail_none, deps, auth)
+            self.assertEqual(set(added), mod_none_pkgs)
             for kept in ("kmod-usb-net-cdc-ncm", "kmod-usb-acm", "kmod-usb-net", "kmod-usb-net-ipheth"):
                 self.assertNotIn(kept, removed)
-            for gone in ("luci-app-doanduy-modem", "uqmi", "umbim", "atinout", "kmod-usb-net-qmi-wwan", "kmod-usb-wdm"):
+            for gone in ("luci-app-doanduy-modem", "uqmi", "umbim", "atinout", "kmod-usb-net-qmi-wwan", "kmod-usb-wdm", "luci-app-doanduy-dialer", "luci-app-doanduy-sms", "doanduy-modem-common"):
                 self.assertIn(gone, removed)
             self.assertIn("luci-app-doanduy-modem", forbidden)
+            self.assertIn("luci-app-doanduy-sms", forbidden)
+            self.assertIn("doanduy-modem-common", forbidden)
             # Strict leak check must fail if removed package leaks into manifest
             res_ok = {k: v for k, v in baseline.items() if k not in removed}
-            jdc_image.check_packages(baseline, res_ok, [], removed=removed, forbidden=forbidden)
+            res_ok.update({p: "3.0.0" for p in added})
+            jdc_image.check_packages(baseline, res_ok, added, removed=removed, forbidden=forbidden)
             res_bad = dict(res_ok, **{"luci-app-doanduy-modem": "2.9.0"})
             with self.assertRaisesRegex(ValueError, "leaked"):
-                jdc_image.check_packages(baseline, res_bad, [], removed=removed, forbidden=forbidden)
+                jdc_image.check_packages(baseline, res_bad, added, removed=removed, forbidden=forbidden)
             # Missing xmm-modem in proto mode must raise clear Vietnamese error
+            mod_proto_pkgs = mod_none_pkgs | {"doanduy-modem-common", "luci-app-doanduy-sms", "luci-app-doanduy-rf"}
+            avail_proto_base = avail | mod_proto_pkgs
             with self.assertRaisesRegex(ValueError, "xmm-modem"):
-                jdc_image.plan_modem_packages("proto", ("xmm",), baseline, [], avail, deps, auth)
+                jdc_image.plan_modem_packages("proto", ("xmm",), baseline, [], avail_proto_base, deps, auth)
             # P1 #8: mode=none rejects wanted package depending on forbidden userland (usb-modeswitch)
             deps_bad = dict(deps, **{"my-dongle-tool": {"usb-modeswitch", "kmod-usb-net-cdc-ncm"}})
             with self.assertRaisesRegex(ValueError, "usb-modeswitch"):
-                jdc_image.plan_modem_packages("none", (), baseline, ["my-dongle-tool"], avail | {"my-dongle-tool", "usb-modeswitch"}, deps_bad, True)
+                jdc_image.plan_modem_packages("none", (), baseline, ["my-dongle-tool"], avail_none | {"my-dongle-tool", "usb-modeswitch"}, deps_bad, True)
             # P1 #8: hard_forbidden retains USERLAND_WWAN_PACKAGES unconditionally (never subtracted by retained)
             self.assertIn("usb-modeswitch", forbidden)
             self.assertIn("uqmi", forbidden)
             # P1 #9: proto=xmm excludes baseline QMI/MBIM/NCM frontends and marks unselected luci-proto-* hard_forbidden
-            avail_x = avail | {"xmm-modem", "luci-proto-xmm", "comgt", "usb-modeswitch", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm", "comgt-ncm", "umbim", "atinout"}
+            avail_x = avail_proto_base | {"xmm-modem", "luci-proto-xmm", "comgt", "usb-modeswitch", "luci-proto-qmi", "luci-proto-mbim", "luci-proto-ncm", "comgt-ncm", "umbim", "atinout"}
             base_x = dict(baseline, **{"luci-proto-qmi": "1", "luci-proto-mbim": "1", "luci-proto-ncm": "1", "comgt-ncm": "1"})
             add_x, rem_x, forb_x = jdc_image.plan_modem_packages("proto", ("xmm",), base_x, [], avail_x, deps, True)
             self.assertIn("xmm-modem", add_x)
@@ -559,6 +572,185 @@ other:
             self.assertEqual(jdc_image.parse_requested_packages(tok, allowed, allow_empty=True), [])
             with self.assertRaises(ValueError):
                 jdc_image.parse_requested_packages(tok, allowed, allow_empty=False)
+
+    def test_pure_mesh_wwan_kmod_strip_and_modular_pruning(self):
+        baseline = {
+            "base-files": "1",
+            "luci-app-doanduy-mesh": "3.0",
+            "doanduy-modem-common": "3.0",
+            "luci-app-doanduy-mwan": "3.0",
+            "luci-app-doanduy-dialer": "3.0",
+            "luci-app-doanduy-sms": "3.0",
+            "luci-app-doanduy-rf": "3.0",
+            "luci-app-doanduy-adshield": "3.0",
+            "luci-app-doanduy-smarthome": "3.0",
+            "luci-app-doanduy-sentinel": "3.0",
+            "kmod-wwan": "1",
+            "kmod-mhi-bus": "1",
+            "kmod-usb-net-qmi-wwan": "1",
+            "kmod-usb-wdm": "1",
+        }
+        avail = set(baseline) | {"extra-tool"}
+        deps = {"extra-tool": {"kmod-usb-wdm"}}
+        # (a) Pure-Mesh strips unused WWAN kmods, respects deps_map for wanted package
+        added, removed, forbidden = jdc_image.plan_modem_packages(
+            "doanduy", (), baseline, ["extra-tool"], avail, deps, True, doanduy_modules=(),
+        )
+        self.assertEqual(added, ["luci-app-doanduy-mesh"])
+        for kmod in ("kmod-wwan", "kmod-mhi-bus", "kmod-usb-net-qmi-wwan"):
+            self.assertIn(kmod, removed)
+        self.assertNotIn("kmod-usb-wdm", removed)
+        # (b) 9+1 baseline unselected module pruning (Mesh + MWAN + AdShield)
+        for mod_pkg in (
+            "doanduy-modem-common", "luci-app-doanduy-dialer", "luci-app-doanduy-sms",
+            "luci-app-doanduy-rf", "luci-app-doanduy-smarthome", "luci-app-doanduy-sentinel",
+        ):
+            self.assertIn(mod_pkg, removed)
+            self.assertIn(mod_pkg, forbidden)
+        add2, rem2, forb2 = jdc_image.plan_modem_packages(
+            "doanduy", (), baseline, [], avail, deps, True, doanduy_modules="mwan,adshield",
+        )
+        self.assertEqual(add2, ["luci-app-doanduy-mesh", "luci-app-doanduy-mwan", "luci-app-doanduy-adshield"])
+        self.assertNotIn("luci-app-doanduy-mwan", rem2)
+        self.assertNotIn("luci-app-doanduy-adshield", rem2)
+        self.assertIn("luci-app-doanduy-smarthome", rem2)
+        self.assertIn("luci-app-doanduy-sentinel", forb2)
+        self.assertIn("doanduy-modem-common", rem2)
+        self.assertIn("kmod-usb-wdm", rem2)
+
+    def test_inject_modular_apk_rglob_and_fail_closed(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            builder = root / "ib"
+            pkgs = builder / "packages"
+            sub = pkgs / "base"
+            sub.mkdir(parents=True)
+            (pkgs / "packages.adb").write_bytes(b"old")
+            (sub / "base-pkg-1.apk").write_bytes(b"base")
+            mod_dir = root / "mods"
+            mod_dir.mkdir()
+            (mod_dir / "luci-app-doanduy-mesh-1.apk").write_bytes(b"mesh")
+
+            # Missing apk binary must fail closed
+            with patch.object(jdc_image, "scan_package_index", return_value=(set(), {}, False)), \
+                    patch.object(jdc_image.shutil, "which", return_value=None):
+                with self.assertRaisesRegex(RuntimeError, "apk"):
+                    jdc_image.inject_modular_packages_if_needed(builder, mod_dir)
+
+            # Missing signing key after _check_keys must fail closed (never emit unsigned packages.adb)
+            apk_bin = builder / "staging_dir/host/bin/apk"
+            apk_bin.parent.mkdir(parents=True)
+            apk_bin.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            apk_bin.chmod(0o755)
+            with patch.object(jdc_image, "scan_package_index", return_value=(set(), {}, False)), \
+                    patch.object(jdc_image.subprocess, "run", return_value=Mock(returncode=1)):
+                with self.assertRaisesRegex(RuntimeError, "local-private-key.pem"):
+                    jdc_image.inject_modular_packages_if_needed(builder, mod_dir)
+
+            # With signing key present, mkndx receives BOTH recursive subdir apk and injected apk + --sign
+            keys_dir = builder / "keys"
+            keys_dir.mkdir()
+            priv_key = keys_dir / "local-private-key.pem"
+            priv_key.write_text("KEY", encoding="utf-8")
+            calls = []
+            def fake_run(cmd, **kwargs):
+                calls.append(list(cmd))
+                return Mock(returncode=0)
+            with patch.object(jdc_image, "scan_package_index", return_value=(set(), {}, False)), \
+                    patch.object(jdc_image.subprocess, "run", side_effect=fake_run):
+                self.assertTrue(jdc_image.inject_modular_packages_if_needed(builder, mod_dir))
+            self.assertEqual(len(calls), 1)
+            cmd = calls[0]
+            self.assertIn("--sign", cmd)
+            self.assertIn(str(priv_key), cmd)
+            self.assertIn(str(sub / "base-pkg-1.apk"), cmd)
+            self.assertIn(str(pkgs / "luci-app-doanduy-mesh-1.apk"), cmd)
+
+    def test_inject_modular_opkg_usign_resign_and_stale_removal(self):
+        import io, tarfile
+        def make_ipk(path, name):
+            ctrl = f"Package: {name}\nVersion: 1.0\nArchitecture: all\n".encode("utf-8")
+            inner_buf = io.BytesIO()
+            with tarfile.open(fileobj=inner_buf, mode="w:gz") as inner:
+                ti = tarfile.TarInfo("control")
+                ti.size = len(ctrl)
+                inner.addfile(ti, io.BytesIO(ctrl))
+            inner_bytes = inner_buf.getvalue()
+            with tarfile.open(path, mode="w:gz") as outer:
+                ti = tarfile.TarInfo("control.tar.gz")
+                ti.size = len(inner_bytes)
+                outer.addfile(ti, io.BytesIO(inner_bytes))
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            mod_dir = root / "mods"
+            mod_dir.mkdir()
+            make_ipk(mod_dir / "luci-app-doanduy-mesh_1.0_all.ipk", "luci-app-doanduy-mesh")
+
+            # Without key-build/usign -> stale Packages.sig removed
+            b1 = root / "b1"
+            p1 = b1 / "packages"
+            p1.mkdir(parents=True)
+            stale_sig = p1 / "Packages.sig"
+            stale_sig.write_text("stale", encoding="utf-8")
+            with patch.object(jdc_image, "scan_package_index", return_value=(set(), {}, False)):
+                self.assertTrue(jdc_image.inject_modular_packages_if_needed(b1, mod_dir))
+            self.assertFalse(stale_sig.exists())
+            self.assertIn("Package: luci-app-doanduy-mesh", (p1 / "Packages").read_text(encoding="utf-8"))
+
+            # With key-build & usign -> re-signs Packages -> Packages.sig
+            b2 = root / "b2"
+            p2 = b2 / "packages"
+            p2.mkdir(parents=True)
+            kb = b2 / "key-build"
+            kb.write_text("KEY", encoding="utf-8")
+            usign = b2 / "staging_dir/host/bin/usign"
+            usign.parent.mkdir(parents=True)
+            usign.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            usign.chmod(0o755)
+            calls = []
+            with patch.object(jdc_image, "scan_package_index", return_value=(set(), {}, False)), \
+                    patch.object(jdc_image.subprocess, "run", side_effect=lambda c, **kw: calls.append(list(c)) or Mock(returncode=0)):
+                self.assertTrue(jdc_image.inject_modular_packages_if_needed(b2, mod_dir))
+            self.assertEqual(calls, [[str(usign), "-S", "-m", str(p2 / "Packages"), "-s", str(kb)]])
+
+    def test_custom_ota_stamp_overlay(self):
+        with tempfile.TemporaryDirectory() as td:
+            ov = Path(td) / "ov"
+            jdc_image._write_custom_ota_stamp(ov)
+            sf = ov / "etc/uci-defaults/98-doanduy-custom-ota-stamp"
+            self.assertTrue(sf.is_file())
+            txt = sf.read_text(encoding="utf-8")
+            self.assertNotIn("\r", txt)
+            self.assertIn('OTA_CUSTOM_PROFILE="1"', txt)
+            self.assertIn("/rom$OTA_CFG", txt)
+            if os.name == "posix":
+                self.assertEqual(sf.stat().st_mode & 0o777, 0o755)
+                subprocess.run(["sh", "-n", str(sf)], check=True)
+                # Exercise shell logic in isolated sandbox dir for all 4 cases
+                for name, init_etc, init_rom, expect_exists in (
+                    ("non_ota_noop", None, None, False),
+                    ("rom_only", None, 'OTA_VER="1"', True),
+                    ("append_missing", 'OTA_VER="1"', None, True),
+                    ("update_zero", 'OTA_CUSTOM_PROFILE="0"\nOTA_VER="1"\n', None, True),
+                ):
+                    box = Path(td) / name
+                    (box / "etc").mkdir(parents=True)
+                    (box / "rom/etc").mkdir(parents=True)
+                    if init_etc is not None:
+                        (box / "etc/doanduy_ota").write_text(init_etc, encoding="utf-8")
+                    if init_rom is not None:
+                        (box / "rom/etc/doanduy_ota").write_text(init_rom, encoding="utf-8")
+                    patched = txt.replace('OTA_CFG="/etc/doanduy_ota"', f'OTA_CFG="{box}/etc/doanduy_ota"').replace('"/rom$OTA_CFG"', f'"{box}/rom/etc/doanduy_ota"')
+                    ps = box / "run.sh"
+                    ps.write_text(patched, encoding="utf-8")
+                    subprocess.run(["sh", str(ps)], check=True)
+                    subprocess.run(["sh", str(ps)], check=True)  # idempotent second run
+                    target_cfg = box / "etc/doanduy_ota"
+                    self.assertEqual(target_cfg.exists(), expect_exists)
+                    if expect_exists:
+                        lines = target_cfg.read_text(encoding="utf-8").splitlines()
+                        self.assertEqual(lines.count('OTA_CUSTOM_PROFILE="1"'), 1)
 
 
 if __name__ == "__main__":
