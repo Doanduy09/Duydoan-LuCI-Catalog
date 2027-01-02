@@ -549,9 +549,10 @@ def plan_modem_packages(modem_mode, modem_protos, baseline, wanted, avail_set, d
                 if dep not in needed_by_selected:
                     needed_by_selected.add(dep)
                     stack.append(dep)
-        proto_forbidden = ({"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi", DOANDUY_MODULE_PKGS["dialer"]} | ALL_LUCI_PROTOS) - added_set
+        all_mod_pkgs = set(DOANDUY_MODULE_PKGS.values()) | {DOANDUY_COMMON_PKG}
+        proto_forbidden = ({"luci-app-doanduy-modem", "luci-i18n-doanduy-modem-vi"} | ALL_LUCI_PROTOS | all_mod_pkgs) - added_set
         allowed_deps = needed_by_selected - proto_forbidden
-        unselected_frontends = ALL_CELLULAR_FRONTENDS - added_set - allowed_deps
+        unselected_frontends = (ALL_CELLULAR_FRONTENDS | (all_mod_pkgs - added_set)) - added_set - allowed_deps
         effective_removed = unselected_frontends & known
         hard_forbidden = proto_forbidden
         return added, effective_removed, hard_forbidden

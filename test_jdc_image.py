@@ -752,6 +752,34 @@ other:
                         lines = target_cfg.read_text(encoding="utf-8").splitlines()
                         self.assertEqual(lines.count('OTA_CUSTOM_PROFILE="1"'), 1)
 
+    def test_proto_mbim_64_matrix_on_9plus1_baseline(self):
+        import itertools
+        all_mods = list(jdc_image.DOANDUY_OPTIONAL_MODULES)
+        non_dialer = [m for m in all_mods if m != "dialer"]
+        all_mod_pkgs = set(jdc_image.DOANDUY_MODULE_PKGS.values()) | {jdc_image.DOANDUY_COMMON_PKG}
+        baseline = {p: "3.0.0-r3" for p in all_mod_pkgs | {jdc_image.DOANDUY_CORE_PKG, "luci-app-doanduy-modem"}}
+        baseline.update({"umbim": "1", "luci-proto-mbim": "1", "uqmi": "1", "luci-proto-qmi": "1", "atinout": "1", "sms-tool": "1"})
+        avail = set(baseline) | {"usb-modeswitch", "wwan"}
+        count = 0
+        for r in range(len(non_dialer) + 1):
+            for sub in itertools.combinations(non_dialer, r):
+                spec = ",".join(sub) if sub else "mesh"
+                added, removed, forbidden = jdc_image.plan_modem_packages("proto", ("mbim",), baseline, [], avail, {}, True, doanduy_modules=spec)
+                added_set = set(added)
+                self.assertFalse(added_set & forbidden, f"forbidden overlap for {spec}: {added_set & forbidden}")
+                res = {k: v for k, v in baseline.items() if k not in removed}
+                for p in added:
+                    res[p] = "3.0.0-r3"
+                self.assertFalse(set(res) & forbidden, f"baseline leak for {spec}: {set(res) & forbidden}")
+                self.assertIn("luci-app-doanduy-mesh", res)
+                self.assertNotIn("luci-app-doanduy-dialer", res)
+                self.assertNotIn("luci-app-doanduy-modem", res)
+                for m in non_dialer:
+                    pkg = jdc_image.DOANDUY_MODULE_PKGS[m]
+                    self.assertEqual(pkg in res, m in sub, f"{pkg} mismatch for {spec}")
+                count += 1
+        self.assertEqual(count, 64)
+
 
 if __name__ == "__main__":
     unittest.main()
